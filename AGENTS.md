@@ -5,6 +5,7 @@
 ## 运行和验证
 
 - 直接用桌面浏览器打开 `index.html`，无须联网或构建。使用原生 JavaScript、CSS 和 Canvas（浏览器画布），本地存储保存各档案的天梯进度。
+- 在线版由 GitHub Pages（静态网站托管服务）发布 `LeP-Ton/rift-tide` 仓库的 `main` 根目录。资源路径需兼容 `/rift-tide/` 子目录。`.nojekyll` 用于原样提供静态文件。
 - 使用 Node.js 22 或更高版本运行 `node --test` 做回归测试。运行 `node tools/soak.js` 进行 20 分钟连续模拟，结果写入 `reports/`。
 - `node tools/pack.js` 可生成独立离线页。不要直接改生成文件。浏览器观战、双版本验证与数据分析命令见 `README.md`。
 - `src/` 内的地图、匹配和对局代码同时供浏览器和命令行使用。对局按固定步长推进，界面只负责输入、绘制与存档。不要让渲染帧率、系统时钟和界面随机数改变相同种子的对局结果。
