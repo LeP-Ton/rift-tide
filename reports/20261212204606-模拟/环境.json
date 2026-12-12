@@ -1,0 +1,12 @@
+{
+  "start": "2026-12-12 20:46:06",
+  "seconds": 1200,
+  "seedBase": 26121201,
+  "node": "v24.18.0",
+  "sources": {
+    "port": "276c68bcb54563e598e5e69856b0de87455c904ed8120cabbe27bf91afc4b362",
+    "navigation": "20870eb05b9fd6517a1e5347b4514ff42d722186868cd637fc2ea96088f3b174",
+    "league": "9b5159419b705952cca04c0c1eda24590ea0cf4ce84636f27dc9d4e5d7e0a8b3",
+    "match": "d74db306c0e79219d73595e626a6e1b0e960245eb6ef321b02526992e44ca0e6"
+  }
+}

@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>裂潮行动 · 20 分钟匹配观测</title>
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#f6f8fa,#09141c);--ink:light-dark(#14222b,#eff6fc);--muted:light-dark(#546371,#a4b7c4);--grid:light-dark(#d7dfe6,#263947);--active:light-dark(#006d69,#4aecd4);--s0:light-dark(#8158ae,#c8a3ff);--s1:light-dark(#2060bc,#6cb2ff);--s2:var(--active);--s3:light-dark(#995800,#ffc66d);--s4:light-dark(#bf303d,#ff7989)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.75 "Microsoft YaHei UI","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1050px;margin:auto;padding:36px clamp(15px,4vw,50px) 65px}
+header,footer,.bar,.controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,footer,.bar{justify-content:space-between}
+header{border-bottom:1px solid var(--grid);padding-bottom:14px}
+header a{font-weight:bold;letter-spacing:2px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,4.4vw,43px);letter-spacing:1px;margin:27px 0 4px;line-height:1.4}
+h2{font-size:20px;letter-spacing:.5px}
+section{margin-top:26px}
+p{margin-top:9px}
+a{color:var(--active);text-underline-offset:4px}
+strong{color:var(--active)}
+small,.muted,header,footer{color:var(--muted);font-size:13px}
+.controls{gap:4px}
+button{background:transparent;cursor:pointer;color:var(--muted);padding:7px 13px;border:0;border-radius:4px;font:inherit;font-size:14px}
+button:hover{background:var(--grid);color:var(--ink)}
+button[aria-pressed=true]{color:var(--paper);background:var(--ink)}
+#graph{width:100%;display:block;touch-action:pan-y;margin-top:6px}
+#graph text{font:12px "Microsoft YaHei UI",sans-serif;fill:var(--muted)}
+#graph .series{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+#graph .grid{stroke:var(--grid)}
+#graph .mark{fill:var(--ink);font-weight:600}
+#graph .spot{stroke:var(--paper);stroke-width:2}
+#cursor{width:100%;accent-color:var(--active);cursor:ew-resize;height:22px;margin:0}
+#readout{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px;margin:4px 0;font-size:14px}
+#readout i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+#readout b{font-weight:600}
+.scroll{overflow-x:auto;margin:16px 0}
+table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right}
+td,th{padding:8px 12px;border-bottom:1px solid var(--grid)}
+td:first-child,th:first-child{text-align:left;padding-left:2px}
+td:last-child,th:last-child{padding-right:2px}
+th{color:var(--muted);font-weight:400;font-size:13px}
+td small{font-size:12px}
+.note{padding-left:15px;border-left:3px solid var(--active);margin-top:18px}
+details{border-top:1px solid var(--grid);margin:24px 0 0;padding:12px 0}
+summary{font-weight:bold;cursor:pointer}
+footer{border-top:1px solid var(--grid);margin-top:18px;padding-top:16px;justify-content:flex-start}
+@media(max-width:600px){main{padding-top:18px}header{gap:5px}body{font-size:14px}button{padding:7px 9px}.bar{gap:8px}#readout{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="../../index.html">裂潮行动</a><span id="dates"></span></header>
+<h1>玩家越强，对手会跟着变强吗？</h1>
+<p id="intro"></p>
+<section>
+<div class="bar"><h2>各档玩家遇到的对手实力</h2><span class="muted">按第几场比赛对齐 · 每条线代表一个玩家档位</span></div>
+<svg id="graph" role="img" aria-label="五档玩家每场遇到的平均对手实力。横轴为档案内第几场比赛，纵轴为对手平均实力。"></svg>
+<div id="readout"></div>
+<input type="range" id="cursor" min="1" max="50" step="1" value="25" aria-label="选择要查看的场次">
+<p class="muted" id="entry"></p>
+</section>
+<section>
+<div class="bar">
+<h2>分阶段比较胜率与误差</h2>
+<div class="controls" role="group" aria-label="赛程区间">
+<button data-i="0" aria-pressed="false">前 10 场</button>
+<button data-i="1" aria-pressed="false">11–25 场</button>
+<button data-i="2" aria-pressed="true">后 25 场</button>
+<button data-i="3" aria-pressed="false">全部</button>
+</div>
+</div>
+<p id="period" aria-live="polite"></p>
+<div class="scroll"><table>
+<thead><tr><th>模拟玩家</th><th>预设实力</th><th>对手均值</th><th>平均绝对误差</th><th>相近占比</th><th>自适应胜率</th><th>固定组胜率</th></tr></thead>
+<tbody id="compare"></tbody>
+</table></div>
+<p class="muted">误差为每场对手均值与预设实力之差的绝对值，再对各场取平均。相近指两者相差不超过 140 分，即相邻预设档位间距的一半。胜率按整场比赛统计。</p>
+<p id="limitations" class="note"></p>
+</section>
+<section><h2>攻守平衡与实际观战</h2>
+<p id="balance"></p><p id="live"></p>
+<p id="next" class="note"></p></section>
+<details><summary>天梯名次、胜率与个人表现怎样影响匹配？</summary>
+<p>下表为各档后 25 场的平均值。每场先将天梯基础和三项修正相加，再限制在 800 至 2,000 分。触边占比表示目标值等于上下限的场次比例。由于逐场限幅和四舍五入，各项均值之和可能与实际的对手均值有差异。</p>
+<div class="scroll"><table>
+<thead><tr><th>档位</th><th>平均名次</th><th>天梯基础</th><th>排名修正</th><th>胜率修正</th><th>表现修正</th><th>触边占比</th><th>对手均值</th></tr></thead>
+<tbody id="signals"></tbody></table></div>
+<p>名次由积分换算，两项信息有关联。胜率查看最近 20 场，开局加入 4 胜 4 负的初始权重。表现取最近 6 场的每回合净淘汰与相对伤害。修正值描述本轮计算，不能单独证明某一项使胜率改善。</p>
+</details>
+<details><summary>试验设计与边界</summary>
+<p id="design"></p>
+<p>模拟玩家始终占苍潮队第一席，个人预设只影响场上反应、移动与命中。每场结束后，系统根据胜负、净淘汰和队内相对伤害更新积分，再叠加模拟排名、近期胜率和个人表现修正。对手五人以及四名队友的平均实力都会随目标值改变。</p>
+<p>同档位两组使用相同的初始种子。不同对局会走上不同的行动路径，后续随机事件不一定一一对应。一个试次内的比赛共享历史，存在相关性。同样的比赛结果不能代表真实玩家的体验，也不能外推到其他地图、角色和真人天梯。</p>
+<p id="quality"></p>
+</details>
+<footer>
+<a href="./逐场.csv">逐场数据</a><a href="./汇总.json">分组汇总</a><a href="./观测.jsonl">分段观测</a><a id="watch">浏览器记录</a><a id="still">观战截图</a>
+</footer>
+</main>
+<script>
+'use strict';
+(() => {
+const data = {"matches":8000,"batches":16,"start":"2026-12-12 20:46:06","end":"2026-12-12 21:06:06","elapsed":1200004,"slow":89,"browser":{"elapsed":1200002,"version":"158.0.8127.109","errors":0,"games":5,"wins":3,"rating":1438,"samples":21,"folder":"20261212204606-观战"},"groups":[{"name":"新锐","ability":840,"seq":[1400,1330.5,1262.88,1183.94,1142.5,1098.31,1060.25,1034.19,1031,1019,1004.38,987.19,973.88,970,942.13,926.38,916.69,914.25,893.38,880.69,868.25,855.56,859.31,848.63,853.19,849.69,847.31,846.5,847,841.38,835.63,840.38,841.63,856.5,856.13,859.88,853.5,845.19,850.81,847.31,837,844.69,835.88,833.44,825.13,828.5,836.44,831.75,830.13,826.81],"entry":13,"phases":[{"active":{"n":160,"rounds":1665,"wins":60,"win":37.5,"avg":1156.26,"err":316.26,"rating":1170.22,"rank":6892.78,"base":1239.9,"byRank":-39.77,"byWin":-15.36,"byForm":-28.52,"boundary":0,"same":8.75,"attack":47.15,"links":346,"cut":145,"finish":16,"timeout":0,"gameSeconds":257.73},"control":{"n":160,"rounds":1609,"wins":39,"win":24.38,"avg":1400,"err":560,"rating":1083.06,"rank":7338.73,"base":1183.11,"byRank":-49.12,"byWin":-23.82,"byForm":-37.41,"boundary":0,"same":0,"attack":49.91,"links":284,"cut":120,"finish":3,"timeout":0,"gameSeconds":233.2}},{"active":{"n":240,"rounds":2487,"wins":110,"win":45.83,"avg":912.93,"err":89.69,"rating":926.77,"rank":8730.24,"base":1023.73,"byRank":-78.33,"byWin":-17.17,"byForm":-23.27,"boundary":17.08,"same":72.92,"attack":49.74,"links":593,"cut":244,"finish":50,"timeout":0,"gameSeconds":273.53},"control":{"n":240,"rounds":2418,"wins":65,"win":27.08,"avg":1400,"err":560,"rating":690.95,"rank":9498.84,"base":830.8,"byRank":-94.35,"byWin":-47.35,"byForm":-47.81,"boundary":0,"same":0,"attack":48.55,"links":432,"cut":195,"finish":9,"timeout":0,"gameSeconds":235.46}},{"active":{"n":400,"rounds":4138,"wins":218,"win":54.5,"avg":841.94,"err":46.28,"rating":792.73,"rank":9281.89,"base":904.68,"byRank":-89.91,"byWin":3.6,"byForm":-11.14,"boundary":47.25,"same":95.25,"attack":46.25,"links":933,"cut":423,"finish":72,"timeout":0,"gameSeconds":277.3},"control":{"n":400,"rounds":4087,"wins":99,"win":24.75,"avg":1400,"err":560,"rating":650.9,"rank":9628.4,"base":785.8,"byRank":-96.99,"byWin":-46.5,"byForm":-50.8,"boundary":0,"same":0,"attack":48.23,"links":765,"cut":336,"finish":11,"timeout":0,"gameSeconds":238.08}},{"active":{"n":800,"rounds":8290,"wins":388,"win":48.5,"avg":926.1,"err":113.3,"rating":908.44,"rank":8638.57,"base":1007.44,"byRank":-76.41,"byWin":-6.42,"byForm":-18.26,"boundary":28.75,"same":71.25,"attack":47.48,"links":1872,"cut":812,"finish":138,"timeout":0,"gameSeconds":272.26},"control":{"n":800,"rounds":8114,"wins":203,"win":25.37,"avg":1400,"err":560,"rating":749.34,"rank":9131.59,"base":878.76,"byRank":-86.63,"byWin":-42.22,"byForm":-47.23,"boundary":0,"same":0,"attack":48.66,"links":1481,"cut":651,"finish":23,"timeout":0,"gameSeconds":236.32}}]},{"name":"熟练","ability":1120,"seq":[1400,1359.19,1325.38,1288.69,1260.69,1229.5,1218.63,1200.81,1184.75,1186.5,1174.25,1157.63,1150.13,1151.44,1127.88,1121.5,1115.13,1121.31,1121.31,1120.31,1112.06,1122.06,1124.44,1131.31,1123.75,1137.94,1144.38,1136.63,1119.06,1125,1122.31,1120.81,1118.81,1108.44,1095,1105.63,1101.5,1090.31,1082.63,1098.31,1091.13,1090.38,1069.88,1064.94,1052.06,1041.5,1038.88,1031.25,1031,1020.19],"entry":6,"phases":[{"active":{"n":160,"rounds":1668,"wins":68,"win":42.5,"avg":1265.41,"err":159.39,"rating":1274.29,"rank":6091.05,"base":1312.71,"byRank":-22.92,"byWin":-8.69,"byForm":-15.68,"boundary":0,"same":45.63,"attack":50.9,"links":343,"cut":140,"finish":7,"timeout":0,"gameSeconds":250.62},"control":{"n":160,"rounds":1648,"wins":58,"win":36.25,"avg":1400,"err":280,"rating":1222.05,"rank":6445.85,"base":1279.43,"byRank":-30.39,"byWin":-13.62,"byForm":-20.77,"boundary":0,"same":0,"attack":47.75,"links":305,"cut":133,"finish":3,"timeout":0,"gameSeconds":239.78}},{"active":{"n":240,"rounds":2505,"wins":130,"win":54.17,"avg":1131.63,"err":73.05,"rating":1154.02,"rank":7369.01,"base":1201.62,"byRank":-49.75,"byWin":-9.47,"byForm":-10.77,"boundary":0,"same":92.5,"attack":49.02,"links":552,"cut":232,"finish":18,"timeout":0,"gameSeconds":256.72},"control":{"n":240,"rounds":2453,"wins":83,"win":34.58,"avg":1400,"err":280,"rating":897.14,"rank":8707.53,"base":1006.15,"byRank":-77.84,"byWin":-27.07,"byForm":-32.21,"boundary":0,"same":0,"attack":52.43,"links":453,"cut":175,"finish":10,"timeout":0,"gameSeconds":236.87}},{"active":{"n":400,"rounds":4139,"wins":196,"win":49,"avg":1089.52,"err":78,"rating":1091.89,"rank":7833.2,"base":1150.71,"byRank":-59.53,"byWin":5.48,"byForm":-7.14,"boundary":0,"same":84.5,"attack":50.11,"links":863,"cut":377,"finish":23,"timeout":0,"gameSeconds":257.44},"control":{"n":400,"rounds":4139,"wins":147,"win":36.75,"avg":1400,"err":280,"rating":675.81,"rank":9557.94,"base":809.32,"byRank":-95.59,"byWin":-30.5,"byForm":-28.97,"boundary":0,"same":0,"attack":52.57,"links":758,"cut":295,"finish":13,"timeout":0,"gameSeconds":240.14}},{"active":{"n":800,"rounds":8312,"wins":394,"win":49.25,"avg":1137.33,"err":92.79,"rating":1147.01,"rank":7345.51,"base":1198.38,"byRank":-49.27,"byWin":-1.84,"byForm":-9.94,"boundary":0,"same":79.13,"attack":49.94,"links":1758,"cut":749,"finish":48,"timeout":0,"gameSeconds":255.86},"control":{"n":800,"rounds":8240,"wins":288,"win":36,"avg":1400,"err":280,"rating":851.46,"rank":8680.4,"base":962.39,"byRank":-77.22,"byWin":-26.09,"byForm":-28.3,"boundary":0,"same":0,"attack":51.57,"links":1516,"cut":603,"finish":26,"timeout":0,"gameSeconds":239.09}}]},{"name":"精英","ability":1400,"seq":[1400,1403.31,1418.19,1404.56,1380.94,1374.94,1345.5,1351.56,1327.13,1329.5,1316.75,1310.38,1294.5,1296.44,1302.5,1308.63,1325.25,1347.38,1355.94,1342.81,1326.94,1344.25,1342,1328.56,1337.88,1341.31,1339,1341.25,1343.69,1329.88,1328.5,1346.06,1348.56,1343.25,1338.81,1345.19,1336.13,1319.06,1314.88,1320.63,1315.94,1321.44,1325.5,1322.75,1321.38,1338.69,1345.5,1352.69,1345.38,1354.19],"entry":1,"phases":[{"active":{"n":160,"rounds":1644,"wins":73,"win":45.63,"avg":1373.56,"err":77.24,"rating":1372.13,"rank":5221.93,"base":1382.55,"byRank":-4.72,"byWin":-0.96,"byForm":-3.31,"boundary":0,"same":81.88,"attack":53.35,"links":317,"cut":124,"finish":4,"timeout":0,"gameSeconds":238.76},"control":{"n":160,"rounds":1626,"wins":89,"win":55.63,"avg":1400,"err":0,"rating":1385.37,"rank":5129.11,"base":1390.5,"byRank":-2.72,"byWin":4.18,"byForm":-3.81,"boundary":0,"same":100,"attack":50.18,"links":305,"cut":138,"finish":4,"timeout":0,"gameSeconds":235.03}},{"active":{"n":240,"rounds":2471,"wins":131,"win":54.58,"avg":1325.35,"err":92.45,"rating":1333,"rank":5707.16,"base":1344.63,"byRank":-14.85,"byWin":-0.31,"byForm":-4.12,"boundary":0,"same":78.75,"attack":51.03,"links":483,"cut":204,"finish":6,"timeout":0,"gameSeconds":242.15},"control":{"n":240,"rounds":2510,"wins":130,"win":54.17,"avg":1400,"err":0,"rating":1358.49,"rank":5411.78,"base":1367.48,"byRank":-8.64,"byWin":9.86,"byForm":-5.62,"boundary":0,"same":100,"attack":55.94,"links":483,"cut":186,"finish":8,"timeout":0,"gameSeconds":241.76}},{"active":{"n":400,"rounds":4150,"wins":212,"win":53,"avg":1335.19,"err":83.87,"rating":1336.17,"rank":5687.69,"base":1346.76,"byRank":-14.45,"byWin":3.2,"byForm":-0.33,"boundary":0,"same":80.5,"attack":49.9,"links":773,"cut":332,"finish":14,"timeout":0,"gameSeconds":242.92},"control":{"n":400,"rounds":4111,"wins":196,"win":49,"avg":1400,"err":0,"rating":1258.43,"rank":6213.42,"base":1289.4,"byRank":-25.46,"byWin":3.4,"byForm":-9.66,"boundary":0,"same":100,"attack":51.16,"links":762,"cut":319,"finish":14,"timeout":0,"gameSeconds":238.05}},{"active":{"n":800,"rounds":8265,"wins":416,"win":52,"avg":1339.91,"err":85.11,"rating":1342.41,"rank":5600.38,"base":1353.28,"byRank":-12.62,"byWin":1.32,"byForm":-2.06,"boundary":0,"same":80.25,"attack":50.93,"links":1573,"cut":660,"finish":24,"timeout":0,"gameSeconds":241.86},"control":{"n":800,"rounds":8247,"wins":415,"win":51.88,"avg":1400,"err":0,"rating":1313.84,"rank":5756.07,"base":1333.04,"byRank":-15.87,"byWin":5.49,"byForm":-7.28,"boundary":0,"same":100,"attack":52.42,"links":1550,"cut":643,"finish":26,"timeout":0,"gameSeconds":238.56}}]},{"name":"专家","ability":1680,"seq":[1400,1437.5,1490.44,1487,1524.94,1539.31,1536,1545,1547.13,1565.75,1569.31,1568,1581.31,1577.06,1576.94,1568.94,1570.31,1590.81,1601.5,1594.31,1581.81,1594.13,1601.75,1598.31,1618.63,1630.88,1641.19,1623.31,1623.69,1613.13,1602,1618.88,1613.13,1640.56,1640.63,1631.63,1613.06,1624.44,1610.63,1602.06,1619.38,1608.44,1628.56,1639.56,1642.31,1631.31,1615.88,1618.63,1616.25,1610.88],"entry":8,"phases":[{"active":{"n":160,"rounds":1615,"wins":102,"win":63.75,"avg":1507.31,"err":178.78,"rating":1495.44,"rank":4150.12,"base":1466.91,"byRank":17.86,"byWin":14.28,"byForm":8.26,"boundary":0,"same":34.38,"attack":52.94,"links":337,"cut":131,"finish":1,"timeout":0,"gameSeconds":227.88},"control":{"n":160,"rounds":1680,"wins":103,"win":64.38,"avg":1400,"err":280,"rating":1513.66,"rank":4046.73,"base":1477.39,"byRank":20.08,"byWin":12.74,"byForm":11.64,"boundary":0,"same":0,"attack":52.92,"links":339,"cut":146,"finish":7,"timeout":0,"gameSeconds":241.78}},{"active":{"n":240,"rounds":2433,"wins":137,"win":57.08,"avg":1586.21,"err":102.18,"rating":1562.29,"rank":3380.29,"base":1529.51,"byRank":34.04,"byWin":20.33,"byForm":2.33,"boundary":0,"same":65.83,"attack":52.61,"links":465,"cut":182,"finish":4,"timeout":0,"gameSeconds":225.42},"control":{"n":240,"rounds":2468,"wins":162,"win":67.5,"avg":1400,"err":280,"rating":1745.47,"rank":2127.19,"base":1669.04,"byRank":60.34,"byWin":30.08,"byForm":19.25,"boundary":0,"same":0,"attack":53.16,"links":457,"cut":171,"finish":8,"timeout":0,"gameSeconds":235.77}},{"active":{"n":400,"rounds":4142,"wins":221,"win":55.25,"avg":1622.42,"err":91.3,"rating":1604.17,"rank":2971.69,"base":1567.5,"byRank":42.6,"byWin":14.2,"byForm":-1.88,"boundary":0,"same":75.5,"attack":53.31,"links":768,"cut":294,"finish":5,"timeout":0,"gameSeconds":229.28},"control":{"n":400,"rounds":4063,"wins":271,"win":67.75,"avg":1400,"err":280,"rating":2021.91,"rank":759.82,"base":1901.48,"byRank":89.01,"byWin":34.05,"byForm":18.59,"boundary":0,"same":0,"attack":52.6,"links":759,"cut":301,"finish":7,"timeout":0,"gameSeconds":233.11}},{"active":{"n":800,"rounds":8190,"wins":460,"win":57.5,"avg":1588.53,"err":112.06,"rating":1569.86,"rank":3329.96,"base":1535.98,"byRank":35.09,"byWin":16.05,"byForm":1.41,"boundary":0,"same":64.38,"attack":53.03,"links":1570,"cut":607,"finish":10,"timeout":0,"gameSeconds":227.84},"control":{"n":800,"rounds":8211,"wins":536,"win":67,"avg":1400,"err":280,"rating":1837.33,"rank":1827.41,"base":1746.93,"byRank":66.62,"byWin":28.6,"byForm":17.4,"boundary":0,"same":0,"attack":52.83,"links":1555,"cut":618,"finish":22,"timeout":0,"gameSeconds":235.65}}]},{"name":"大师","ability":1960,"seq":[1400,1484.31,1540.63,1600.13,1663.44,1675.06,1709.63,1736.69,1738.81,1742.38,1759.25,1766.19,1790.5,1797.19,1788.88,1789.94,1797.5,1811.38,1815.69,1818.56,1834.38,1847.06,1839.81,1846.06,1840.56,1832.06,1820.44,1809.63,1820.13,1838.69,1842.56,1852.31,1857.19,1854.5,1858.25,1848.31,1851.88,1867.44,1871.56,1872.63,1874.5,1872.38,1876.13,1884.25,1881.81,1892.06,1895.31,1886.94,1897.06,1905.13],"entry":21,"phases":[{"active":{"n":160,"rounds":1667,"wins":116,"win":72.5,"avg":1629.11,"err":330.89,"rating":1610.19,"rank":3226.13,"base":1547.31,"byRank":37.24,"byWin":22.41,"byForm":22.14,"boundary":0,"same":6.25,"attack":52.31,"links":316,"cut":116,"finish":0,"timeout":0,"gameSeconds":228.8},"control":{"n":160,"rounds":1575,"wins":127,"win":79.38,"avg":1400,"err":560,"rating":1692.23,"rank":2839.39,"base":1598.61,"byRank":45.41,"byWin":24.98,"byForm":33.04,"boundary":0,"same":0,"attack":57.33,"links":280,"cut":90,"finish":3,"timeout":0,"gameSeconds":222.17}},{"active":{"n":240,"rounds":2450,"wins":135,"win":56.25,"avg":1809.53,"err":152.56,"rating":1774.17,"rank":1742.88,"base":1701.06,"byRank":68.44,"byWin":29.96,"byForm":10.53,"boundary":1.25,"same":45.83,"attack":56.61,"links":408,"cut":139,"finish":2,"timeout":0,"gameSeconds":217.21},"control":{"n":240,"rounds":2336,"wins":190,"win":79.17,"avg":1400,"err":560,"rating":2080.71,"rank":600.15,"base":1944.76,"byRank":92.28,"byWin":54.87,"byForm":43.07,"boundary":0,"same":0,"attack":57.36,"links":441,"cut":161,"finish":1,"timeout":0,"gameSeconds":220.39}},{"active":{"n":400,"rounds":4167,"wins":224,"win":56,"avg":1862.53,"err":107.06,"rating":1863.57,"rank":1261.3,"base":1776.61,"byRank":78.53,"byWin":9.8,"byForm":3.34,"boundary":8.75,"same":68.5,"attack":54.04,"links":711,"cut":243,"finish":4,"timeout":0,"gameSeconds":220.49},"control":{"n":400,"rounds":3922,"wins":308,"win":77,"avg":1400,"err":560,"rating":2146.27,"rank":376.03,"base":2012.06,"byRank":96.92,"byWin":55.85,"byForm":41.95,"boundary":0,"same":0,"attack":55.79,"links":726,"cut":273,"finish":7,"timeout":0,"gameSeconds":222.35}},{"active":{"n":800,"rounds":8284,"wins":475,"win":59.38,"avg":1799.94,"err":165.48,"rating":1786.08,"rank":1798.74,"base":1708.09,"byRank":67.24,"byWin":18.37,"byForm":9.26,"boundary":4.75,"same":49.25,"attack":54.45,"links":1435,"cut":498,"finish":6,"timeout":0,"gameSeconds":221.17},"control":{"n":800,"rounds":7833,"wins":625,"win":78.13,"avg":1400,"err":560,"rating":2035.79,"rank":935.94,"base":1909.18,"byRank":85.23,"byWin":49.38,"byForm":40.5,"boundary":0,"same":0,"attack":56.57,"links":1447,"cut":524,"finish":11,"timeout":0,"gameSeconds":221.72}}]}],"stages":[{"active":{"n":800,"rounds":8259,"wins":419,"win":52.38,"avg":1386.33,"err":212.51,"rating":1384.45,"rank":5116.4,"base":1389.88,"byRank":-2.46,"byWin":2.34,"byForm":-3.42,"boundary":0,"same":35.38,"attack":51.31,"links":1659,"cut":656,"finish":28,"timeout":0,"gameSeconds":240.76},"control":{"n":800,"rounds":8138,"wins":416,"win":52,"avg":1400,"err":336,"rating":1379.27,"rank":5159.96,"base":1385.81,"byRank":-3.35,"byWin":0.89,"byForm":-3.46,"boundary":0,"same":20,"attack":51.59,"links":1513,"cut":627,"finish":20,"timeout":0,"gameSeconds":234.39}},{"active":{"n":1200,"rounds":12346,"wins":643,"win":53.58,"avg":1353.13,"err":101.99,"rating":1350.05,"rank":5385.92,"base":1360.11,"byRank":-8.09,"byWin":4.67,"byForm":-5.06,"boundary":3.67,"same":71.17,"attack":51.78,"links":2501,"cut":1001,"finish":80,"timeout":0,"gameSeconds":243.01},"control":{"n":1200,"rounds":12185,"wins":630,"win":52.5,"avg":1400,"err":336,"rating":1354.55,"rank":5269.1,"base":1363.65,"byRank":-5.64,"byWin":4.08,"byForm":-4.66,"boundary":0,"same":20,"attack":53.48,"links":2266,"cut":888,"finish":36,"timeout":0,"gameSeconds":234.05}},{"active":{"n":2000,"rounds":20736,"wins":1071,"win":53.55,"avg":1350.32,"err":81.3,"rating":1337.71,"rank":5407.15,"base":1349.25,"byRank":-8.55,"byWin":7.26,"byForm":-3.43,"boundary":11.2,"same":80.85,"attack":50.73,"links":4048,"cut":1669,"finish":118,"timeout":0,"gameSeconds":245.49},"control":{"n":2000,"rounds":20322,"wins":1021,"win":51.05,"avg":1400,"err":336,"rating":1350.66,"rank":5307.12,"base":1359.61,"byRank":-6.42,"byWin":3.26,"byForm":-5.78,"boundary":0,"same":20,"attack":52.04,"links":3770,"cut":1524,"finish":52,"timeout":0,"gameSeconds":234.35}},{"active":{"n":4000,"rounds":41341,"wins":2133,"win":53.33,"avg":1358.36,"err":113.75,"rating":1350.76,"rank":5342.63,"base":1360.63,"byRank":-7.2,"byWin":5.5,"byForm":-3.92,"boundary":6.7,"same":68.85,"attack":51.16,"links":8208,"cut":3326,"finish":226,"timeout":0,"gameSeconds":243.8},"control":{"n":4000,"rounds":40645,"wins":2067,"win":51.68,"avg":1400,"err":336,"rating":1357.55,"rank":5266.28,"base":1366.06,"byRank":-5.57,"byWin":3.03,"byForm":-4.98,"boundary":0,"same":20,"attack":52.38,"links":7549,"cut":3039,"finish":108,"timeout":0,"gameSeconds":234.27}}],"all":{"n":8000,"rounds":81986,"wins":4200,"win":52.5,"avg":1379.18,"err":224.87,"rating":1354.15,"rank":5304.46,"base":1363.35,"byRank":-6.38,"byWin":4.26,"byForm":-4.45,"boundary":3.35,"same":44.43,"attack":51.76,"links":15757,"cut":6365,"finish":334,"timeout":0,"gameSeconds":239.03},"adjustable":{"n":4000,"rounds":41341,"wins":2133,"win":53.33,"avg":1358.36,"err":113.75,"rating":1350.76,"rank":5342.63,"base":1360.63,"byRank":-7.2,"byWin":5.5,"byForm":-3.92,"boundary":6.7,"same":68.85,"attack":51.16,"links":8208,"cut":3326,"finish":226,"timeout":0,"gameSeconds":243.8},"ordered":16,"reduced":16};
+const el = id=>document.getElementById(id);
+const fmt = n=>n.toLocaleString('zh-CN',{maximumFractionDigits:1});
+const pct = n=>n.toFixed(1)+'%';
+const points = (s,n)=>s+' '+fmt(n);
+const late = data.stages[2], opening = data.stages[0];
+const groups = data.groups, observer = data.browser;
+const range = values=>pct(Math.min(...values))+' 至 '+pct(Math.max(...values));
+el('dates').textContent = data.start+' 至 '+data.end.slice(11)+' · 北京时间';
+el('intro').innerHTML = '每个档案均从 1,400 分起步。在 '+data.batches+' 次重复试验中，<strong>'+data.ordered+' 次</strong>出现了五档玩家后 25 场的对手均值按实力依次上升。自适应组的平均绝对误差从前 10 场的 '+fmt(opening.active.err)+' 分降至后 25 场的 <strong>'+fmt(late.active.err)+' 分</strong>。';
+el('entry').textContent = '各档平均曲线首次连续 5 场进入预设实力上下 140 分的起始场次为 '+groups.map(g=>g.name+(g.entry?'第 '+g.entry+' 场':'未达到')).join('，')+'。个别档案仍可能偏离平均曲线。';
+const mid = groups[2].phases[2];
+const top = groups[4].phases[2];
+el('limitations').textContent = '固定组恰好与精英档的 1,400 分一致。引入动态调整后，该档后 25 场的平均绝对误差为 '+fmt(mid.active.err)+' 分。大师档同期的对手均值为 '+fmt(top.active.avg)+' 分，与其预设相差 '+fmt(Math.abs(1960-top.active.avg))+' 分。';
+const normal = data.adjustable;
+el('balance').textContent = '自适应组共 '+fmt(normal.rounds)+' 回合，进攻方胜率为 '+pct(normal.attack)+'。其中 '+fmt(normal.links)+' 回合完成中继接入，'+fmt(normal.cut)+' 回合以断开中继结束，'+fmt(normal.finish)+' 回合以传输完成结束。其余回合由队员全部出局或守时结束。';
+const eliminated = normal.rounds - normal.cut - normal.finish - normal.timeout;
+el('next').textContent = '建议优先复测两处偏差。新锐档后 25 场有 '+pct(groups[0].phases[2].active.boundary)+' 的匹配落在强度边界，可降低下限做对照。自适应组有 '+pct(100*eliminated/normal.rounds)+' 的回合以一方全员出局结束，可尝试提高队员保护中继和及时撤离的优先级，复测目标争夺与攻守胜率。';
+el('live').textContent = '另以 1 倍速运行 Chrome 浏览器 '+fmt(observer.elapsed/1000)+' 秒，采样 '+observer.samples+' 次，完整结算 '+observer.games+' 场，玩家取得 '+observer.wins+' 胜 '+(observer.games-observer.wins)+' 负，当前天梯分 '+fmt(observer.rating)+'。记录到 '+observer.errors+' 项页面或控制台错误。浏览器样本单独统计。';
+el('design').textContent = '批量模拟共 '+fmt(data.matches)+' 场。5 个预设档位各设自适应与固定两组，每组 '+data.batches+' 个独立起步的档案，每份档案连续比赛 50 场。固定组始终选择平均实力为 1,400 的队友和对手。';
+el('quality').textContent = '批量程序耗时 '+fmt(data.elapsed/1000)+' 秒，每批完成 10 场，'+data.slow+' 批耗时超过计划的 1.5 秒。程序按固定步长计算，不跳过对局。检查了同种子配对、初始分、队员状态、回合数和积分记录。'+data.reduced+' 次试验的后 25 场平均绝对误差低于固定组。';
+el('watch').href='../'+observer.folder+'/浏览器.json';
+el('still').href='../'+observer.folder+'/观战-10秒.png';
+const signed = n=>(n>0?'+':'')+fmt(n);
+el('signals').innerHTML=groups.map(g=>{
+  const m=g.phases[2].active;
+  return '<tr><td>'+g.name+'</td><td>#'+fmt(Math.round(m.rank))+'</td><td>'+fmt(m.base)+'</td><td>'+signed(m.byRank)+'</td><td>'+signed(m.byWin)+'</td><td>'+signed(m.byForm)+'</td><td>'+pct(m.boundary)+'</td><td>'+fmt(m.avg)+'</td></tr>';
+}).join('');
+
+function updateStage(index) {
+  document.querySelectorAll('[data-i]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===index));
+  const stats = groups.map(g=>g.phases[index]);
+  el('period').innerHTML = '每个档位每组 '+fmt(stats[0].active.n)+' 场。自适应组五档胜率范围为 <strong>'+range(stats.map(v=>v.active.win))+'</strong>，固定组为 '+range(stats.map(v=>v.control.win))+'。';
+  el('compare').innerHTML = groups.map((g,i)=>{
+    const a=stats[i].active, b=stats[i].control;
+    return '<tr><td>'+g.name+'</td><td>'+fmt(g.ability)+'</td><td>'+fmt(a.avg)+'</td><td>'+fmt(a.err)+'</td><td>'+pct(a.same)+'</td><td><strong>'+pct(a.win)+'</strong></td><td>'+pct(b.win)+'</td></tr>';
+  }).join('');
+}
+document.querySelectorAll('[data-i]').forEach(b=>b.addEventListener('click',()=>updateStage(+b.dataset.i)));
+updateStage(2);
+
+const svg = el('graph'), input=el('cursor');
+const x0=51;
+let width,plot;
+const x=i=>x0+i/49*plot;
+const y=v=>20+(2050-v)*.2;
+const horizontal = (v,label)=>'<line class="grid" x1="'+x(0)+'" x2="'+x(49)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="'+(x0-9)+'" y="'+(y(v)+4)+'" text-anchor="end">'+label+'</text>';
+function updateSelection() {
+  const idx = Number(input.value)-1;
+  el('readout').innerHTML = '<b>第 '+(idx+1)+' 场</b>'+groups.map((g,i)=>'<span><i style="background:var(--s'+i+')"></i>'+points(g.name,g.seq[idx])+'</span>').join('');
+  el('focus').innerHTML = '<line x1="'+x(idx)+'" y1="20" x2="'+x(idx)+'" y2="274" stroke="var(--muted)" opacity=".65"/>'+
+    groups.map((g,i)=>'<circle class="spot" r="5" cx="'+x(idx)+'" cy="'+y(g.seq[idx])+'" fill="var(--s'+i+')"/>').join('');
+}
+function draw(){
+  width = svg.clientWidth;
+  plot = Math.max(120,width-94);
+  svg.setAttribute('viewBox','0 0 '+width+' 307');
+  svg.setAttribute('height','307');
+  const ticks = width>440 ? [1,10,20,30,40,50] : [1,15,30,50];
+  svg.innerHTML = [840,1120,1400,1680,1960].map(v=>horizontal(v,fmt(v))).join('')+
+    ticks.map(v=>'<text x="'+x(v-1)+'" y="295" text-anchor="middle">'+v+'</text>').join('')+
+    '<text x="'+(width-5)+'" y="295" text-anchor="end">场</text>'+
+    groups.map((g,i)=>'<polyline class="series" stroke="var(--s'+i+')" points="'+g.seq.map((v,j)=>x(j)+','+y(v)).join(' ')+'"/><text class="mark" x="'+(x(49)+8)+'" y="'+(y(g.seq[49])+4)+'">'+g.name+'</text>').join('')+
+    '<g id="focus"></g>';
+  updateSelection();
+}
+function hover(e) {
+  const px=e.clientX-svg.getBoundingClientRect().left;
+  input.value=Math.round((px-x0)*49/plot)+1;
+  updateSelection();
+}
+svg.addEventListener('pointermove',hover);
+svg.addEventListener('pointerdown',hover);
+input.addEventListener('input',updateSelection);
+new ResizeObserver(draw).observe(svg);
+draw();
+})();
+</script>
+</body>
+</html>

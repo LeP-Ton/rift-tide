@@ -1,0 +1,272 @@
+:root {
+  color-scheme: dark;
+  --cyan: #46f4dc;
+  --pink: #ff646d;
+  --gold: #ffcf78;
+  --light: #f4f7f8;
+  --muted: #a4b6c2;
+  --num: "Bahnschrift", "Arial", sans-serif;
+  --edge: clamp(12px, 1.9vw, 40px);
+  --roster: clamp(160px, 14.4vw, 246px);
+  --row: clamp(53px, 8.45vh, 94px);
+  --foot: clamp(67px, 10vh, 105px);
+}
+* { box-sizing: border-box }
+body, h1, h2, p { margin: 0 }
+body {
+  background: #070e14;
+  color: var(--light);
+  font: 14px "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  user-select: none;
+  overflow: hidden;
+}
+[hidden], .sprites { display: none !important }
+#stage { position: fixed; inset: 0; isolation: isolate; overflow: hidden }
+button, select { font: inherit; color: inherit; cursor: pointer; border: 0; padding: 0; background: transparent }
+button { display: inline-flex; align-items: center; justify-content: center; transition: background .14s, color .14s, opacity .14s }
+button:hover { color: white; background-color: #b0edff15 }
+button:disabled { opacity: .36; cursor: default }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px }
+svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none }
+.aqua { --team: var(--cyan); --rgb: 45, 226, 208 }
+.red { --team: var(--pink); --rgb: 255, 67, 81 }
+#field { position: absolute; width: 100%; height: 100%; touch-action: none; cursor: grab; background: #14232a }
+#field:active { cursor: grabbing }
+.shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, #050c13f5 0, #071019b3 6%, #07101900 17%, transparent 81%, #060d1594 92%, #060e16 100%),
+    linear-gradient(90deg, #050c13df 0, #07131da8 9%, #0d192000 23%, transparent 77%, #07131da8 91%, #050c13df);
+}
+header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; height: clamp(70px, 10vh, 100px); padding: 0 var(--edge); pointer-events: none }
+.wordmark { display: flex; align-items: center; gap: 11px; text-shadow: 0 2px 4px #03080d }
+.wordmark svg { width: 47px; height: 47px; color: var(--cyan); filter: drop-shadow(0 0 12px #4affd72b) }
+h1 { font-size: clamp(18px, 1.6vw, 27px); font-style: italic; letter-spacing: 2px; line-height: 1.2; font-weight: 950 }
+.wordmark span { display: block; color: #c0cfd4; margin: 4px 0 0 2px; font-size: 11px; letter-spacing: 1px }
+.wordmark i { display: inline-block; height: 9px; border-right: 1px solid #a4b6c298; margin: 0 5px }
+.tools { display: flex; align-items: center; gap: 9px; pointer-events: auto }
+.tools button, .panelhead button { color: #dbe3e8; width: 38px; height: 38px; border: 1px solid #e5fbff29; background: #0a151eb8; border-radius: 5px }
+.tools button:hover, .panelhead button:hover, .stats-button:hover, #view button:hover { background-color: #254052; border-color: #ffffff6b }
+.tools button.on { color: var(--cyan) }
+.scoreboard {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: flex-start;
+  --size: clamp(54px, 8.4vh, 84px);
+}
+.team {
+  width: clamp(168px, 16.5vw, 295px); height: calc(.9 * var(--size)); display: flex;
+  color: var(--team); align-items: center; gap: clamp(6px, .85vw, 16px);
+  background: linear-gradient(92deg, rgba(var(--rgb), .06), rgba(var(--rgb), .33)), #091722c9;
+  padding: 0 25px 0 34px; border-bottom: 3px solid var(--team);
+  clip-path: polygon(0 0,100% 0,100% 100%,22px 100%);
+}
+.team.red { flex-direction: row-reverse; text-align: right; background: linear-gradient(92deg, rgba(var(--rgb), .33), rgba(var(--rgb), .06)), #16121fc9; padding: 0 34px 0 25px; clip-path: polygon(0 0,100% 0,calc(100% - 22px) 100%,0 100%) }
+.team svg { width: calc(var(--size)*.54); height: calc(var(--size)*.54) }
+.team b { font-size: clamp(16px, 2.3vh, 24px); color: white; letter-spacing: 3px }
+.pips { display: flex; gap: 3px; margin-top: 5px }
+.red .pips { flex-direction: row-reverse }
+.pips i { height: 4px; width: clamp(6px, .61vw, 11px); transform: skew(-20deg); background: #d7f3f838 }
+.pips i.won { background: var(--team); box-shadow: 0 0 6px var(--team) }
+.team strong { margin: 0 0 0 auto; font: 700 calc(var(--size)*.62)/1 var(--num); color: #fff }
+.red strong { margin: 0 auto 0 0 }
+.clock { background: #0a131df7; width: clamp(130px, 10.75vw, 192px); height: var(--size); text-align: center; margin: 0 -14px; z-index: 2; display: grid; align-content: center; gap: 2px; clip-path: polygon(0 0,100% 0,calc(100% - 14px) 100%,14px 100%) }
+.clock span { font-size: clamp(11px, 1.35vh, 15px); color: #d4dee5; font-weight: 600; letter-spacing: 2px }
+.clock b { font: 700 calc(var(--size)*.51)/1 var(--num); font-variant-numeric: tabular-nums; letter-spacing: 1px }
+.clock .urgent { color: var(--pink) }
+#phase { position: absolute; top: calc(var(--size) + 3px); left: 50%; transform: translateX(-50%); color: #fff; background: #0a131de0; font-size: 12px; font-weight: 600; letter-spacing: 2px; white-space: nowrap; padding: 5px 20px 6px; clip-path: polygon(0 0,100% 0,calc(100% - 8px) 100%,8px 100%) }
+#phase.hot { color: var(--gold); background: #341f0deb }
+.roster { position: absolute; top: 49%; transform: translateY(-50%); width: var(--roster) }
+#left { left: var(--edge) }
+#right { right: var(--edge) }
+.roster .caption { display: flex; align-items: center; gap: 7px; padding: 0 2px 11px; color: var(--team); text-shadow: 0 1px 4px #03080d; font-weight: bold; font-size: 15px; letter-spacing: 1px }
+.caption svg { width: 18px; height: 18px; stroke-width: 2.3 }
+.caption span { margin-left: auto; color: #e5ebf1; font: 600 15px var(--num); letter-spacing: 1px }
+.caption small { color: #cedee3a6 }
+.red .caption, .red .pilot, .red .identity, .red .vital { flex-direction: row-reverse }
+.red .caption span { margin: 0 auto 0 0 }
+.pilot {
+  position: relative; display: flex; width: 100%; height: var(--row); gap: 8px;
+  align-items: stretch; justify-content: flex-start; margin-bottom: 6px;
+  background: linear-gradient(90deg, rgba(var(--rgb), .16) 0, rgba(var(--rgb), .025) 90%), #0a141ef0;
+  box-shadow: 0 3px 12px #02060930;
+  border: 1px solid #c0f1ff21; border-left: 3px solid var(--team); border-radius: 2px; overflow: hidden
+}
+.red .pilot { background: linear-gradient(270deg, rgba(var(--rgb), .16), rgba(var(--rgb), .025) 90%), #0a141ef0; border-left: 1px solid #c0f1ff21; border-right: 3px solid var(--team) }
+.pilot:hover, .pilot.watch { border-color: var(--team); background-color: #153146 }
+.portrait { width: min(var(--row), 38%); position: relative; background-image: url(assets/pilots.png); background-size: 506% 202%; background-position: var(--pos); flex: none }
+.pilot .portrait { clip-path: polygon(0 0,100% 0,87% 100%,0 100%) }
+.red .pilot .portrait { clip-path: polygon(0 0,100% 0,100% 100%,13% 100%) }
+.info { display: flex; flex-direction: column; justify-content: center; gap: clamp(3px,.48vh,7px); flex: 1; min-width: 0; margin: 0 11px 0 0 }
+.red .info { margin: 0 0 0 11px }
+.identity, .vital { display: flex; align-items: center; justify-content: space-between; gap: 3px }
+.identity b { font-size: clamp(14px, 1.12vw, 18px); white-space: nowrap; letter-spacing: 1px }
+.identity em { font-size: 10px; font-style: normal; color: #aebfc6; letter-spacing: 1px; white-space: nowrap }
+.identity em.me { color: var(--cyan); background: #46f4dc14; border: 1px solid #46f4dc63; border-radius: 2px; padding: 0 4px; letter-spacing: 0 }
+.vital { font: 600 14px var(--num); color: #fff }
+.vital svg { width: 15px; height: 15px; color: var(--team); stroke-width: 2.1 }
+.vital svg.spent { opacity: .28 }
+.vital small { display: inline-flex; align-items: center; gap: 3px; font: 12px var(--num); color: #b5c8d4 }
+.vital small svg { width: 12px; height: 12px; color: #b5c8d4 }
+.health { height: 4px; width: 100%; background: #b4e2e624; transform: skewX(-16deg) }
+.health i { height: 100%; display: block; background: var(--team); box-shadow: 0 0 6px rgba(var(--rgb), .25); transition: width .2s }
+.red .health i { margin-left: auto }
+.pilot.out { border-color: #ffffff15; background: #0c151edb }
+.pilot.out .portrait { filter: grayscale(1) brightness(.55) }
+.pilot.out .info { opacity: .58 }
+.pilot.out .vital { font: 12px "Microsoft YaHei UI",sans-serif; letter-spacing: 2px }
+.pilot.out svg { color: #cdd9dd }
+.pilot.out:hover { border-color: var(--team) }
+#feed { position: absolute; right: var(--edge); top: clamp(70px,10vh,100px); pointer-events: none; display: flex; align-items: flex-end; flex-direction: column; gap: 4px }
+.entry { display: flex; align-items: center; padding: 5px 14px; background: #081621dc; border-right: 2px solid var(--team); gap: 12px; height: 29px; color: var(--team); font-size: 13px; font-weight: bold; animation: slide .22s ease-out }
+.entry span { color: var(--team) }
+.entry svg { color: #d9e5e9; height: 16px; width: 16px }
+@keyframes slide { from { opacity: 0; transform: translateX(20px) } }
+footer { position: absolute; display: flex; padding: 0 var(--edge); align-items: center; justify-content: space-between; bottom: 0; width: 100%; height: var(--foot); background: linear-gradient(0deg,#070e16f5 0%,#070e16b8 72%,transparent 100%); pointer-events: none }
+footer button, .control { pointer-events: auto }
+.rank { display: flex; gap: 12px; text-align: left; padding: 6px; border-radius: 4px }
+.rank svg { color: var(--gold); width: 43px; height: 43px; filter: drop-shadow(0 0 8px #ffc26642) }
+.rank b { font-size: 17px; letter-spacing: 1px }
+.rank b small { font: 600 16px var(--num); color: var(--gold); margin-left: 7px }
+.rank span { display: block; font-size: 12px; color: #b8c9d2; margin-top: 2px; letter-spacing: 1px }
+.control { display: flex; gap: 14px; align-items: center; position: absolute; bottom: 50%; left: 50%; transform: translate(-50%,50%); padding: 7px 12px; border-radius: 7px; background: #0b151ef2; border: 1px solid #d8f1ff38; box-shadow: 0 4px 20px #040e176b }
+.transport, .speeds { display: flex; align-items: center; gap: 3px }
+.transport button { width: 37px; height: 37px; border-radius: 3px; color: #c2d3de }
+.transport [data-action=play] { color: #071b21; background: var(--cyan); width: 45px }
+.transport [data-action=play]:hover { background: #adfff4 }
+.speeds { border-left: 1px solid #c7e0fc36; padding-left: 14px }
+.speeds button { width: 43px; height: 31px; color: #bbcad3; font: 600 15px var(--num); border-radius: 3px }
+.speeds button.chosen { color: var(--cyan); background-color: #40ecdf25 }
+.stats-button, #view button { height: 42px; font-weight: 600; color: #eaf2f6; gap: 9px; background: #122330e0; border: 1px solid #ffffff36; padding: 0 15px; border-radius: 5px; letter-spacing: 1px }
+.stats-button svg { width: 18px }
+kbd { font: 12px var(--num); border: 1px solid #ffffff38; color: #b8ced4; padding: 1px 5px; border-radius: 3px; letter-spacing: 0 }
+#view, #notice, #banner, #spotlight { position: absolute; left: 50%; transform: translateX(-50%) }
+#notice { bottom: calc(var(--foot) + 5%); padding: 7px 15px; background: #091922e8; border-radius: 3px; font-size: 14px; color: var(--cyan); pointer-events: none }
+#view { top: 17% }
+#view button { height: 33px; font-size: 13px }
+#spotlight { display: flex; align-items: center; gap: 13px; bottom: calc(var(--foot) + 2px); color: #f1f7fd; background: #091822f2; padding: 8px 15px; border: 1px solid #ffffff26; border-bottom: 2px solid var(--team); white-space: nowrap }
+#spotlight b, #spotlight svg { color: var(--team) }
+#spotlight span { font-size: 12px; color: #b9cbd5 }
+#banner { top: 38%; min-width: 325px; text-align: center; padding: 20px 50px; background: linear-gradient(90deg,transparent, #0a1721ef 15%,#0a1721f7 85%,transparent); pointer-events: none; text-shadow: 0 2px 4px #000 }
+#banner b { display: block; font-size: 31px; color: var(--team); font-style: italic; font-weight: 900; letter-spacing: 5px }
+#banner span { display: block; margin-top: 5px; letter-spacing: 3px }
+dialog { padding: 0; background: linear-gradient(145deg,#142936 0,#0b151f 55%); color: var(--light); width: min(810px,94vw); max-height: 91vh; border: 1px solid #6c859678; border-radius: 8px; box-shadow: 0 24px 100px #010911c4; scrollbar-width: thin }
+dialog::backdrop { background: #020a11a6; backdrop-filter: blur(6px) }
+dialog.settings { width: min(565px,94vw) }
+.panelhead { position: sticky; top: 0; background: #132532; display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; border-bottom: 1px solid #a6cce629; z-index: 1 }
+.panelhead h2 { font-size: 20px; letter-spacing: 2px; padding-left: 12px; line-height: 1; border-left: 4px solid var(--cyan) }
+.panelhead button { width: 32px; height: 32px; border: 0; background: none }
+#body { padding: 18px 24px 21px }
+.tabs, .timeline, .options, .apply, .metrics { display: flex; align-items: center }
+.tabs { gap: 26px; margin-bottom: 14px; border-bottom: 1px solid #bcdcee29 }
+.tabs button { padding: 0 6px 12px; font-weight: 600; color: var(--muted); font-size: 15px }
+.tabs button.active { box-shadow: inset 0 -2px var(--cyan); color: var(--cyan) }
+.blockname, dialog p, dialog small { font-size: 13px; color: #adc0cc; line-height: 1.75; margin: 7px 0 }
+.scroll { max-width: 100%; overflow: auto; scrollbar-width: thin }
+table { width: 100%; border-spacing: 0; text-align: center; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums }
+td, th { padding: 6px 9px; height: 33px }
+th { color: #9ab0bf; font-size: 12px; font-weight: normal; background: #ffffff07 }
+td { background: rgba(var(--rgb), .05); border-bottom: 1px solid #b1d0e614 }
+td b { color: var(--team) }
+.faded { opacity: .65 }
+.stats table td:first-child, .stats table th:first-child { text-align: left }
+.stats table .portrait { display: inline-block; width: 29px; height: 29px; vertical-align: middle; margin-right: 10px }
+.timeline { margin: 15px 0; font-size: 13px; color: var(--muted); gap: 6px }
+.timeline span { padding: 6px 9px; font: 600 14px var(--num); color: var(--team); background: rgba(var(--rgb),.13) }
+.metrics { justify-content: space-around; background: #05131c77; border: 1px solid #b0d0e51c; padding: 14px 0; margin: 18px 0; font-size: 12px; color: var(--muted); text-align: center }
+.metrics b { display: block; color: #fff; font-size: 20px; margin-top: 4px; line-height: 1.5 }
+.metrics div:last-child b, dialog strong { color: var(--cyan) }
+h3 { font-size: 16px; margin: 16px 0 8px; letter-spacing: 1px }
+h3 small { margin-left: 12px; font-weight: normal }
+.history { max-height: 29vh }
+.history thead { position: sticky; top: 0; background: #0a1923 }
+.empty { padding: 26px 0; background: #30475426; text-align: center }
+.settings h3:first-child { margin-top: 0 }
+.options { gap: 6px; padding: 6px 0 }
+.options button { flex: 1; flex-direction: column; padding: 11px 0; gap: 4px; font-weight: bold; border: 1px solid #b4d5eb3d; border-radius: 4px }
+.options button.chosen { border-color: var(--cyan); color: var(--cyan); background: #46f4dc12 }
+.options span { font: 14px var(--num); opacity: .8 }
+label { cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #accfe61f }
+input[type=checkbox] { accent-color: var(--cyan); width: 17px; height: 17px; cursor: pointer }
+.apply { justify-content: flex-end; margin-top: 16px }
+.apply button { color: #092027; border-radius: 4px; background: var(--cyan); padding: 10px 26px; font-weight: 700 }
+.apply button:hover { background: #90fbea }
+@media (max-height: 700px), (max-width: 1150px) {
+  :root { --row: clamp(45px,8.3vh,70px); --roster: clamp(132px,15vw,179px); --foot: 64px; --edge: 12px }
+  .info { margin-right: 6px }
+  .red .info { margin-left: 6px }
+  .pilot { gap: 4px; margin-bottom: 4px }
+  header { height: 64px }
+  .identity b { font-size: 13px }
+  .vital { font-size: 12px }
+  #feed { top: 60px }
+  .entry { height: 24px }
+  .control { gap: 8px; padding: 5px 8px }
+  .speeds { padding-left: 8px }
+  .speeds button { width: 36px }
+  .team { padding-left: 24px; width: 155px }
+  .team.red { padding-right: 24px }
+  .team svg { width: 29px; height: 29px }
+  .team strong { font-size: 30px }
+  .team b { font-size: 15px }
+  .pips { gap: 2px }
+  .pips i { width: 5px }
+  .wordmark svg { width: 38px }
+  .tools { gap: 4px }
+  .tools button { width: 32px; height: 32px }
+  .stats-button kbd { display: none }
+  .rank b, .rank b small { font-size: 14px }
+  .rank span { font-size: 10px }
+  .rank svg { width: 35px }
+  .rank { gap: 6px; padding: 0 }
+}
+@media (max-width: 870px), (max-height: 545px) {
+  :root { --edge: 7px; --roster: 60px; --row: clamp(33px,8vh,63px); --foot: 54px }
+  .scoreboard { --size: 48px }
+  .team { width: 110px; padding: 0 16px 0 22px }
+  .team.red { padding: 0 22px 0 16px }
+  .team svg, .wordmark div, .tools [data-action=screen], .caption span, .caption svg, .identity, .vital, .rank div, .stats-button kbd, .stats-button svg { display: none }
+  .clock { width: 105px }
+  .clock b { font-size: 22px }
+  #phase { font-size: 10px; padding: 3px 13px }
+  .roster .caption { display: block; text-align: center; font-size: 11px; padding: 4px 0 }
+  .pilot .portrait { width: 100%; height: 100%; clip-path: none !important }
+  .pilot { width: var(--row); margin: 3px auto; border: 1px solid var(--team) }
+  .info,.red .info { position: absolute; bottom: 0; width: 100%; margin: 0 }
+  .stats-button { font-size: 12px; letter-spacing: 0; padding: 0 6px; height: 34px }
+  .transport button, .transport [data-action=play] { width: 29px; height: 29px }
+  .speeds button { width: 32px; height: 26px; font-size: 13px }
+  .control { padding: 3px; gap: 3px }
+  .speeds { padding-left: 3px }
+  .entry { font-size: 10px; height: 19px; gap: 5px }
+  #feed { top: 54px }
+  .metrics b { font-size: 15px }
+  .timeline { flex-wrap: wrap }
+  .panelhead { padding: 9px 15px }
+  #body { padding: 12px }
+}
+@media (max-width: 600px) {
+  :root { --roster: 0px; --foot: 65px }
+  .wordmark, .rank, .team div { display: none }
+  .tools { position: absolute; right: 0; top: 10px; gap: 0 }
+  .tools button { border: none }
+  .scoreboard { --size: 43px }
+  .team { width: 80px; padding: 0 15px }
+  .team.red { padding: 0 15px }
+  .team svg { display: block; width: 24px }
+  .team strong { font-size: 21px }
+  .roster { display: flex; width: 90%; justify-content: center; gap: 5px; align-items: center }
+  #left, #right { left: 5%; right: auto }
+  #left { top: 18% }
+  #right { top: 81% }
+  .pilot { width: 12vw; height: 12vw; margin: 2px 0 }
+  .actions { position: absolute; right: 0; bottom: 68px }
+  .stats-button { font-size: 0; gap: 0 }
+  .stats-button svg { display: block }
+  .control { padding: 5px }
+  #feed { top: 23% }
+  #spotlight { font-size: 11px; gap: 7px }
+  #view { top: 24% }
+  .metrics { font-size: 10px }
+}

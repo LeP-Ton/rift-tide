@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>裂潮行动 · 20 分钟匹配观测</title>
+<style>
+:root{color-scheme:light dark;--paper:light-dark(#f6f8fa,#09141c);--ink:light-dark(#14222b,#eff6fc);--muted:light-dark(#546371,#a4b7c4);--grid:light-dark(#d7dfe6,#263947);--active:light-dark(#006d69,#4aecd4);--s0:light-dark(#8158ae,#c8a3ff);--s1:light-dark(#2060bc,#6cb2ff);--s2:var(--active);--s3:light-dark(#995800,#ffc66d);--s4:light-dark(#bf303d,#ff7989)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.75 "Microsoft YaHei UI","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1050px;margin:auto;padding:36px clamp(15px,4vw,50px) 65px}
+header,footer,.bar,.controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,footer,.bar{justify-content:space-between}
+header{border-bottom:1px solid var(--grid);padding-bottom:14px}
+header a{font-weight:bold;letter-spacing:2px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(26px,4.4vw,43px);letter-spacing:1px;margin:27px 0 4px;line-height:1.4}
+h2{font-size:20px;letter-spacing:.5px}
+section{margin-top:26px}
+p{margin-top:9px}
+a{color:var(--active);text-underline-offset:4px}
+strong{color:var(--active)}
+small,.muted,header,footer{color:var(--muted);font-size:13px}
+.controls{gap:4px}
+button{background:transparent;cursor:pointer;color:var(--muted);padding:7px 13px;border:0;border-radius:4px;font:inherit;font-size:14px}
+button:hover{background:var(--grid);color:var(--ink)}
+button[aria-pressed=true]{color:var(--paper);background:var(--ink)}
+#graph{width:100%;display:block;touch-action:pan-y;margin-top:6px}
+#graph text{font:12px "Microsoft YaHei UI",sans-serif;fill:var(--muted)}
+#graph .series{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+#graph .grid{stroke:var(--grid)}
+#graph .mark{fill:var(--ink);font-weight:600}
+#graph .spot{stroke:var(--paper);stroke-width:2}
+#cursor{width:100%;accent-color:var(--active);cursor:ew-resize;height:22px;margin:0}
+#readout{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px;margin:4px 0;font-size:14px}
+#readout i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+#readout b{font-weight:600}
+.scroll{overflow-x:auto;margin:16px 0}
+table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right}
+td,th{padding:8px 12px;border-bottom:1px solid var(--grid)}
+td:first-child,th:first-child{text-align:left;padding-left:2px}
+td:last-child,th:last-child{padding-right:2px}
+th{color:var(--muted);font-weight:400;font-size:13px}
+td small{font-size:12px}
+.note{padding-left:15px;border-left:3px solid var(--active);margin-top:18px}
+details{border-top:1px solid var(--grid);margin:24px 0 0;padding:12px 0}
+summary{font-weight:bold;cursor:pointer}
+footer{border-top:1px solid var(--grid);margin-top:18px;padding-top:16px;justify-content:flex-start}
+@media(max-width:600px){main{padding-top:18px}header{gap:5px}body{font-size:14px}button{padding:7px 9px}.bar{gap:8px}#readout{justify-content:flex-start}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="../../index.html">裂潮行动</a><span id="dates"></span></header>
+<h1>玩家越强，对手会跟着变强吗？</h1>
+<p id="intro"></p>
+<section>
+<div class="bar"><h2>各档玩家遇到的对手实力</h2><span class="muted">按第几场比赛对齐 · 每条线代表一个玩家档位</span></div>
+<svg id="graph" role="img" aria-label="五档玩家每场遇到的平均对手实力。横轴为档案内第几场比赛，纵轴为对手平均实力。"></svg>
+<div id="readout"></div>
+<input type="range" id="cursor" min="1" max="50" step="1" value="25" aria-label="选择要查看的场次">
+<p class="muted" id="entry"></p>
+</section>
+<section>
+<div class="bar">
+<h2>分阶段比较胜率与误差</h2>
+<div class="controls" role="group" aria-label="赛程区间">
+<button data-i="0" aria-pressed="false">前 10 场</button>
+<button data-i="1" aria-pressed="false">11–25 场</button>
+<button data-i="2" aria-pressed="true">后 25 场</button>
+<button data-i="3" aria-pressed="false">全部</button>
+</div>
+</div>
+<p id="period" aria-live="polite"></p>
+<div class="scroll"><table>
+<thead><tr><th>模拟玩家</th><th>预设实力</th><th>对手均值</th><th>平均绝对误差</th><th>相近占比</th><th>自适应胜率</th><th>固定组胜率</th></tr></thead>
+<tbody id="compare"></tbody>
+</table></div>
+<p class="muted">误差为每场对手均值与预设实力之差的绝对值，再对各场取平均。相近指两者相差不超过 140 分，即相邻预设档位间距的一半。胜率按整场比赛统计。</p>
+<p id="limitations" class="note"></p>
+</section>
+<section><h2>攻守平衡与实际观战</h2>
+<p id="balance"></p><p id="live"></p>
+<p id="next" class="note"></p></section>
+<details><summary>天梯名次、胜率与个人表现怎样影响匹配？</summary>
+<p>下表为各档后 25 场的平均值。每场先将天梯基础和三项修正相加，再限制在 800 至 2,000 分。触边占比表示目标值等于上下限的场次比例。由于逐场限幅和四舍五入，各项均值之和可能与实际的对手均值有差异。</p>
+<div class="scroll"><table>
+<thead><tr><th>档位</th><th>平均名次</th><th>天梯基础</th><th>排名修正</th><th>胜率修正</th><th>表现修正</th><th>触边占比</th><th>对手均值</th></tr></thead>
+<tbody id="signals"></tbody></table></div>
+<p>名次由积分换算，两项信息有关联。胜率查看最近 20 场，开局加入 4 胜 4 负的初始权重。表现取最近 6 场的每回合净淘汰与相对伤害。修正值描述本轮计算，不能单独证明某一项使胜率改善。</p>
+</details>
+<details><summary>试验设计与边界</summary>
+<p id="design"></p>
+<p>模拟玩家始终占苍潮队第一席，个人预设只影响场上反应、移动与命中。每场结束后，系统根据胜负、净淘汰和队内相对伤害更新积分，再叠加模拟排名、近期胜率和个人表现修正。对手五人以及四名队友的平均实力都会随目标值改变。</p>
+<p>同档位两组使用相同的初始种子。不同对局会走上不同的行动路径，后续随机事件不一定一一对应。一个试次内的比赛共享历史，存在相关性。同样的比赛结果不能代表真实玩家的体验，也不能外推到其他地图、角色和真人天梯。</p>
+<p id="quality"></p>
+</details>
+<footer>
+<a href="./逐场.csv">逐场数据</a><a href="./汇总.json">分组汇总</a><a href="./观测.jsonl">分段观测</a><a id="watch">浏览器记录</a><a id="still">观战截图</a>
+</footer>
+</main>
+<script>
+'use strict';
+(() => {
+const data = /*分析结果*/null;
+const el = id=>document.getElementById(id);
+const fmt = n=>n.toLocaleString('zh-CN',{maximumFractionDigits:1});
+const pct = n=>n.toFixed(1)+'%';
+const points = (s,n)=>s+' '+fmt(n);
+const late = data.stages[2], opening = data.stages[0];
+const groups = data.groups, observer = data.browser;
+const range = values=>pct(Math.min(...values))+' 至 '+pct(Math.max(...values));
+el('dates').textContent = data.start+' 至 '+data.end.slice(11)+' · 北京时间';
+el('intro').innerHTML = '每个档案均从 1,400 分起步。在 '+data.batches+' 次重复试验中，<strong>'+data.ordered+' 次</strong>出现了五档玩家后 25 场的对手均值按实力依次上升。自适应组的平均绝对误差从前 10 场的 '+fmt(opening.active.err)+' 分降至后 25 场的 <strong>'+fmt(late.active.err)+' 分</strong>。';
+el('entry').textContent = '各档平均曲线首次连续 5 场进入预设实力上下 140 分的起始场次为 '+groups.map(g=>g.name+(g.entry?'第 '+g.entry+' 场':'未达到')).join('，')+'。个别档案仍可能偏离平均曲线。';
+const mid = groups[2].phases[2];
+const top = groups[4].phases[2];
+el('limitations').textContent = '固定组恰好与精英档的 1,400 分一致。引入动态调整后，该档后 25 场的平均绝对误差为 '+fmt(mid.active.err)+' 分。大师档同期的对手均值为 '+fmt(top.active.avg)+' 分，与其预设相差 '+fmt(Math.abs(1960-top.active.avg))+' 分。';
+const normal = data.adjustable;
+el('balance').textContent = '自适应组共 '+fmt(normal.rounds)+' 回合，进攻方胜率为 '+pct(normal.attack)+'。其中 '+fmt(normal.links)+' 回合完成中继接入，'+fmt(normal.cut)+' 回合以断开中继结束，'+fmt(normal.finish)+' 回合以传输完成结束。其余回合由队员全部出局或守时结束。';
+const eliminated = normal.rounds - normal.cut - normal.finish - normal.timeout;
+el('next').textContent = '建议优先复测两处偏差。新锐档后 25 场有 '+pct(groups[0].phases[2].active.boundary)+' 的匹配落在强度边界，可降低下限做对照。自适应组有 '+pct(100*eliminated/normal.rounds)+' 的回合以一方全员出局结束，可尝试提高队员保护中继和及时撤离的优先级，复测目标争夺与攻守胜率。';
+el('live').textContent = '另以 1 倍速运行 Chrome 浏览器 '+fmt(observer.elapsed/1000)+' 秒，采样 '+observer.samples+' 次，完整结算 '+observer.games+' 场，玩家取得 '+observer.wins+' 胜 '+(observer.games-observer.wins)+' 负，当前天梯分 '+fmt(observer.rating)+'。记录到 '+observer.errors+' 项页面或控制台错误。浏览器样本单独统计。';
+el('design').textContent = '批量模拟共 '+fmt(data.matches)+' 场。5 个预设档位各设自适应与固定两组，每组 '+data.batches+' 个独立起步的档案，每份档案连续比赛 50 场。固定组始终选择平均实力为 1,400 的队友和对手。';
+el('quality').textContent = '批量程序耗时 '+fmt(data.elapsed/1000)+' 秒，每批完成 10 场，'+data.slow+' 批耗时超过计划的 1.5 秒。程序按固定步长计算，不跳过对局。检查了同种子配对、初始分、队员状态、回合数和积分记录。'+data.reduced+' 次试验的后 25 场平均绝对误差低于固定组。';
+el('watch').href='../'+observer.folder+'/浏览器.json';
+el('still').href='../'+observer.folder+'/观战-10秒.png';
+const signed = n=>(n>0?'+':'')+fmt(n);
+el('signals').innerHTML=groups.map(g=>{
+  const m=g.phases[2].active;
+  return '<tr><td>'+g.name+'</td><td>#'+fmt(Math.round(m.rank))+'</td><td>'+fmt(m.base)+'</td><td>'+signed(m.byRank)+'</td><td>'+signed(m.byWin)+'</td><td>'+signed(m.byForm)+'</td><td>'+pct(m.boundary)+'</td><td>'+fmt(m.avg)+'</td></tr>';
+}).join('');
+
+function updateStage(index) {
+  document.querySelectorAll('[data-i]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.i===index));
+  const stats = groups.map(g=>g.phases[index]);
+  el('period').innerHTML = '每个档位每组 '+fmt(stats[0].active.n)+' 场。自适应组五档胜率范围为 <strong>'+range(stats.map(v=>v.active.win))+'</strong>，固定组为 '+range(stats.map(v=>v.control.win))+'。';
+  el('compare').innerHTML = groups.map((g,i)=>{
+    const a=stats[i].active, b=stats[i].control;
+    return '<tr><td>'+g.name+'</td><td>'+fmt(g.ability)+'</td><td>'+fmt(a.avg)+'</td><td>'+fmt(a.err)+'</td><td>'+pct(a.same)+'</td><td><strong>'+pct(a.win)+'</strong></td><td>'+pct(b.win)+'</td></tr>';
+  }).join('');
+}
+document.querySelectorAll('[data-i]').forEach(b=>b.addEventListener('click',()=>updateStage(+b.dataset.i)));
+updateStage(2);
+
+const svg = el('graph'), input=el('cursor');
+const x0=51;
+let width,plot;
+const x=i=>x0+i/49*plot;
+const y=v=>20+(2050-v)*.2;
+const horizontal = (v,label)=>'<line class="grid" x1="'+x(0)+'" x2="'+x(49)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text x="'+(x0-9)+'" y="'+(y(v)+4)+'" text-anchor="end">'+label+'</text>';
+function updateSelection() {
+  const idx = Number(input.value)-1;
+  el('readout').innerHTML = '<b>第 '+(idx+1)+' 场</b>'+groups.map((g,i)=>'<span><i style="background:var(--s'+i+')"></i>'+points(g.name,g.seq[idx])+'</span>').join('');
+  el('focus').innerHTML = '<line x1="'+x(idx)+'" y1="20" x2="'+x(idx)+'" y2="274" stroke="var(--muted)" opacity=".65"/>'+
+    groups.map((g,i)=>'<circle class="spot" r="5" cx="'+x(idx)+'" cy="'+y(g.seq[idx])+'" fill="var(--s'+i+')"/>').join('');
+}
+function draw(){
+  width = svg.clientWidth;
+  plot = Math.max(120,width-94);
+  svg.setAttribute('viewBox','0 0 '+width+' 307');
+  svg.setAttribute('height','307');
+  const ticks = width>440 ? [1,10,20,30,40,50] : [1,15,30,50];
+  svg.innerHTML = [840,1120,1400,1680,1960].map(v=>horizontal(v,fmt(v))).join('')+
+    ticks.map(v=>'<text x="'+x(v-1)+'" y="295" text-anchor="middle">'+v+'</text>').join('')+
+    '<text x="'+(width-5)+'" y="295" text-anchor="end">场</text>'+
+    groups.map((g,i)=>'<polyline class="series" stroke="var(--s'+i+')" points="'+g.seq.map((v,j)=>x(j)+','+y(v)).join(' ')+'"/><text class="mark" x="'+(x(49)+8)+'" y="'+(y(g.seq[49])+4)+'">'+g.name+'</text>').join('')+
+    '<g id="focus"></g>';
+  updateSelection();
+}
+function hover(e) {
+  const px=e.clientX-svg.getBoundingClientRect().left;
+  input.value=Math.round((px-x0)*49/plot)+1;
+  updateSelection();
+}
+svg.addEventListener('pointermove',hover);
+svg.addEventListener('pointerdown',hover);
+input.addEventListener('input',updateSelection);
+new ResizeObserver(draw).observe(svg);
+draw();
+})();
+</script>
+</body>
+</html>

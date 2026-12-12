@@ -1,0 +1,77 @@
+'use strict';
+
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const { pathToFileURL } = require('node:url');
+const path = require('node:path');
+
+async function check(browser, file) {
+  const context = await browser.newContext({ viewport:{width:1366,height:768}, offline:true });
+  const page = await context.newPage();
+  const errors = [], requests = [];
+  page.setDefaultTimeout(10000);
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('request', req => {
+    if (req.url().startsWith('file:') || req.url().startsWith('http')) requests.push(req.url());
+  });
+  const action = name => page.locator('[data-action="'+name+'"]').first().click();
+  const stored = () => page.evaluate(()=>JSON.parse(localStorage.getItem('rift-tide:league-v1')));
+  await page.goto(pathToFileURL(path.resolve(__dirname,'..',file)).href);
+  await page.waitForSelector('.pilot');
+  assert.equal(await page.locator('.pilot').count(),10);
+  if (file.startsWith('dist/')) assert.equal(requests.length,1);
+  await page.keyboard.press('Space');
+  assert.equal(await page.textContent('#phase'),'已暂停');
+  // 本地文件的画布允许显示但可能禁止读取像素。仅截取地图中央，检查没有停留在空白底色。
+  await page.waitForFunction(()=>document.readyState==='complete');
+  const center = await page.screenshot({clip:{x:513,y:250,width:340,height:260}});
+  assert.ok(center.length>15000);
+  await page.click('[data-id="0"]');
+  await page.waitForSelector('#spotlight');
+  await action('reset');
+  assert.ok(await page.isHidden('#spotlight'));
+  await action('stats');
+  assert.equal(await page.locator('#panel tbody tr').count(),10);
+  assert.ok((await page.locator('#panel').boundingBox()).height>300);
+  await page.click('#panel [data-action="ladder"]');
+  assert.ok(await page.isVisible('.metrics'));
+  await page.keyboard.press('Escape');
+  await action('settings');
+  await page.click('[data-level="4"]');
+  await page.check('#routes');
+  await page.uncheck('#continuous');
+  await action('apply');
+  assert.equal((await stored()).skill,4);
+  await page.click('[data-speed="8"]');
+  await action('next');
+  await action('restart');
+  assert.equal(await page.textContent('#round'),'第 02 回合');
+  await page.keyboard.press('Space');
+  for (let i=0;i<13;i++) {
+    if ((await stored()).profiles[4].games) break;
+    await action('next');
+  }
+  const first = (await stored()).profiles[4];
+  assert.equal(first.games,1);
+  assert.equal(first.recent.length,1);
+  await action('next');
+  await page.reload();
+  assert.equal((await stored()).profiles[4].rating,first.rating);
+  await action('settings');
+  await page.click('[data-level="2"]');
+  await action('apply');
+  assert.equal((await stored()).profiles[2].games,0);
+  assert.equal((await stored()).profiles[4].games,1);
+  assert.deepEqual(errors,[]);
+  await context.close();
+  console.log('离线加载、观战操作、设置、结算、刷新和档案隔离通过',file);
+}
+
+async function run() {
+  const browser = await chromium.launch({channel:'chrome',headless:true});
+  try {
+    await check(browser,'index.html');
+    await check(browser,'dist/裂潮行动.html');
+  } finally { await browser.close(); }
+}
+run().catch(e=>{console.error(e);process.exitCode=1;});

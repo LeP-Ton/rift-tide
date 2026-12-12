@@ -1,0 +1,379 @@
+'use strict';
+
+(() => {
+  const { clamp } = League;
+  const { dist, path, clear, free } = Nav;
+  const DT = 1 / 25;
+  const names = ['汐影', '岩脊', '星瞳', '鸣风', '幽弦', '绯狐', '破岳', '霜序', '炽阳', '黑曜'];
+  const teams = ['苍潮', '赤焰'];
+  const skills = [
+    ['折跃', '交锋时沿路线突进，并短暂提高闪避。'],
+    ['力场', '遭遇对手时获得一次额外护盾。'],
+    ['回声', '标记附近的对手，让队友更快锁定目标。'],
+    ['复苏', '为附近受伤最重的一名队员恢复生命。'],
+    ['云幕', '在行进路线前方生成暂时遮挡视线的云团。']
+  ];
+  const gear = ['微光', '流星', '极昼'];
+  const point = (x, y) => ({ x, y });
+  const copy = p => point(p.x, p.y);
+  function random(seed) {
+    let x = seed >>> 0;
+    return () => {
+      x = (Math.imul(x, 1664525) + 1013904223) >>> 0;
+      return x / 4294967296;
+    };
+  }
+
+  const lanes = {
+    A: [
+      [[313, 662], [132, 638], [132, 462]],
+      [[309, 632], [302, 547], [217, 461]],
+      [[555, 533], [528, 306], [358, 302]],
+      [[534, 546], [324, 529], [326, 386]],
+      [[585, 690], [330, 548], [235, 445]]
+    ],
+    B: [
+      [[890, 661], [1051, 655], [1078, 490]],
+      [[895, 652], [914, 510], [950, 409]],
+      [[654, 527], [676, 300], [824, 300]],
+      [[664, 541], [870, 512], [963, 491]],
+      [[600, 709], [859, 532], [938, 443]]
+    ]
+  };
+  const posts = [[182, 266], [370, 335], [519, 314], [822, 285], [1066, 359]];
+  const hold = {
+    A: [[180, 236], [366, 288], [207, 408], [110, 268], [346, 381]],
+    B: [[927, 218], [820, 311], [940, 413], [1091, 313], [1074, 418]]
+  };
+
+  function obscured(a, b, field) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const t = clamp(((field.x - a.x) * dx + (field.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    return (a.x + t * dx - field.x) ** 2 + (a.y + t * dy - field.y) ** 2 < field.radius ** 2;
+  }
+
+  class Match {
+    constructor(profile, skill, seed, fixed = false) {
+      this.seed = seed >>> 0;
+      this.rng = random(seed);
+      this.pair = League.lineup(profile, skill, this.rng, fixed);
+      this.units = this.pair.values.map((value, id) => ({
+        id, name: names[id], team: id < 5 ? 0 : 1, role: id % 5, value,
+        ability: clamp((value - 600) / 1600, 0, 1),
+        kills: 0, deaths: 0, assists: 0, damage: 0, credits: 0, hp: 0, grade: 0
+      }));
+      this.time = 0;
+      this.score = [0, 0];
+      this.losses = [0, 0];
+      this.rounds = [];
+      this.events = [];
+      this.serial = 0;
+      this.startRound();
+    }
+
+    emit(type, data = {}) {
+      this.events.push({ type, time: this.time, id: ++this.serial, ...data });
+      if (this.events.length > 80) this.events.shift();
+    }
+
+    scatter(pos, radius) {
+      for (let i = 0; i < 8; i++) {
+        const p = point(pos.x + (this.rng() * 2 - 1) * radius, pos.y + (this.rng() * 2 - 1) * radius);
+        if (free(p.x, p.y, 14)) return p;
+      }
+      return copy(pos);
+    }
+
+    plan(u, goals) {
+      u.goals = goals;
+      u.route = [];
+      u.moving = false;
+    }
+
+    prepare(u) {
+      // 跨半场重置经济。存活者保留已有装备，资金不足时降低本轮投入。
+      if (this.round === 1 || this.round === 7 || this.round === 13) {
+        u.credits = this.round === 13 ? 4500 : 900;
+        u.grade = 0;
+        this.losses[u.team] = 0;
+      } else if (u.hp <= 0) u.grade = 0;
+      if (u.grade < 2 && u.credits >= 3000) {
+        u.grade = 2;
+        u.credits -= 2700;
+      } else if (!u.grade && u.credits >= 1750) {
+        u.grade = 1;
+        u.credits -= 1450;
+      }
+      u.shield = u.credits >= 950 ? 40 : u.credits >= 350 ? 20 : 0;
+      u.credits -= u.shield === 40 ? 950 : u.shield ? 350 : 0;
+    }
+
+    startRound() {
+      this.phase = 'buy';
+      this.clock = 3.2;
+      this.round = this.rounds.length + 1;
+      this.attack = this.round === 13 ? Number(this.rng() < 0.5) : Number(this.round > 6);
+      this.site = Port.sites[Number(this.rng() < 0.5)];
+      this.carrier = this.attack * 5 + Math.floor(this.rng() * 5);
+      this.dropped = this.link = null;
+      // 首次中继脉冲会广播目标区。防守队开局分守，接收信号后才开始支援。
+      this.alarmAt = 3.05 + this.rng() * 1.4;
+      this.fields = [];
+      this.action = null;
+      this.age = 0;
+      this.tick = 0;
+      this.alive = [5, 5];
+      const off = Math.floor(this.rng() * 5);
+      const split = this.rng() < 0.46;
+      const flip = this.rng() < 0.5;
+      for (const u of this.units) {
+        this.prepare(u);
+        const attacking = u.team === this.attack;
+        const lane = (u.role + off) % 5;
+        const slot = flip ? 4 - lane : lane;
+        Object.assign(u, {
+          lane, x: 420 + 90 * slot, y: attacking ? 719 + (slot % 2) * 25 : 73 + (slot % 2) * 24,
+          angle: attacking ? -Math.PI / 2 : Math.PI / 2, speed: 65 + this.rng() * 13 + 7 * u.ability,
+          target: null, hp: 100, cooldown: 0, lock: 0, ready: true, evade: 0, marked: 0,
+          rotation: false, hurt: -10, hits: new Set(), wait: 0.1 + this.rng() * 0.6
+        });
+        if (attacking) {
+          const name = this.site.name;
+          const side = lane === 2 && split && u.id !== this.carrier ? (name === 'A' ? 'B' : 'A') : name;
+          const route = lanes[side][lane].map(([x, y]) => this.scatter(point(x, y), 17));
+          if (side !== name) route.push(point(...hold[side][1]));
+          route.push(u.id === this.carrier ? copy(this.site) : this.scatter(point(...hold[name][lane]), 23));
+          this.plan(u, route);
+        } else {
+          this.plan(u, [this.scatter(point(...posts[lane]), 39)]);
+        }
+      }
+      this.emit('round', { round: this.round });
+    }
+
+    see(u) {
+      let enemy = null, best = Infinity;
+      for (let i = 5 - u.team * 5; i < 10 - u.team * 5; i++) {
+        const other = this.units[i];
+        if (other.hp <= 0) continue;
+        const d = dist(u, other);
+        if (d > 340 + 86 * u.ability || !clear(u, other)) continue;
+        if (d > 45 && this.fields.some(f => obscured(u, other, f))) continue;
+        // 已锁定的目标有少量优先级，避免相邻两名对手导致反复重置反应计时。
+        const cost = d + other.hp * 0.23 - (other === u.target ? 90 : 0) - (other.marked > 0 ? 32 : 0);
+        if (cost < best) {
+          best = cost;
+          enemy = other;
+        }
+      }
+      if (enemy !== u.target) {
+        u.target = enemy;
+        u.lock = (0.82 - 0.56 * u.ability + this.rng() * 0.23) * (enemy?.marked > 0 ? 0.6 : 1);
+      }
+    }
+
+    useSkill(u) {
+      if (!u.ready) return;
+      let pos = u;
+      if (u.role === 3) {
+        const hurt = this.units.filter(v => v.team === u.team && v.hp > 0 && v.hp < 68 && dist(u, v) < 225);
+        if (!hurt.length) return;
+        pos = hurt.sort((a, b) => a.hp - b.hp)[0];
+        pos.hp = Math.min(100, pos.hp + 40);
+      } else if (u.role === 2) {
+        const found = this.units.filter(v => v.team !== u.team && v.hp > 0 && dist(u, v) < 275);
+        if (!found.length) return;
+        found.forEach(v => { v.marked = 4; });
+      } else if (!u.target) return;
+      else if (u.role === 0) {
+        u.evade = 1.06;
+        u.lock *= 0.45;
+      } else if (u.role === 1) u.shield += 30;
+      else {
+        const t = u.target;
+        if (dist(u, t) < 130) return;
+        pos = { x: u.x * 0.43 + t.x * 0.57, y: u.y * 0.43 + t.y * 0.57, radius: 73, until: this.time + 4, team: u.team };
+        this.fields.push(pos);
+      }
+      u.ready = false;
+      this.emit('ability', { unit: u.id, ...copy(pos) });
+    }
+
+    move(u, budget) {
+      u.moving = false;
+      while (budget > 0 && u.goals.length) {
+        if (!u.route.length) u.route = path(u, u.goals[0]);
+        const p = u.route[0], d = dist(u, p);
+        if (!u.target && d > 0) u.angle = Math.atan2(p.y - u.y, p.x - u.x);
+        u.moving = true;
+        if (budget < d) {
+          u.x += (p.x - u.x) * budget / d;
+          u.y += (p.y - u.y) * budget / d;
+          break;
+        }
+        budget -= d;
+        u.x = p.x;
+        u.y = p.y;
+        u.route.shift();
+        if (!u.route.length) u.goals.shift();
+      }
+    }
+
+    duel(u) {
+      const t = u.target, d = dist(u, t);
+      u.angle = Math.atan2(t.y - u.y, t.x - u.x);
+      if (u.lock > 0 || u.cooldown > 0) return;
+      u.cooldown = [0.39, 0.32, 0.28][u.grade] + this.rng() * 0.06;
+      const chance = clamp(0.41 + 0.39 * u.ability - d / 1160 - (t.evade > 0 ? 0.46 : 0) + (t.marked > 0 ? 0.06 : 0), 0.14, 0.89);
+      const hit = this.rng() < chance;
+      this.emit('beam', { unit: u.id, to: t.id, hit, x: u.x, y: u.y, tx: t.x, ty: t.y });
+      if (!hit) return;
+      const critical = this.rng() < 0.055 + u.ability * 0.1;
+      const power = [26, 29, 34][u.grade] * (critical ? 2 : 1);
+      const absorbed = Math.min(power, t.shield);
+      u.damage += Math.min(power, t.hp + t.shield);
+      t.shield -= absorbed;
+      t.hp = Math.max(0, t.hp - power + absorbed);
+      t.hurt = this.time;
+      t.hits.add(u.id);
+      if (t.hp > 0) return;
+      t.deaths++;
+      u.kills++;
+      u.credits = Math.min(9000, u.credits + 200);
+      for (const id of t.hits) if (id !== u.id) this.units[id].assists++;
+      this.alive[t.team]--;
+      this.emit('out', { unit: u.id, to: t.id, critical });
+      if (this.carrier === t.id) {
+        this.dropped = copy(t);
+        this.carrier = null;
+      }
+    }
+
+    advance(u) {
+      const defending = u.team !== this.attack;
+      const doing = this.action?.id === u.id;
+      u.lock -= DT;
+      u.cooldown -= DT;
+      u.marked -= DT;
+      u.evade -= DT;
+      u.wait -= DT;
+      u.moving = false;
+      if (u.wait > 0) return;
+      if (u.target?.hp <= 0 || (this.tick + u.id) % 3 === 0) {
+        this.see(u);
+        this.useSkill(u);
+      }
+      if (doing) return;
+      if (defending && this.age > this.alarmAt && !u.rotation) {
+        u.rotation = true;
+        this.plan(u, [this.scatter(point(...hold[this.site.name][u.lane]), 35)]);
+      }
+      if (u.target && (!clear(u, u.target) || (dist(u, u.target) > 45 && this.fields.some(f => obscured(u, u.target, f))))) u.target = null;
+      if (u.target) this.duel(u);
+      if (!u.goals.length && !u.target && this.phase === 'live' && (this.age > 14 || !defending)) {
+        this.plan(u, [this.scatter(this.site, 110)]);
+      }
+      const rushing = u.id === this.carrier && dist(u, this.site) < 110;
+      if (!u.target || rushing || (u.evade > 0.6 && dist(u, u.target) > 215) || (this.link && defending && this.clock < 7)) {
+        this.move(u, u.speed * DT * (u.evade > 0 ? 1.48 : 1));
+      }
+    }
+
+    objective() {
+      const attackers = this.units.filter(u => u.hp > 0 && u.team === this.attack);
+      if (this.dropped && attackers.length) {
+        // 只派最近的一人接回中继器，其他队员仍按原来的分工行动。
+        let next = attackers.find(u => u.goals[0] === this.dropped);
+        if (!next) {
+          next = attackers.sort((a, b) => dist(a, this.dropped) - dist(b, this.dropped))[0];
+          this.plan(next, [this.dropped, copy(this.site)]);
+        }
+        if (dist(next, this.dropped) <= 14 && clear(next, this.dropped)) {
+          this.dropped = null;
+          this.carrier = next.id;
+          this.plan(next, [copy(this.site)]);
+          this.emit('pickup', { unit: next.id });
+        }
+      }
+      if (this.action && this.units[this.action.id].hp <= 0) this.action = null;
+      if (!this.action) {
+        if (!this.link) {
+          const carrier = this.units[this.carrier];
+          if (carrier && dist(carrier, this.site) <= 43 && (!carrier.target || this.clock < 5 || dist(carrier, this.site) < 10)) {
+            this.action = { id: carrier.id, spent: 0, duration: 2.6 };
+          }
+        } else {
+          const u = this.units.find(v => v.team !== this.attack && v.hp > 0 && dist(v, this.link) <= 32 && clear(v, this.link) && (!v.target || this.clock < 6));
+          if (u) this.action = { id: u.id, spent: 0, duration: 3.6 };
+        }
+      }
+      if (!this.action) return;
+      const op = this.action;
+      op.spent += DT;
+      if (op.spent < op.duration) return;
+      this.action = null;
+      if (this.link) return this.finish(1 - this.attack, '中继已断开');
+      this.phase = 'linked';
+      this.clock = 13;
+      this.link = copy(this.units[op.id]);
+      this.carrier = null;
+      this.emit('link', { unit: op.id, site: this.site.name });
+      for (const u of this.units) {
+        u.rotation = true;
+        if (u.hp <= 0) continue;
+        if (u.team === this.attack) this.plan(u, [this.scatter(point(...hold[this.site.name][u.lane]), 22)]);
+        else this.plan(u, [this.scatter(this.link, 14)]);
+      }
+    }
+
+    finish(team, reason) {
+      this.score[team]++;
+      this.losses[team] = 0;
+      this.losses[1 - team]++;
+      for (const u of this.units) {
+        const reward = u.team === team ? 3000 : Math.min(2900, 1500 + 450 * this.losses[u.team]);
+        u.credits = Math.min(9000, u.credits + reward + (this.link && this.attack === u.team ? 250 : 0));
+      }
+      const result = { team, reason, seconds: Math.round(this.age * 10) / 10, attack: this.attack, site: this.site.name, linked: !!this.link };
+      this.rounds.push(result);
+      this.emit('win', result);
+      this.phase = this.score[team] === 7 ? 'done' : 'round';
+      this.action = null;
+      this.clock = this.phase === 'done' ? 0 : 3.1;
+    }
+
+    step() {
+      if (this.phase === 'done') return;
+      this.time += DT;
+      this.clock -= DT;
+      if (this.phase === 'buy') {
+        if (this.clock <= 0) {
+          this.phase = 'live';
+          this.clock = 75;
+          this.emit('start');
+        }
+        return;
+      }
+      if (this.phase === 'round') {
+        if (this.clock <= 0) this.startRound();
+        return;
+      }
+      this.age += DT;
+      this.tick++;
+      if (this.age >= this.alarmAt && this.age - DT < this.alarmAt) this.emit('signal', { site: this.site.name });
+      if (this.fields.length) this.fields = this.fields.filter(f => f.until > this.time);
+      // 每帧随机选择先处理哪一方，避免同时交锋时数组前五名总有优先权。
+      const base = this.rng() < 0.5 ? 0 : 5;
+      for (let i = 0; i < 10; i++) {
+        const u = this.units[(base + i) % 10];
+        if (u.hp > 0) this.advance(u);
+      }
+      if (!this.alive[1 - this.attack]) return this.finish(this.attack, '全员压制');
+      if (!this.link && !this.alive[this.attack]) return this.finish(1 - this.attack, '全员压制');
+      if (this.clock <= 0) return this.finish(this.link ? this.attack : 1 - this.attack, this.link ? '中继传输完成' : '守住目标');
+      this.objective();
+    }
+  }
+
+  globalThis.Arena = { DT, Match, teams, names, skills, gear, random };
+})();

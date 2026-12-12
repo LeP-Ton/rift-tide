@@ -1,0 +1,994 @@
+{
+  "browser": "158.0.8127.109",
+  "errors": [],
+  "samples": [
+    {
+      "round": "第 01 回合",
+      "score": [
+        "0",
+        "0"
+      ],
+      "phase": "交战阶段",
+      "timer": "01:09",
+      "speed": "1×",
+      "players": 10,
+      "archive": null,
+      "elapsedMs": 10024
+    },
+    {
+      "round": "第 03 回合",
+      "score": [
+        "1",
+        "1"
+      ],
+      "phase": "交战阶段",
+      "timer": "01:07",
+      "speed": "1×",
+      "players": 10,
+      "archive": null,
+      "elapsedMs": 60047
+    },
+    {
+      "round": "第 06 回合",
+      "score": [
+        "3",
+        "2"
+      ],
+      "phase": "交战阶段",
+      "timer": "01:14",
+      "speed": "1×",
+      "players": 10,
+      "archive": null,
+      "elapsedMs": 120022
+    },
+    {
+      "round": "第 08 回合",
+      "score": [
+        "5",
+        "2"
+      ],
+      "phase": "B · 中继已接入",
+      "timer": "00:11",
+      "speed": "1×",
+      "players": 10,
+      "archive": null,
+      "elapsedMs": 180017
+    },
+    {
+      "round": "第 01 回合",
+      "score": [
+        "0",
+        "1"
+      ],
+      "phase": "回合结束",
+      "timer": "00:03",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1440,
+        "games": 1,
+        "wins": 1,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          }
+        ]
+      },
+      "elapsedMs": 240010
+    },
+    {
+      "round": "第 04 回合",
+      "score": [
+        "2",
+        "1"
+      ],
+      "phase": "交战阶段",
+      "timer": "01:08",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1440,
+        "games": 1,
+        "wins": 1,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          }
+        ]
+      },
+      "elapsedMs": 300021
+    },
+    {
+      "round": "第 07 回合",
+      "score": [
+        "5",
+        "1"
+      ],
+      "phase": "交战阶段",
+      "timer": "01:09",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1440,
+        "games": 1,
+        "wins": 1,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          }
+        ]
+      },
+      "elapsedMs": 360019
+    },
+    {
+      "round": "第 09 回合",
+      "score": [
+        "6",
+        "2"
+      ],
+      "phase": "交战阶段",
+      "timer": "01:01",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1440,
+        "games": 1,
+        "wins": 1,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          }
+        ]
+      },
+      "elapsedMs": 420023
+    },
+    {
+      "round": "第 02 回合",
+      "score": [
+        "2",
+        "0"
+      ],
+      "phase": "回合结束",
+      "timer": "00:02",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1449,
+        "games": 2,
+        "wins": 2,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          },
+          {
+            "rating": 1449,
+            "change": 9,
+            "won": true,
+            "form": -0.2851666666666667,
+            "left": 7,
+            "right": 2,
+            "center": 1463,
+            "kills": 8,
+            "deaths": 9,
+            "assists": 6,
+            "seed": 3805125623
+          }
+        ]
+      },
+      "elapsedMs": 480011
+    },
+    {
+      "round": "第 05 回合",
+      "score": [
+        "4",
+        "0"
+      ],
+      "phase": "交战阶段",
+      "timer": "01:02",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1449,
+        "games": 2,
+        "wins": 2,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          },
+          {
+            "rating": 1449,
+            "change": 9,
+            "won": true,
+            "form": -0.2851666666666667,
+            "left": 7,
+            "right": 2,
+            "center": 1463,
+            "kills": 8,
+            "deaths": 9,
+            "assists": 6,
+            "seed": 3805125623
+          }
+        ]
+      },
+      "elapsedMs": 540013
+    },
+    {
+      "round": "第 08 回合",
+      "score": [
+        "6",
+        "1"
+      ],
+      "phase": "交战阶段",
+      "timer": "01:07",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1449,
+        "games": 2,
+        "wins": 2,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          },
+          {
+            "rating": 1449,
+            "change": 9,
+            "won": true,
+            "form": -0.2851666666666667,
+            "left": 7,
+            "right": 2,
+            "center": 1463,
+            "kills": 8,
+            "deaths": 9,
+            "assists": 6,
+            "seed": 3805125623
+          }
+        ]
+      },
+      "elapsedMs": 600019
+    },
+    {
+      "round": "第 02 回合",
+      "score": [
+        "0",
+        "1"
+      ],
+      "phase": "B · 正在接入",
+      "timer": "01:07",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1542,
+        "games": 3,
+        "wins": 3,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          },
+          {
+            "rating": 1449,
+            "change": 9,
+            "won": true,
+            "form": -0.2851666666666667,
+            "left": 7,
+            "right": 2,
+            "center": 1463,
+            "kills": 8,
+            "deaths": 9,
+            "assists": 6,
+            "seed": 3805125623
+          },
+          {
+            "rating": 1542,
+            "change": 93,
+            "won": true,
+            "form": 1,
+            "left": 7,
+            "right": 1,
+            "center": 1477,
+            "kills": 11,
+            "deaths": 5,
+            "assists": 7,
+            "seed": 3643878707
+          }
+        ]
+      },
+      "elapsedMs": 660016
+    },
+    {
+      "round": "第 05 回合",
+      "score": [
+        "1",
+        "3"
+      ],
+      "phase": "交战阶段",
+      "timer": "01:09",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1542,
+        "games": 3,
+        "wins": 3,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          },
+          {
+            "rating": 1449,
+            "change": 9,
+            "won": true,
+            "form": -0.2851666666666667,
+            "left": 7,
+            "right": 2,
+            "center": 1463,
+            "kills": 8,
+            "deaths": 9,
+            "assists": 6,
+            "seed": 3805125623
+          },
+          {
+            "rating": 1542,
+            "change": 93,
+            "won": true,
+            "form": 1,
+            "left": 7,
+            "right": 1,
+            "center": 1477,
+            "kills": 11,
+            "deaths": 5,
+            "assists": 7,
+            "seed": 3643878707
+          }
+        ]
+      },
+      "elapsedMs": 720011
+    },
+    {
+      "round": "第 08 回合",
+      "score": [
+        "2",
+        "5"
+      ],
+      "phase": "交战阶段",
+      "timer": "01:13",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1542,
+        "games": 3,
+        "wins": 3,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          },
+          {
+            "rating": 1449,
+            "change": 9,
+            "won": true,
+            "form": -0.2851666666666667,
+            "left": 7,
+            "right": 2,
+            "center": 1463,
+            "kills": 8,
+            "deaths": 9,
+            "assists": 6,
+            "seed": 3805125623
+          },
+          {
+            "rating": 1542,
+            "change": 93,
+            "won": true,
+            "form": 1,
+            "left": 7,
+            "right": 1,
+            "center": 1477,
+            "kills": 11,
+            "deaths": 5,
+            "assists": 7,
+            "seed": 3643878707
+          }
+        ]
+      },
+      "elapsedMs": 780023
+    },
+    {
+      "round": "第 10 回合",
+      "score": [
+        "3",
+        "6"
+      ],
+      "phase": "交战阶段",
+      "timer": "01:05",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1542,
+        "games": 3,
+        "wins": 3,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          },
+          {
+            "rating": 1449,
+            "change": 9,
+            "won": true,
+            "form": -0.2851666666666667,
+            "left": 7,
+            "right": 2,
+            "center": 1463,
+            "kills": 8,
+            "deaths": 9,
+            "assists": 6,
+            "seed": 3805125623
+          },
+          {
+            "rating": 1542,
+            "change": 93,
+            "won": true,
+            "form": 1,
+            "left": 7,
+            "right": 1,
+            "center": 1477,
+            "kills": 11,
+            "deaths": 5,
+            "assists": 7,
+            "seed": 3643878707
+          }
+        ]
+      },
+      "elapsedMs": 840022
+    },
+    {
+      "round": "第 13 回合",
+      "score": [
+        "6",
+        "6"
+      ],
+      "phase": "交战阶段",
+      "timer": "01:08",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1542,
+        "games": 3,
+        "wins": 3,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          },
+          {
+            "rating": 1449,
+            "change": 9,
+            "won": true,
+            "form": -0.2851666666666667,
+            "left": 7,
+            "right": 2,
+            "center": 1463,
+            "kills": 8,
+            "deaths": 9,
+            "assists": 6,
+            "seed": 3805125623
+          },
+          {
+            "rating": 1542,
+            "change": 93,
+            "won": true,
+            "form": 1,
+            "left": 7,
+            "right": 1,
+            "center": 1477,
+            "kills": 11,
+            "deaths": 5,
+            "assists": 7,
+            "seed": 3643878707
+          }
+        ]
+      },
+      "elapsedMs": 900013
+    },
+    {
+      "round": "第 02 回合",
+      "score": [
+        "2",
+        "0"
+      ],
+      "phase": "回合结束",
+      "timer": "00:02",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1501,
+        "games": 4,
+        "wins": 3,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          },
+          {
+            "rating": 1449,
+            "change": 9,
+            "won": true,
+            "form": -0.2851666666666667,
+            "left": 7,
+            "right": 2,
+            "center": 1463,
+            "kills": 8,
+            "deaths": 9,
+            "assists": 6,
+            "seed": 3805125623
+          },
+          {
+            "rating": 1542,
+            "change": 93,
+            "won": true,
+            "form": 1,
+            "left": 7,
+            "right": 1,
+            "center": 1477,
+            "kills": 11,
+            "deaths": 5,
+            "assists": 7,
+            "seed": 3643878707
+          },
+          {
+            "rating": 1501,
+            "change": -41,
+            "won": false,
+            "form": -0.1985461538461539,
+            "left": 6,
+            "right": 7,
+            "center": 1601,
+            "kills": 7,
+            "deaths": 9,
+            "assists": 8,
+            "seed": 2330816233
+          }
+        ]
+      },
+      "elapsedMs": 960012
+    },
+    {
+      "round": "第 05 回合",
+      "score": [
+        "2",
+        "2"
+      ],
+      "phase": "交战阶段",
+      "timer": "01:02",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1501,
+        "games": 4,
+        "wins": 3,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          },
+          {
+            "rating": 1449,
+            "change": 9,
+            "won": true,
+            "form": -0.2851666666666667,
+            "left": 7,
+            "right": 2,
+            "center": 1463,
+            "kills": 8,
+            "deaths": 9,
+            "assists": 6,
+            "seed": 3805125623
+          },
+          {
+            "rating": 1542,
+            "change": 93,
+            "won": true,
+            "form": 1,
+            "left": 7,
+            "right": 1,
+            "center": 1477,
+            "kills": 11,
+            "deaths": 5,
+            "assists": 7,
+            "seed": 3643878707
+          },
+          {
+            "rating": 1501,
+            "change": -41,
+            "won": false,
+            "form": -0.1985461538461539,
+            "left": 6,
+            "right": 7,
+            "center": 1601,
+            "kills": 7,
+            "deaths": 9,
+            "assists": 8,
+            "seed": 2330816233
+          }
+        ]
+      },
+      "elapsedMs": 1020019
+    },
+    {
+      "round": "第 08 回合",
+      "score": [
+        "2",
+        "5"
+      ],
+      "phase": "交战阶段",
+      "timer": "01:10",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1501,
+        "games": 4,
+        "wins": 3,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          },
+          {
+            "rating": 1449,
+            "change": 9,
+            "won": true,
+            "form": -0.2851666666666667,
+            "left": 7,
+            "right": 2,
+            "center": 1463,
+            "kills": 8,
+            "deaths": 9,
+            "assists": 6,
+            "seed": 3805125623
+          },
+          {
+            "rating": 1542,
+            "change": 93,
+            "won": true,
+            "form": 1,
+            "left": 7,
+            "right": 1,
+            "center": 1477,
+            "kills": 11,
+            "deaths": 5,
+            "assists": 7,
+            "seed": 3643878707
+          },
+          {
+            "rating": 1501,
+            "change": -41,
+            "won": false,
+            "form": -0.1985461538461539,
+            "left": 6,
+            "right": 7,
+            "center": 1601,
+            "kills": 7,
+            "deaths": 9,
+            "assists": 8,
+            "seed": 2330816233
+          }
+        ]
+      },
+      "elapsedMs": 1080016
+    },
+    {
+      "round": "第 02 回合",
+      "score": [
+        "0",
+        "1"
+      ],
+      "phase": "整备阶段",
+      "timer": "00:01",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1438,
+        "games": 5,
+        "wins": 3,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          },
+          {
+            "rating": 1449,
+            "change": 9,
+            "won": true,
+            "form": -0.2851666666666667,
+            "left": 7,
+            "right": 2,
+            "center": 1463,
+            "kills": 8,
+            "deaths": 9,
+            "assists": 6,
+            "seed": 3805125623
+          },
+          {
+            "rating": 1542,
+            "change": 93,
+            "won": true,
+            "form": 1,
+            "left": 7,
+            "right": 1,
+            "center": 1477,
+            "kills": 11,
+            "deaths": 5,
+            "assists": 7,
+            "seed": 3643878707
+          },
+          {
+            "rating": 1501,
+            "change": -41,
+            "won": false,
+            "form": -0.1985461538461539,
+            "left": 6,
+            "right": 7,
+            "center": 1601,
+            "kills": 7,
+            "deaths": 9,
+            "assists": 8,
+            "seed": 2330816233
+          },
+          {
+            "rating": 1438,
+            "change": -63,
+            "won": false,
+            "form": -0.5383,
+            "left": 2,
+            "right": 7,
+            "center": 1539,
+            "kills": 4,
+            "deaths": 7,
+            "assists": 5,
+            "seed": 385155351
+          }
+        ]
+      },
+      "elapsedMs": 1140011
+    },
+    {
+      "round": "第 04 回合",
+      "score": [
+        "0",
+        "3"
+      ],
+      "phase": "交战阶段",
+      "timer": "01:00",
+      "speed": "1×",
+      "players": 10,
+      "archive": {
+        "rating": 1438,
+        "games": 5,
+        "wins": 3,
+        "recent": [
+          {
+            "rating": 1440,
+            "change": 40,
+            "won": true,
+            "form": 0.18036666666666668,
+            "left": 7,
+            "right": 2,
+            "center": 1400,
+            "kills": 7,
+            "deaths": 4,
+            "assists": 7,
+            "seed": 1630860450
+          },
+          {
+            "rating": 1449,
+            "change": 9,
+            "won": true,
+            "form": -0.2851666666666667,
+            "left": 7,
+            "right": 2,
+            "center": 1463,
+            "kills": 8,
+            "deaths": 9,
+            "assists": 6,
+            "seed": 3805125623
+          },
+          {
+            "rating": 1542,
+            "change": 93,
+            "won": true,
+            "form": 1,
+            "left": 7,
+            "right": 1,
+            "center": 1477,
+            "kills": 11,
+            "deaths": 5,
+            "assists": 7,
+            "seed": 3643878707
+          },
+          {
+            "rating": 1501,
+            "change": -41,
+            "won": false,
+            "form": -0.1985461538461539,
+            "left": 6,
+            "right": 7,
+            "center": 1601,
+            "kills": 7,
+            "deaths": 9,
+            "assists": 8,
+            "seed": 2330816233
+          },
+          {
+            "rating": 1438,
+            "change": -63,
+            "won": false,
+            "form": -0.5383,
+            "left": 2,
+            "right": 7,
+            "center": 1539,
+            "kills": 4,
+            "deaths": 7,
+            "assists": 5,
+            "seed": 385155351
+          }
+        ]
+      },
+      "elapsedMs": 1200002
+    }
+  ],
+  "start": "2026-12-12 20:46:06",
+  "end": "2026-12-12 21:06:06"
+}

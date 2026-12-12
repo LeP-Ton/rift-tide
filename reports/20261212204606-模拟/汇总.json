@@ -1,0 +1,548 @@
+{
+  "start": "2026-12-12 20:46:06",
+  "seconds": 1200,
+  "seedBase": 26121201,
+  "node": "v24.18.0",
+  "sources": {
+    "port": "276c68bcb54563e598e5e69856b0de87455c904ed8120cabbe27bf91afc4b362",
+    "navigation": "20870eb05b9fd6517a1e5347b4514ff42d722186868cd637fc2ea96088f3b174",
+    "league": "9b5159419b705952cca04c0c1eda24590ea0cf4ce84636f27dc9d4e5d7e0a8b3",
+    "match": "d74db306c0e79219d73595e626a6e1b0e960245eb6ef321b02526992e44ca0e6"
+  },
+  "end": "2026-12-12 21:06:06",
+  "elapsedMs": 1200004,
+  "slow": 89,
+  "matches": 8000,
+  "groups": [
+    {
+      "level": "新锐",
+      "ability": 840,
+      "mode": "自适应",
+      "all": {
+        "games": 800,
+        "wins": 388,
+        "winPct": 48.5,
+        "meanOpponent": 926.1,
+        "meanError": 113.3,
+        "rounds": 8290,
+        "attackPct": 47.48,
+        "linked": 1872,
+        "seconds": 217804.84
+      },
+      "first10": {
+        "games": 160,
+        "wins": 60,
+        "winPct": 37.5,
+        "meanOpponent": 1156.26,
+        "meanError": 316.26,
+        "rounds": 1665,
+        "attackPct": 47.15,
+        "linked": 346,
+        "seconds": 41237.52
+      },
+      "last25": {
+        "games": 400,
+        "wins": 218,
+        "winPct": 54.5,
+        "meanOpponent": 841.94,
+        "meanError": 46.28,
+        "rounds": 4138,
+        "attackPct": 46.25,
+        "linked": 933,
+        "seconds": 110919.6
+      },
+      "reasons": {
+        "全员压制": 7340,
+        "中继已断开": 812,
+        "中继传输完成": 138
+      },
+      "bySite": {
+        "A": [
+          4105,
+          2039
+        ],
+        "B": [
+          4185,
+          1897
+        ]
+      }
+    },
+    {
+      "level": "新锐",
+      "ability": 840,
+      "mode": "固定",
+      "all": {
+        "games": 800,
+        "wins": 203,
+        "winPct": 25.38,
+        "meanOpponent": 1400,
+        "meanError": 560,
+        "rounds": 8114,
+        "attackPct": 48.66,
+        "linked": 1481,
+        "seconds": 189055.52
+      },
+      "first10": {
+        "games": 160,
+        "wins": 39,
+        "winPct": 24.38,
+        "meanOpponent": 1400,
+        "meanError": 560,
+        "rounds": 1609,
+        "attackPct": 49.91,
+        "linked": 284,
+        "seconds": 37311.56
+      },
+      "last25": {
+        "games": 400,
+        "wins": 99,
+        "winPct": 24.75,
+        "meanOpponent": 1400,
+        "meanError": 560,
+        "rounds": 4087,
+        "attackPct": 48.23,
+        "linked": 765,
+        "seconds": 95233.68
+      },
+      "reasons": {
+        "全员压制": 7440,
+        "中继已断开": 651,
+        "中继传输完成": 23
+      },
+      "bySite": {
+        "A": [
+          4150,
+          2083
+        ],
+        "B": [
+          3964,
+          1865
+        ]
+      }
+    },
+    {
+      "level": "熟练",
+      "ability": 1120,
+      "mode": "自适应",
+      "all": {
+        "games": 800,
+        "wins": 394,
+        "winPct": 49.25,
+        "meanOpponent": 1137.33,
+        "meanError": 92.79,
+        "rounds": 8312,
+        "attackPct": 49.94,
+        "linked": 1758,
+        "seconds": 204685.08
+      },
+      "first10": {
+        "games": 160,
+        "wins": 68,
+        "winPct": 42.5,
+        "meanOpponent": 1265.41,
+        "meanError": 159.39,
+        "rounds": 1668,
+        "attackPct": 50.9,
+        "linked": 343,
+        "seconds": 40098.4
+      },
+      "last25": {
+        "games": 400,
+        "wins": 196,
+        "winPct": 49,
+        "meanOpponent": 1089.52,
+        "meanError": 78,
+        "rounds": 4139,
+        "attackPct": 50.11,
+        "linked": 863,
+        "seconds": 102974.8
+      },
+      "reasons": {
+        "全员压制": 7515,
+        "中继已断开": 749,
+        "中继传输完成": 48
+      },
+      "bySite": {
+        "A": [
+          4237,
+          2134
+        ],
+        "B": [
+          4075,
+          2017
+        ]
+      }
+    },
+    {
+      "level": "熟练",
+      "ability": 1120,
+      "mode": "固定",
+      "all": {
+        "games": 800,
+        "wins": 288,
+        "winPct": 36,
+        "meanOpponent": 1400,
+        "meanError": 280,
+        "rounds": 8240,
+        "attackPct": 51.57,
+        "linked": 1516,
+        "seconds": 191270.28
+      },
+      "first10": {
+        "games": 160,
+        "wins": 58,
+        "winPct": 36.25,
+        "meanOpponent": 1400,
+        "meanError": 280,
+        "rounds": 1648,
+        "attackPct": 47.75,
+        "linked": 305,
+        "seconds": 38364.96
+      },
+      "last25": {
+        "games": 400,
+        "wins": 147,
+        "winPct": 36.75,
+        "meanOpponent": 1400,
+        "meanError": 280,
+        "rounds": 4139,
+        "attackPct": 52.57,
+        "linked": 758,
+        "seconds": 96056.76
+      },
+      "reasons": {
+        "全员压制": 7611,
+        "中继已断开": 603,
+        "中继传输完成": 26
+      },
+      "bySite": {
+        "A": [
+          4150,
+          2159
+        ],
+        "B": [
+          4090,
+          2090
+        ]
+      }
+    },
+    {
+      "level": "精英",
+      "ability": 1400,
+      "mode": "自适应",
+      "all": {
+        "games": 800,
+        "wins": 416,
+        "winPct": 52,
+        "meanOpponent": 1339.91,
+        "meanError": 85.11,
+        "rounds": 8265,
+        "attackPct": 50.93,
+        "linked": 1573,
+        "seconds": 193485.28
+      },
+      "first10": {
+        "games": 160,
+        "wins": 73,
+        "winPct": 45.63,
+        "meanOpponent": 1373.56,
+        "meanError": 77.24,
+        "rounds": 1644,
+        "attackPct": 53.35,
+        "linked": 317,
+        "seconds": 38201.04
+      },
+      "last25": {
+        "games": 400,
+        "wins": 212,
+        "winPct": 53,
+        "meanOpponent": 1335.19,
+        "meanError": 83.87,
+        "rounds": 4150,
+        "attackPct": 49.9,
+        "linked": 773,
+        "seconds": 97167.28
+      },
+      "reasons": {
+        "全员压制": 7581,
+        "中继已断开": 660,
+        "中继传输完成": 24
+      },
+      "bySite": {
+        "A": [
+          4129,
+          2102
+        ],
+        "B": [
+          4136,
+          2107
+        ]
+      }
+    },
+    {
+      "level": "精英",
+      "ability": 1400,
+      "mode": "固定",
+      "all": {
+        "games": 800,
+        "wins": 415,
+        "winPct": 51.88,
+        "meanOpponent": 1400,
+        "meanError": 0,
+        "rounds": 8247,
+        "attackPct": 52.42,
+        "linked": 1550,
+        "seconds": 190846.44
+      },
+      "first10": {
+        "games": 160,
+        "wins": 89,
+        "winPct": 55.63,
+        "meanOpponent": 1400,
+        "meanError": 0,
+        "rounds": 1626,
+        "attackPct": 50.18,
+        "linked": 305,
+        "seconds": 37605.12
+      },
+      "last25": {
+        "games": 400,
+        "wins": 196,
+        "winPct": 49,
+        "meanOpponent": 1400,
+        "meanError": 0,
+        "rounds": 4111,
+        "attackPct": 51.16,
+        "linked": 762,
+        "seconds": 95220.12
+      },
+      "reasons": {
+        "全员压制": 7578,
+        "中继已断开": 643,
+        "中继传输完成": 26
+      },
+      "bySite": {
+        "A": [
+          4079,
+          2157
+        ],
+        "B": [
+          4168,
+          2166
+        ]
+      }
+    },
+    {
+      "level": "专家",
+      "ability": 1680,
+      "mode": "自适应",
+      "all": {
+        "games": 800,
+        "wins": 460,
+        "winPct": 57.5,
+        "meanOpponent": 1588.53,
+        "meanError": 112.06,
+        "rounds": 8190,
+        "attackPct": 53.03,
+        "linked": 1570,
+        "seconds": 182273.44
+      },
+      "first10": {
+        "games": 160,
+        "wins": 102,
+        "winPct": 63.75,
+        "meanOpponent": 1507.31,
+        "meanError": 178.78,
+        "rounds": 1615,
+        "attackPct": 52.94,
+        "linked": 337,
+        "seconds": 36461.04
+      },
+      "last25": {
+        "games": 400,
+        "wins": 221,
+        "winPct": 55.25,
+        "meanOpponent": 1622.42,
+        "meanError": 91.3,
+        "rounds": 4142,
+        "attackPct": 53.31,
+        "linked": 768,
+        "seconds": 91712.8
+      },
+      "reasons": {
+        "全员压制": 7573,
+        "中继已断开": 607,
+        "中继传输完成": 10
+      },
+      "bySite": {
+        "A": [
+          4128,
+          2174
+        ],
+        "B": [
+          4062,
+          2169
+        ]
+      }
+    },
+    {
+      "level": "专家",
+      "ability": 1680,
+      "mode": "固定",
+      "all": {
+        "games": 800,
+        "wins": 536,
+        "winPct": 67,
+        "meanOpponent": 1400,
+        "meanError": 280,
+        "rounds": 8211,
+        "attackPct": 52.83,
+        "linked": 1555,
+        "seconds": 188516.56
+      },
+      "first10": {
+        "games": 160,
+        "wins": 103,
+        "winPct": 64.38,
+        "meanOpponent": 1400,
+        "meanError": 280,
+        "rounds": 1680,
+        "attackPct": 52.92,
+        "linked": 339,
+        "seconds": 38684.8
+      },
+      "last25": {
+        "games": 400,
+        "wins": 271,
+        "winPct": 67.75,
+        "meanOpponent": 1400,
+        "meanError": 280,
+        "rounds": 4063,
+        "attackPct": 52.6,
+        "linked": 759,
+        "seconds": 93245.8
+      },
+      "reasons": {
+        "全员压制": 7571,
+        "中继已断开": 618,
+        "中继传输完成": 22
+      },
+      "bySite": {
+        "A": [
+          4101,
+          2182
+        ],
+        "B": [
+          4110,
+          2156
+        ]
+      }
+    },
+    {
+      "level": "大师",
+      "ability": 1960,
+      "mode": "自适应",
+      "all": {
+        "games": 800,
+        "wins": 475,
+        "winPct": 59.38,
+        "meanOpponent": 1799.94,
+        "meanError": 165.48,
+        "rounds": 8284,
+        "attackPct": 54.45,
+        "linked": 1435,
+        "seconds": 176935.24
+      },
+      "first10": {
+        "games": 160,
+        "wins": 116,
+        "winPct": 72.5,
+        "meanOpponent": 1629.11,
+        "meanError": 330.89,
+        "rounds": 1667,
+        "attackPct": 52.31,
+        "linked": 316,
+        "seconds": 36608.68
+      },
+      "last25": {
+        "games": 400,
+        "wins": 224,
+        "winPct": 56,
+        "meanOpponent": 1862.53,
+        "meanError": 107.06,
+        "rounds": 4167,
+        "attackPct": 54.04,
+        "linked": 711,
+        "seconds": 88196.12
+      },
+      "reasons": {
+        "全员压制": 7780,
+        "中继已断开": 498,
+        "中继传输完成": 6
+      },
+      "bySite": {
+        "A": [
+          4088,
+          2236
+        ],
+        "B": [
+          4196,
+          2275
+        ]
+      }
+    },
+    {
+      "level": "大师",
+      "ability": 1960,
+      "mode": "固定",
+      "all": {
+        "games": 800,
+        "wins": 625,
+        "winPct": 78.13,
+        "meanOpponent": 1400,
+        "meanError": 560,
+        "rounds": 7833,
+        "attackPct": 56.57,
+        "linked": 1447,
+        "seconds": 177379.84
+      },
+      "first10": {
+        "games": 160,
+        "wins": 127,
+        "winPct": 79.38,
+        "meanOpponent": 1400,
+        "meanError": 560,
+        "rounds": 1575,
+        "attackPct": 57.33,
+        "linked": 280,
+        "seconds": 35547.68
+      },
+      "last25": {
+        "games": 400,
+        "wins": 308,
+        "winPct": 77,
+        "meanOpponent": 1400,
+        "meanError": 560,
+        "rounds": 3922,
+        "attackPct": 55.79,
+        "linked": 726,
+        "seconds": 88938.24
+      },
+      "reasons": {
+        "全员压制": 7298,
+        "中继已断开": 524,
+        "中继传输完成": 11
+      },
+      "bySite": {
+        "A": [
+          3900,
+          2197
+        ],
+        "B": [
+          3933,
+          2234
+        ]
+      }
+    }
+  ]
+}
