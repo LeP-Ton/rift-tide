@@ -127,7 +127,7 @@
   }
 
   const bodyLife=5.5;
-  function collapse(c,art,p,age,focus) {
+  function collapse(c,art,p,age,focus,showGear) {
     const u=p.unit, team=colors[u.team];
     if (!focus && age>=bodyLife) {
       c.globalAlpha=.62;
@@ -136,64 +136,55 @@
       line(c,-2.7,2.7,2.7,-2.7,team,1.8);
       return;
     }
-    // 先屈膝，重心向前落下，再由脚踝和手臂先后落地。始终维持头、肩和躯干的相对尺度。
-    const bend=Math.min(1,age/.18);
-    const f=Math.min(1,Math.max(0,(age-.09)/.46));
-    const reach=sin(f*f*PI*.5);
-    const settle=League.clamp((age-.435)/.15,0,1);
-    const a=p.startAngle+(p.landing-p.startAngle)*Math.min(1,bend*.55+f*.45);
-    const length=[111,122,113,119,121][u.role];
-    const width=length*.426;
-    c.rotate(a+PI/2);
+    const rig=Fall.pose(p.id,age);
+    const {hip,shoulder,bend,rise,blend,size}=rig;
+    const angle=p.startAngle+(p.landing-p.startAngle)*(.48*bend+.52*rise);
+    c.rotate(angle+PI/2);
     c.save();
-    c.globalAlpha=.32;
-    c.beginPath();
-    c.ellipse(2,4,19,17+reach*length*.34,0,0,tau);
-    c.fillStyle=ink;
-    c.fill();
-    c.restore();
-    if (settle<1) {
+    c.globalAlpha=focus ? .98:Math.min(.96,bodyLife-age);
+    Fall.lowerBody(c,art,rig,u);
+    // 以肩膀为原点支撑上身，俯卧图只接管头、躯干和手。脚始终跟随同一对膝盖。
+    if (blend<1) {
       c.save();
-      c.globalAlpha=1-settle;
-      const hip=5+reach*4;
-      const shoulders=-reach*length*.31+bend*3;
-      for (const s of [-1,1]) {
-        const knee=hip+12+reach*(s<0 ? 13:10)-sin(bend*PI)*8;
-        const ankle=12+reach*(s<0?44:36);
-        const side=s*(7+bend*5);
-        line(c,s*6,hip,side,knee,ink,13);
-        line(c,s*6,hip,side,knee,'#38435a',9);
-        line(c,side,knee,side+s*3,ankle,ink,10);
-        line(c,side,knee,side+s*3,ankle,'#475065',6);
-        line(c,side+s*3,ankle-3,side+s*2,ankle+4,ink,10);
-        line(c,side+s*3-3,ankle,side+s*3+2,ankle,team,1.7);
+      c.globalAlpha*=1-blend*blend;
+      poly(c,[[-14,shoulder],[14,shoulder],[12,hip+1],[0,hip+5],[-12,hip+1]],dark[u.team],ink,2);
+      if (rise>.18) {
+        const lower=hip-5;
+        poly(c,[[-13,shoulder],[-2,shoulder],[-6,lower],[-11,lower]],'#11253d88');
+        poly(c,[[-1,shoulder],[13,shoulder],[9,lower],[3,lower]],'#ffffff15');
+        line(c,-9,hip-3,9,hip-3,'#394259',3);
+        line(c,-4,hip-4,2,hip-4,'#83859a',.9);
       }
-      poly(c,[[-15,shoulders],[15,shoulders],[10,hip],[0,hip+4],[-10,hip]],dark[u.team],ink,2);
-      line(c,-7,hip-3,8,hip-3,'#566787',3);
-      sleeves(c,-1,[-18,shoulders+reach*14],[-22,shoulders+reach*29-6],u.team);
-      sleeves(c,1,[21,shoulders-8],[12,shoulders-19],u.team);
-      art.draw(c,'crew',p.id,-18,shoulders-16,36,34);
+      c.translate(0,shoulder);
+      sleeves(c,-1,[-19,-8+rise*22],[-17-9*rise,-16+rise*58],u.team);
+      sleeves(c,1,[21,-4-rise*3],[11,-17],u.team);
+      art.draw(c,'crew',p.id,-18,-16,36,34);
       c.restore();
     }
-    if (settle>0) {
+    if (blend>0) {
       c.save();
-      c.globalAlpha=settle*(focus ? .98:Math.min(.94,.85+(bodyLife-age)*.06,bodyLife-age));
-      art.draw(c,'prone',p.id,-width/2,-length*.45,width,length);
+      c.globalAlpha*=blend;
+      c.translate(0,hip);
+      // 上身随骨盆前倾，从俯视角可见的背部长度由胸背与地面的夹角决定。
+      c.scale(1,rise);
+      art.drawTorso(c,p.id,size);
       c.restore();
     }
+    c.restore();
+    if (!showGear) return;
     // 装备滑到身侧，与身体分开落定。
     const slide=1-(1-Math.min(1,age/.5))**2;
     c.globalAlpha=Math.max(0,1-age/3.4);
     equipment(c,{x:11+slide*20,y:slide*17-9,turn:-.4+slide*.87,length:lengths[u.grade]},u);
   }
-  function draw(c,art,p,t,k,focus) {
+  function draw(c,art,p,t,k,focus,showDroppedGear=true) {
     c.save();
     c.translate(p.x,p.y);
     c.scale(k,k);
     c.lineCap='round';
     c.lineJoin='round';
     if (p.fallen!==null) {
-      collapse(c,art,p,Math.max(0,t-p.fallen),focus);
+      collapse(c,art,p,Math.max(0,t-p.fallen),focus,showDroppedGear);
       c.restore();
       return;
     }

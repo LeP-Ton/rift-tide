@@ -71,16 +71,18 @@
   // 向周围空地展开身体，避免窄门附近的人物横穿一整面墙。
   function landing(p,k) {
     const angle=p.angle+(p.id%2?1:-1)*.36;
+    const points=Fall.footprint[p.id];
     let result=angle, best=-1;
     for (let i=0;i<16;i++) {
       const a=angle+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/8;
       let score=0;
-      for (const step of [-56,-39,-23,22,39,51]) {
-        const end={x:p.x+cos(a)*step*k,y:p.y+sin(a)*step*k};
+      const dx=cos(a)*k,dy=sin(a)*k;
+      for (const [x,y] of points) {
+        const end={x:p.x-dy*x-dx*y,y:p.y+dx*x-dy*y};
         if (Nav.free(end.x,end.y,7) && Nav.clear(p,end,6)) score++;
       }
       if (score>best) { result=a; best=score; }
-      if (best===6) break;
+      if (best===points.length) break;
     }
     return result;
   }

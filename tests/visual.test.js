@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-for (const name of ['port','navigation','league','match','paint','motion','actors','field','architecture']) require('../src/'+name);
+for (const name of ['port','navigation','league','match','paint','fall','motion','actors','field','architecture']) require('../src/'+name);
 
 test('保留原始队员头像图集',()=>{
   const original='4364a23c1579476f4891cb216c4739d9e5cef50e30e910c94bb75033e7b3c182';
@@ -107,4 +107,35 @@ test('各屋顶独立淡出、恢复，常显室内和跟随倒地队员均能�
   assert.equal(show(7,[p],false,0),5);
   assert.equal(show(7.32,[p]),6);
   assert.equal(roofs.alpha[1],1);
+});
+
+test('十名队员倒地后双腿保持独立姿势，髋到靴尖的投影约占全身一半',()=>{
+  assert.equal(Fall.footprint.length,Arena.names.length);
+  for (const [id,name] of Arena.names.entries()) {
+    const p=Fall.pose(id,.7);
+    const length=Math.max(...p.legs.map(l=>l.toeY-p.hip));
+    const share=length/(p.size+length);
+    assert.ok(share>=.49 && share<=.53,name+' 腿长占比 '+share);
+    assert.ok(Math.abs(p.legs[0].toeY-p.legs[1].toeY)>1,name+' 双脚需错开');
+    assert.deepEqual(Fall.pose(id,5),p,name+' 落定后不应漂移');
+    for (const foot of p.legs) {
+      assert.ok(Fall.footprint[id].some(([x,y])=>x===foot.toeX && y===foot.toeY));
+    }
+  }
+});
+
+test('逐帧检查十种姿势，膝踝投影不超过骨长，交接时双脚不突跳',()=>{
+  for (const [id,name] of Arena.names.entries()) {
+    let prior=Fall.pose(id,0);
+    for (let frame=1;frame<=48;frame++) {
+      const p=Fall.pose(id,frame/60);
+      for (const [i,l] of p.legs.entries()) {
+        assert.ok(Math.hypot(l.kneeX-l.x,l.kneeY-l.hip)<=p.size*.47);
+        assert.ok(Math.hypot(l.ankleX-l.kneeX,l.ankleY-l.kneeY)<=p.size*.40);
+        const prev=prior.legs[i];
+        assert.ok(Math.hypot(l.toeX-prev.toeX,l.toeY-prev.toeY)<3,name+' 第 '+frame+' 帧');
+      }
+      prior=p;
+    }
+  }
 });

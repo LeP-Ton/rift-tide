@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../../">
+<title>晴湾港 · 倒地动作与建筑尺度</title>
+<style>
+  :root{color-scheme:dark;--aqua:#57eed8;--muted:#a5c0c9;--line:#2d4756;--tile:#132736}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(ellipse at 100% 0,#153643,transparent 46%),#091520;color:#ecf5f7;font:16px/1.6 "Microsoft YaHei UI",sans-serif}
+  main{max-width:1020px;margin:auto;padding:0 4% 52px}
+  header,nav,.timeline{display:flex;gap:12px;align-items:center;justify-content:space-between}
+  header{padding:20px 0;border-bottom:1px solid var(--line)}
+  header strong{font-style:italic;letter-spacing:.12em;font-size:18px}
+  header strong:before{content:"";display:inline-block;width:12px;height:11px;transform:skewX(-24deg);border:5px solid var(--aqua);border-top:0;margin-right:11px}
+  a{color:var(--aqua);text-underline-offset:4px}
+  header a,.primary{background:var(--aqua);color:#09202c;text-decoration:none;font-size:14px;padding:7px 20px;font-weight:bold;border:0}
+  h1{margin:20px 0 10px;font-size:clamp(25px,4vw,38px)}
+  h2{font-size:23px;margin:26px 0 12px}
+  p,.hint,small{color:var(--muted)}
+  .hint{font-size:14px;margin-bottom:14px}
+  .layout{display:grid;grid-template-columns:1.67fr 1fr;gap:22px}
+  .figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}
+  figure{margin:0;position:relative;overflow:hidden;background:#273a4c}
+  figcaption{position:absolute;left:12px;top:10px;background:#081a29e6;padding:3px 11px;border-left:3px solid #a8bdc4;font-size:13px;font-weight:bold}
+  figure+figure figcaption{border-color:var(--aqua);color:var(--aqua)}
+  canvas{width:100%;display:block;aspect-ratio:260/400}
+  aside{display:flex;flex-direction:column;justify-content:center}
+  aside h2{margin:0 0 14px;font-size:20px}
+  nav{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  button{cursor:pointer;background:var(--tile);color:inherit;border:1px solid var(--line);padding:8px 15px;font:inherit;border-radius:2px;touch-action:manipulation}
+  nav button:before{content:"";display:inline-block;width:6px;height:6px;transform:rotate(45deg);background:#60e3cf;margin:0 12px 2px 0}
+  nav button:nth-child(even):before{background:#ff7a7e}
+  nav button:hover,nav [aria-pressed=true]{border-color:var(--aqua);background:#133b45}
+  .timeline{margin:12px 0;display:grid;grid-template-columns:auto 1fr 58px;font-size:14px}
+  input{min-width:0;width:100%;accent-color:var(--aqua);cursor:pointer}
+  output{font-variant-numeric:tabular-nums;text-align:right}
+  .links{display:flex;gap:15px;flex-wrap:wrap;margin:17px 0 0;font-size:14px}
+  .analysis{margin-top:22px;border-top:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse}
+  th,td{border-bottom:1px solid var(--line);text-align:left;padding:10px 5px;font-size:15px}
+  th{color:var(--aqua)}
+  small{font-size:13px}
+  @media(max-width:760px){
+    .layout{grid-template-columns:1fr;gap:6px}
+    nav{grid-template-columns:repeat(5,1fr);gap:5px}
+    nav button{padding:7px 0;font-size:14px}
+    nav button:before{display:none}
+    aside h2{font-size:16px;margin:8px 0}
+    figcaption{top:5px;left:5px;font-size:12px;padding:1px 6px}
+    td,th{font-size:13px}
+    .primary{padding:8px 12px}
+    .timeline{gap:9px}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header><strong>裂潮行动</strong><a href="index.html">进入观战 ↗</a></header>
+  <h1>倒地动作对照</h1>
+  <div class="hint">两侧采用相同缩放，隐藏掉落装备。左侧固定显示上一版落地姿态，右侧可慢放或拖动时间轴。</div>
+  <div class="layout">
+    <div>
+      <div class="figures">
+        <figure><canvas id="old" width="520" height="800" aria-label="旧版落地姿态"></canvas><figcaption>旧版</figcaption></figure>
+        <figure><canvas id="current" width="520" height="800" aria-label="新版关节动画"></canvas><figcaption>新版</figcaption></figure>
+      </div>
+      <div class="timeline">
+        <button id="play" class="primary" disabled>慢放 ¼×</button>
+        <input type="range" id="time" min="0" max="800" step="1" value="800" aria-label="倒地后经过的毫秒数" disabled>
+        <output id="stamp" for="time">0.80 秒</output>
+      </div>
+    </div>
+    <aside>
+      <h2 id="member">正在加载动作…</h2>
+      <nav aria-label="选择队员"></nav>
+      <p id="note">角色落地后，髋部到较远靴尖的纵向投影约占全身的 52%。</p>
+      <div class="links"><a href="reports/20261213002228-倒地动作与空间/旧版.png">旧版十人全图</a><a href="reports/20261213002228-倒地动作与空间/新版.png">新版十人全图</a></div>
+    </aside>
+  </div>
+  <section class="analysis">
+    <h2>建筑与人物的比例</h2>
+    <p>在 1440 × 900 全景下，取十名队员上身绘制框的平均宽度作为一份。下表量的是内墙之间的距离，尚未扣除家具。</p>
+    <table>
+      <thead><tr><th>建筑</th><th>内宽 × 进深</th><th>离开用时中位数</th></tr></thead>
+      <tbody>
+        <tr><td>市政厅 / 货运站</td><td>18.4 × 4.5</td><td>2.40 / 2.68 秒</td></tr>
+        <tr><td>滨海商铺 / 船坞仓库</td><td>7.4 × 5.9</td><td>2.84 / 3.00 秒</td></tr>
+        <tr><td>玻璃花园 / 钟楼大厅</td><td>4.9 × 7.6</td><td>4.16 / 4.92 秒</td></tr>
+      </tbody>
+    </table>
+    <p>玻璃花园的水池与右边花坛只隔了 40 个世界单位，约为一个上身绘制框的 74%。角色的碰撞直径为 24，足以通过，但画面上肩膀会压到花坛。跟随视角下角色相对缩小，拥挤感会减轻。</p>
+    <small>本地五个实力档位各抽 10 场，共 516 回合。统计进入房间至存活离开的时长，出生区从整备结束时计。房间内出局及回合结束时仍在室内的记录不计入。两个出生区的离开时间无法代表横穿整座建筑所需时间。</small>
+  </section>
+  <section class="analysis">
+    <h2>地图纵深对照</h2>
+    <p>把 A、B 两个目标标记之间的直线距离记为 1，比较出生区的位置。晴湾港取每队五个出生点的中心，其余两张地图采用社区公开的区域标记坐标，均忽略高度。</p>
+    <table>
+      <thead><tr><th>地图</th><th>两队出生区间距</th><th>进攻出生区到两目标的平均距离</th></tr></thead>
+      <tbody>
+        <tr><td>晴湾港</td><td>0.88</td><td>0.73</td></tr>
+        <tr><td><a href="https://valorant-api.com/v1/maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319">亚海悬城</a></td><td>1.17</td><td>0.99</td></tr>
+        <tr><td><a href="https://valorant-api.com/v1/maps/d960549e-485c-e861-8d71-aa9d1aed12a2">霓虹町</a></td><td>1.03</td><td>0.90</td></tr>
+      </tbody>
+    </table>
+    <p>晴湾港横穿 A、B 需走约 1,484 个世界单位。按精英档平均常速 106 单位每秒计算，无停顿时约需 14 秒。横向距离已经能留出移动时间，建议优先增加南北纵深。</p>
+    <p>下一版可先测试三个改动。把玻璃花园和钟楼大厅的内宽从 4.9 个角色宽增至 6.5～7 个，给商铺和仓库增加前厅或侧廊，再把两处出生建筑的进深增至约 6 个角色宽。这些是待验证的设计建议，当前地图保持原布局。</p>
+    <small>表中比例仅用于比较布局。两款游戏的移动单位、视角及出生规则不同，无法据此推算原作建筑的平方米数。点击地图名可查看坐标来源。另可参阅<a href="https://playvalorant.com/en-us/news/dev/the-birth-of-ascent/">拳头游戏的地图设计说明</a>。</small>
+  </section>
+</main>
+<script src="src/league.js"></script>
+<script src="src/paint.js"></script>
+<script src="src/fall.js"></script>
+<script src="src/actors.js"></script>
+<script>
+  const get=id=>document.getElementById(id);
+  const prev=get('old').getContext('2d'), now=get('current').getContext('2d');
+  const play=get('play'),time=get('time');
+  const names=['汐影','岩脊','星瞳','鸣风','幽弦','绯狐','破岳','霜序','炽阳','黑曜'];
+  const art=new Paint.Art(['prone','crew']);
+  const old=new Image();
+  old.src='reports/20261213002228-倒地动作与空间/旧版.png';
+  let id=1, running=false, frame, start;
+  function draw(){
+    const age=Number(time.value)/1000;
+    get('stamp').value=age.toFixed(2)+' 秒';
+    now.fillStyle=id%2?'#273a4c':'#304458';
+    now.fillRect(0,0,520,800);
+    now.fillStyle='#d1eceb0d';
+    now.fillRect(0,380,520,2);
+    const unit={id,role:id%5,team:Math.floor(id/5),hp:0,grade:1};
+    // 两侧同时隐去掉落装备，时间轴只展示人体姿势。
+    const p={id,unit,x:260,y:380,fallen:0,startAngle:-Math.PI/2,landing:-Math.PI/2};
+    Actors.draw(now,art,p,age,5.9,true,false);
+  }
+  function stop(){
+    running=false;
+    cancelAnimationFrame(frame);
+    play.textContent='慢放 ¼×';
+  }
+  function pick(n){
+    stop();
+    id=n;
+    get('member').textContent=names[id]+' · '+(id<5?'苍潮':'赤焰');
+    for(const b of document.querySelectorAll('nav button')) b.setAttribute('aria-pressed',String(+b.dataset.id===n));
+    prev.fillStyle=id%2?'#273a4c':'#304458';
+    prev.fillRect(0,0,520,800);
+    prev.drawImage(old,id%5*260,Math.floor(id/5)*445+16,260,388,0,0,520,776);
+    time.value=800;
+    draw();
+  }
+  function advance(t){
+    time.value=Math.min(800,(t-start)/4);
+    draw();
+    if (+time.value===800) stop();
+    else frame=requestAnimationFrame(advance);
+  }
+  play.onclick=()=>{
+    if (running) return stop();
+    if (+time.value===800) time.value=0;
+    running=true;
+    play.textContent='暂停';
+    start=performance.now()-4*time.value;
+    frame=requestAnimationFrame(advance);
+  };
+  time.oninput=()=>{stop();draw()};
+  function ready(){
+    if (art.failed || old.complete && !old.naturalWidth) {
+      get('member').textContent='动作素材加载失败，请刷新页面';
+      return;
+    }
+    if(art.pending || !old.complete) return requestAnimationFrame(ready);
+    for(let i=0;i<5;i++) for(const n of [i,i+5]){
+      const b=document.createElement('button');
+      b.textContent=names[n];
+      b.dataset.id=n;
+      b.onclick=()=>pick(n);
+      document.querySelector('nav').append(b);
+    }
+    play.disabled=time.disabled=false;
+    pick(id);
+  }
+  ready();
+</script>
+</body>
+</html>
