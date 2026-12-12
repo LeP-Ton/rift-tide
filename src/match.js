@@ -196,7 +196,8 @@
         this.fields.push(pos);
       }
       u.ready = false;
-      this.emit('ability', { unit: u.id, ...copy(pos) });
+      // 同一位置可能有多名队员，复苏特效需要直接跟随受益者。
+      this.emit('ability', { unit: u.id, ...copy(pos), ...(u.role === 3 ? { to: pos.id } : {}) });
     }
 
     move(u, budget) {

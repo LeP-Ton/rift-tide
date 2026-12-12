@@ -1,0 +1,171 @@
+'use strict';
+
+(() => {
+  const { sin,cos,PI }=Math;
+  const { tau,ink,disc,poly,line,colors,dark,relay }=Paint;
+  function arc(c,x,y,r,start,sweep,color,width) {
+    c.beginPath();
+    c.arc(x,y,r,start,start+sweep);
+    c.strokeStyle=color;
+    c.lineWidth=width;
+    c.stroke();
+  }
+  function burst(c,x,y,r,tint,seed=0) {
+    for (let i=0;i<9;i++) {
+      const angle=seed+i*2.4, dx=cos(angle),dy=sin(angle);
+      const d=r*(i%2?.67:1);
+      poly(c,[[x+dx*d*.45,y+dy*d*.45],[x+dx*d-dy*1.9,y+dy*d+dx*1.9],
+        [x+dx*d*1.22,y+dy*d*1.22],[x+dx*d+dy*1.9,y+dy*d-dx*1.9]],i%3?tint:'#fff');
+    }
+  }
+  function cloud(c,art,f,t) {
+    c.save();
+    c.translate(f.x,f.y);
+    const r=f.radius, color=colors[f.team], remain=f.until-t;
+    const alpha=Math.min(1,Math.max(.08,remain*2.4));
+    c.globalAlpha=alpha;
+    disc(c,4,7,r,'#31295150');
+    disc(c,0,0,r,'#444876a8',dark[f.team],3);
+    disc(c,0,0,r,null,color,1.8);
+    art.draw(c,'mist',0,-r,-r,2*r);
+    // 内外两股气流的角速度不同。中心的云块单独运动，外圈保持实际技能范围。
+    for (let i=0;i<3;i++) {
+      const a=i*tau/3+t*.55;
+      const d=22+sin(t*1.7+i)*5;
+      c.globalAlpha=alpha*.48;
+      art.draw(c,'mist',0,cos(a)*d-36,sin(a)*d-36,72,72,a);
+    }
+    for (let i=0;i<24;i++) {
+      const v=(i*.39+t*.76)%1, a=t*(i%2?.8:-.4)+i*2.4, d=37+v*38;
+      c.globalAlpha=alpha*sin(v*PI);
+      disc(c,d*cos(a),d*sin(a),.8+i%3*.46,'#effaff');
+    }
+    c.globalAlpha=alpha;
+    for (let i=0;i<4;i++) {
+      const a=t*.91+PI*i/2;
+      arc(c,0,0,r-6,a,.68,'#e6f4ffdf',1.7);
+      arc(c,0,0,r+2,a+.3,.36,color,2.3);
+    }
+    c.restore();
+  }
+  function shell(c,r,tint,t) {
+    for (let i=0;i<6;i++) {
+      const a=i*tau/6+t*.78;
+      const points=[[r,a],[r,a+.94],[r*.79,a+.84],[r*.78,a+.12]].map(([d,v])=>[d*cos(v),d*sin(v)]);
+      poly(c,points,tint+'46',tint,1.4);
+      line(c,...points[0],...points[1],'#fff',1.1);
+    }
+  }
+  function state(c,p,k,t) {
+    const {unit:u,x,y}=p;
+    if (!u.hp) return;
+    c.save();
+    c.translate(x,y);
+    c.scale(k,k);
+    const team=colors[u.team];
+    if (u.marked>0) {
+      for (let i=0;i<4;i++) {
+        const a=i*PI/2+t*.6;
+        arc(c,0,0,26,a,.57,dark[1-u.team],4);
+        arc(c,0,0,26,a,.57,colors[1-u.team],2);
+      }
+    }
+    if (u.shield>40) shell(c,31,team,t);
+    if (u.evade>0) {
+      c.rotate(p.angle);
+      for (let i=0;i<5;i++) {
+        const w=2+i%3, dy=(i-2)*8;
+        const d=33+(sin(i*3+17*t)+1)*14;
+        poly(c,[[-3,dy-w],[-d,dy],[-18,dy+w]],i%2?'#fff':team);
+      }
+    }
+    c.restore();
+  }
+  function skill(c,p,e,age,t,poses) {
+    const tint=colors[p.unit.team], v=age/.94, a=1-(1-v)**3;
+    c.globalAlpha=1-v;
+    const role=p.unit.role;
+    const {x,y}=role===3 ? poses[e.to] : e;
+    c.translate(x,y);
+    if (role===0) {
+      c.rotate(p.angle);
+      for (const d of [-1,1]) for (let i=0;i<3;i++) {
+        const dx=55*a-20*i;
+        line(c,dx,0,dx-16,d*24,tint,4);
+        line(c,dx,0,dx-16,d*24,'#fff',1.3);
+      }
+    } else if (role===1) {
+      shell(c,23+a*38,tint,t);
+      disc(c,0,0,26+30*a,tint+'2a','#eafafe',1.8);
+    } else if (role===2) {
+      const r=275*(1-(1-v)**2);
+      disc(c,0,0,r,tint+'17',tint,3);
+      for (let i=0;i<8;i++) {
+        arc(c,0,0,r*.93,t+i*PI/4,.46,'#fbfff9',2);
+        line(c,r-5,0,r+6,0,tint,3);
+        c.rotate(PI/4);
+      }
+    } else if (role===3) {
+      disc(c,0,0,25+a*26,'#66ff952b','#95ffb8',3);
+      for (let i=0;i<6;i++) {
+        const dx=sin(i*4+t*2)*29,dy=cos(i*4+t*2)*26-28*v;
+        for (const [col,w] of [['#006557',6],['#c9ffdb',3.4]]) {
+          line(c,dx-6,dy,dx+6,dy,col,w);
+          line(c,dx,dy-6,dx,dy+6,col,w);
+        }
+      }
+    } else {
+      for (let i=0;i<3;i++) arc(c,0,0,20+64*a,t*3+i*tau/3,1.25,'#ecffff',3);
+    }
+  }
+  function beam(c,p,q,e,age,k) {
+    const team=colors[p.unit.team];
+    const tx=q.x+(e.hit?0:cos(e.id)*31), ty=q.y+(e.hit?0:sin(e.id)*31);
+    const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;
+    const start=Math.min(d*.32,k*19), end=Math.max(start,d-(e.hit?14*k:0));
+    const x=p.x+dx*start/d, y=p.y+dy*start/d, bx=p.x+dx*end/d,by=p.y+dy*end/d;
+    c.globalAlpha=(1-age/.2)**1.4;
+    line(c,x,y,bx,by,dark[p.unit.team]+'83',6);
+    line(c,x,y,bx,by,team,3.6);
+    line(c,x,y,bx,by,'#fffde4',1.6);
+    burst(c,x,y,9,team,e.id);
+    if (e.hit) {
+      disc(c,bx,by,5+age*20,'#fff9be',team,2);
+      burst(c,bx,by,13+age*88,'#ffdf77',e.id);
+    }
+  }
+  function draw(c,art,m,poses,k,t) {
+    for (const f of m.fields) cloud(c,art,f,t);
+    if (m.link || m.dropped) {
+      const p=m.link||m.dropped;
+      disc(c,p.x,p.y,24+sin(t*5)*4,'#ffdf5a5c','#fff8aa',2);
+      for (let i=0;i<3;i++) arc(c,p.x,p.y,32,i*tau/3+t*3,.95,'#ffbb47',3);
+      relay(c,p.x,p.y,1.8);
+    }
+    for (const p of poses) state(c,p,k,t);
+    for (let i=m.events.length-1;i>=0;i--) {
+      const e=m.events[i], age=Math.max(0,t-e.time);
+      if (age>=.94 || e.type==='round') break;
+      const p=poses[e.unit];
+      c.save();
+      if (e.type==='beam' && age<.2) beam(c,p,poses[e.to],e,age,k);
+      else if (e.type==='ability') skill(c,p,e,age,t,poses);
+      else if (e.type==='out' && age<.48) {
+        const q=poses[e.to];
+        c.globalAlpha=1-age/.48;
+        burst(c,q.x,q.y,22+age*58,e.critical?'#ffcc56':colors[q.unit.team],e.id);
+      } else if (e.type==='signal' || e.type==='link') {
+        c.globalAlpha=1-age/.94;
+        disc(c,m.site.x,m.site.y,25+age*134,'#ffdc7128','#ffec87',3);
+      }
+      c.restore();
+    }
+  }
+  function progress(c,action,poses,k) {
+    if (!action) return;
+    const p=poses[action.id];
+    disc(c,p.x,p.y,29*k,null,ink,6*k);
+    arc(c,p.x,p.y,29*k,-PI/2,tau*action.spent/action.duration,'#ffdb63',4*k);
+  }
+  globalThis.Effects = {draw,progress};
+})();

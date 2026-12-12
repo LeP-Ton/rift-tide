@@ -20,6 +20,12 @@ async function check(browser, file) {
   await page.waitForSelector('.pilot');
   assert.equal(await page.locator('.pilot').count(),10);
   if (file.startsWith('dist/')) assert.equal(requests.length,1);
+  else {
+    for (const asset of ['pilots.png','roofs.webp','blocks.webp','props.webp','crew.webp','floors.webp','mist.webp']) {
+      assert.ok(requests.some(url=>url.endsWith('/assets/'+asset)),asset);
+    }
+    assert.ok(!requests.some(url=>url.endsWith('/assets/port.png')));
+  }
   await page.keyboard.press('Space');
   assert.equal(await page.textContent('#phase'),'已暂停');
   // 本地文件的画布允许显示但可能禁止读取像素。仅截取地图中央，检查没有停留在空白底色。

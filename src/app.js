@@ -357,9 +357,8 @@
   });
   canvas.addEventListener('pointerup',e=>{
     if (drag && !drag.moved) {
-      const p = field.screen(e.clientX,e.clientY);
-      const nearest = m.units.slice().sort((a,b)=>Nav.dist(a,p)-Nav.dist(b,p))[0];
-      if (Nav.dist(p,nearest) < 26/field.fit) focus(nearest.id);
+      const id = field.pick(e.clientX,e.clientY);
+      if (id !== null) focus(id);
     }
     drag = null;
   });
@@ -371,13 +370,14 @@
   function frame(now) {
     const delta = League.clamp((now-lastFrame)/1000,0,.24);
     lastFrame = now;
-    if (!panel.open && !paused && !document.hidden) {
+    if (!panel.open && !paused && !document.hidden && !field.art.pending && !field.art.failed) {
       if (m.phase === 'done') {
         if (now >= autoAt) newMatch();
       } else {
         bank += delta*speed;
         while (bank >= Arena.DT && m.phase !== 'done') {
           step();
+          field.track(m);
           bank -= Arena.DT;
         }
         playSounds();
@@ -387,7 +387,7 @@
       update();
       lastUI = now;
     }
-    field.render(m);
+    field.render(m, paused || panel.open || m.phase === 'done' ? 1 : League.clamp(bank/Arena.DT,0,1));
     requestAnimationFrame(frame);
   }
   newMatch();

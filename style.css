@@ -38,7 +38,7 @@ svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width:
   pointer-events: none;
   background:
     linear-gradient(180deg, #050c13f5 0, #071019b3 6%, #07101900 17%, transparent 81%, #060d1594 92%, #060e16 100%),
-    linear-gradient(90deg, #050c13df 0, #07131da8 9%, #0d192000 23%, transparent 77%, #07131da8 91%, #050c13df);
+    linear-gradient(90deg, #050c13b0 0, #07131d77 9%, #0d192000 20%, transparent 80%, #07131d77 91%, #050c13b0);
 }
 header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; height: clamp(70px, 10vh, 100px); padding: 0 var(--edge); pointer-events: none }
 .wordmark { display: flex; align-items: center; gap: 11px; text-shadow: 0 2px 4px #03080d }
@@ -247,6 +247,7 @@ input[type=checkbox] { accent-color: var(--cyan); width: 17px; height: 17px; cur
   #body { padding: 12px }
 }
 @media (max-width: 600px) {
+  .shade { background: linear-gradient(#050c13ed, #0710198c 19%, transparent 31%, transparent 69%, #0710198c 80%, #050c13f5) }
   :root { --roster: 0px; --foot: 65px }
   .wordmark, .rank, .team div { display: none }
   .tools { position: absolute; right: 0; top: 10px; gap: 0 }

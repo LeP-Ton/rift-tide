@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>晴湾港美术对比 · 裂潮行动</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; padding: 28px 4vw 48px; background: #0a131e; color: #f5fcff; font: 15px/1.7 "Microsoft YaHei UI", sans-serif }
+    main { max-width: 1240px; margin: auto }
+    header, nav, footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px }
+    h1 { margin: 0; font-size: clamp(24px, 3.6vw, 38px); line-height: 1.4; letter-spacing: .04em }
+    p { margin: 8px 0 16px; color: #b0c3d6 }
+    small { color: #52ead7; letter-spacing: .14em; font-weight: bold }
+    a { color: #5ff6db; text-decoration: none }
+    a:hover { text-decoration: underline }
+    button, .play { font: inherit; font-weight: 700; cursor: pointer; color: #eff9ff; background: #182838; border: 1px solid #354d65; padding: 6px 16px; border-radius: 4px }
+    button[aria-pressed="true"], .play { background: #52ead7; color: #071d22; border-color: #52ead7 }
+    button:hover { border-color: #52ead7 }
+    figure { --split: 44%; margin: 10px 0 16px; position: relative; border: 1px solid #3c5166; background: #11273a }
+    img { display: block; width: 100%; pointer-events: none; user-select: none }
+    #old, input { position: absolute; inset: 0 }
+    #old { clip-path: inset(0 calc(100% - var(--split)) 0 0) }
+    .bar { position: absolute; left: var(--split); top: 0; bottom: 0; width: 2px; background: #fff; box-shadow: 0 0 8px #121e30 }
+    .bar::after { content: '‹ ›'; white-space: nowrap; font: bold 24px/36px Arial; width: 36px; text-align: center; position: absolute; left: 1px; top: 50%; transform: translate(-50%,-50%); border-radius: 100%; background: #eafefa; color: #0e3242; box-shadow: 0 2px 12px #00172580 }
+    input { width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; touch-action: pan-y }
+    figure:focus-within { outline: 2px solid #52ead7 }
+    figure.single .bar { display: none }
+    nav { color: #d4e4f5; font-size: 14px }
+    nav div { display: flex; gap: 6px }
+    footer { justify-content: flex-start; gap: 24px; font-size: 14px }
+    article { margin: 28px 0 18px; padding: 20px 0; border-block: 1px solid #2e4357 }
+    article p { margin-bottom: 0 }
+    strong { color: #62f5d8 }
+    @media(max-width:600px) { body { padding-top: 18px; font-size: 14px } button,.play { padding: 5px 10px } footer { gap: 13px } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div><small>裂潮行动　/　实机对比</small><h1>晴湾港</h1></div>
+    <a class="play" href="../../index.html">进入观战 ↗</a>
+  </header>
+  <p>同一场首回合，倒计时 01:08。拖动分隔线查看两版画面，或用方向键微调。</p>
+  <nav>
+    <div>
+      <button data-pos="100" aria-pressed="false">旧版</button>
+      <button data-pos="44" aria-pressed="true">左右对比</button>
+      <button data-pos="0" aria-pressed="false">新版</button>
+    </div>
+    <span id="hint">左侧旧版　/　右侧新版</span>
+  </nav>
+  <figure>
+    <img src="新版交战.png" alt="新晴湾港，左为滨海集市，中路有喷泉，右为工业船坞">
+    <img src="旧版交战.png" id="old" alt="初版晴湾港，橙色屋顶和圆形队员标记">
+    <div class="bar" aria-hidden="true"></div>
+    <input type="range" min="0" max="100" value="44" aria-label="旧版画面占比">
+  </figure>
+  <footer>
+    <a href="新版交战.png">新版原图 ↗</a><a href="旧版交战.png">旧版原图 ↗</a>
+    <a href="跟随.png">跟随视角 ↗</a><a href="窄屏.png">窄屏视角 ↗</a>
+  </footer>
+  <article>
+    <b>队员挤在一起的情况减少了多少？</b>
+    <p>在 1440 × 900 全景下，至少两名存活队员的中心距离不足 34 像素的交战步数占比，从 <strong>51.74%</strong> 降到 <strong>0.06%</strong>。中心距离不足 17 像素的占比从 26.53% 降到 0。五场比赛的结算与原记录一致。</p>
+    <p>数据来自首版 20 分钟观战记录中的 5 场已结算比赛，共 48 回合、19,423 个交战和中继传输步长。每秒取 25 个模拟位置，只比较队员中心间距。手脚、特效或界面仍可能局部重叠。</p>
+  </article>
+</main>
+<script>
+  const slider=document.querySelector('input');
+  const stage=document.querySelector('figure');
+  const buttons=document.querySelectorAll('button');
+  function show(value) {
+    slider.value=value;
+    stage.style.setProperty('--split',value+'%');
+    const single=value===0 || value===100;
+    stage.classList.toggle('single',single);
+    document.getElementById('hint').textContent=single?(value?'旧版全图':'新版全图'):'左侧旧版　/　右侧新版';
+    for (const b of buttons) b.setAttribute('aria-pressed',single ? Number(b.dataset.pos)===value : b.dataset.pos==='44');
+  }
+  slider.addEventListener('input',()=>show(Number(slider.value)));
+  for (const b of buttons) b.addEventListener('click',()=>show(Number(b.dataset.pos)));
+  show(Number(slider.value));
+</script>
+</body>
+</html>
