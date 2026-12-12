@@ -50,6 +50,8 @@ h1 { font-size: clamp(18px, 1.6vw, 27px); font-style: italic; letter-spacing: 2p
 .tools button, .panelhead button { color: #dbe3e8; width: 38px; height: 38px; border: 1px solid #e5fbff29; background: #0a151eb8; border-radius: 5px }
 .tools button:hover, .panelhead button:hover, .stats-button:hover, #view button:hover { background-color: #254052; border-color: #ffffff6b }
 .tools button.on { color: var(--cyan) }
+.tools [data-action=rooms] { width: auto; gap: 7px; padding: 0 11px; font-size: 13px; font-weight: 700 }
+.tools [data-action=rooms].on { background: #0d4147eb; border-color: #46f4dc9e }
 .scoreboard {
   position: absolute; top: 0; left: 50%; transform: translateX(-50%);
   display: flex; align-items: flex-start;
@@ -247,6 +249,8 @@ input[type=checkbox] { accent-color: var(--cyan); width: 17px; height: 17px; cur
   #body { padding: 12px }
 }
 @media (max-width: 600px) {
+  .tools [data-action=rooms] { position: fixed; left: 7px; top: 10px; padding: 0 6px; gap: 3px; font-size: 11px }
+  .tools [data-action=rooms] svg { width: 17px }
   .shade { background: linear-gradient(#050c13ed, #0710198c 19%, transparent 31%, transparent 69%, #0710198c 80%, #050c13f5) }
   :root { --roster: 0px; --foot: 65px }
   .wordmark, .rank, .team div { display: none }
@@ -270,4 +274,9 @@ input[type=checkbox] { accent-color: var(--cyan); width: 17px; height: 17px; cur
   #spotlight { font-size: 11px; gap: 7px }
   #view { top: 24% }
   .metrics { font-size: 10px }
+}
+@media (max-width: 455px) {
+  .tools { top: 48px }
+  .tools [data-action=rooms] { top: 48px }
+  #spotlight { width: 96vw; flex-wrap: wrap; justify-content: center; padding: 4px; gap: 4px }
 }

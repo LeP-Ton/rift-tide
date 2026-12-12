@@ -14,12 +14,38 @@
     return true;
   }
 
+  // 遇到门框、墙角或第三人时，直接向外推可能被卡住。只在确实重叠时沿空旷方向试探。
+  function makeSpace(p,live,limit,span) {
+    const room=q=>{
+      let r=span;
+      for (const other of live) if (other!==p) r=Math.min(r,Nav.dist(q,other));
+      return r;
+    };
+    const start=room(p);
+    if (start>=span) return;
+    let best=start, result;
+    for (const d of [9,19,limit]) {
+      for (let i=0;i<16;i++) {
+        const a=i*Math.PI/8;
+        const q={x:p.unit.x+d*cos(a),y:p.unit.y+d*sin(a)};
+        const score=room(q)-Nav.dist(p,q)*.06;
+        if (score<best+.01 || !Nav.free(q.x,q.y,9) || !Nav.clear(p.unit,q,8) || !Nav.clear(p,q,8)) continue;
+        best=score;
+        result=q;
+      }
+    }
+    if (result) Object.assign(p,result);
+  }
+
   function separate(live,k) {
-    const span=Math.min(50,40*k), limit=Math.min(35,span*.84);
+    const normal=Math.min(55,43*k), limit=Math.min(35,normal*.84);
     for (let pass=0;pass<8;pass++) {
       let any=false;
       for (let i=0;i<live.length;i++) for (let j=i+1;j<live.length;j++) {
         const a=live[i], b=live[j];
+        // 相向举起装备时，双臂占用的空间比普通跑动更大。
+        const face=Math.max(a.unit.target===b.unit?a.raise:0,b.unit.target===a.unit?b.raise:0);
+        const span=normal+face*(68-normal);
         const dx=b.x-a.x, dy=b.y-a.y;
         if (Math.abs(dx)>=span || Math.abs(dy)>=span) continue;
         const d=hypot(dx,dy);
@@ -37,8 +63,26 @@
           if (!move(b,my,-mx,limit)) move(b,-my,mx,limit);
         }
       }
-      if (!any) break;
+      if (!any) return;
     }
+    for (const p of live) makeSpace(p,live,limit,Math.min(50,36*k));
+  }
+
+  // 向周围空地展开身体，避免窄门附近的人物横穿一整面墙。
+  function landing(p,k) {
+    const angle=p.angle+(p.id%2?1:-1)*.36;
+    let result=angle, best=-1;
+    for (let i=0;i<16;i++) {
+      const a=angle+(i%2?-1:1)*Math.ceil(i/2)*Math.PI/8;
+      let score=0;
+      for (const step of [-56,-39,-23,22,39,51]) {
+        const end={x:p.x+cos(a)*step*k,y:p.y+sin(a)*step*k};
+        if (Nav.free(end.x,end.y,7) && Nav.clear(p,end,6)) score++;
+      }
+      if (score>best) { result=a; best=score; }
+      if (best===6) break;
+    }
+    return result;
   }
 
   class Motion {
@@ -56,10 +100,14 @@
         const phase=p ? p.phase+dist*.21 : u.id;
         const delta=p ? u.angle-p.angle : 0;
         const turn=dt===0 ? 0 : 1-Math.exp(-dt*(u.target?34:19));
+        const aiming=Boolean(u.target?.hp && u.hp && m.action?.id!==u.id);
         const pose={
           unit:u,id:u.id,x:u.x,y:u.y,baseX:u.x,baseY:u.y,phase,
           angle:p ? p.angle+atan2(sin(delta),cos(delta))*turn : u.angle,
           run:p ? p.run + ((dist>.01?1:0)-p.run)*(1-Math.exp(-dt*21)) : 0,
+          raise:p ? p.raise+(Number(aiming)-p.raise)*(1-Math.exp(-dt*(aiming?13:7))) : Number(aiming),
+          pulse:p && u.cooldown<=p.cooldown ? p.pulse : (u.cooldown>0?m.time:-1),
+          cooldown:u.cooldown,
           fallen:u.hp ? null : p?.fallen ?? m.time
         };
         if (p && !u.hp) { pose.x=p.x; pose.y=p.y; }
@@ -67,9 +115,18 @@
           const keep=Math.exp(-dt*8);
           move(pose,(p.x-p.baseX)*keep,(p.y-p.baseY)*keep,Math.min(35,33.6*k));
         }
+        if (!u.hp) {
+          pose.landing=p?.landing ?? landing(pose,k);
+          pose.startAngle=p?.startAngle ?? pose.angle;
+        }
         return pose;
       });
       separate(this.poses.filter(p=>p.unit.hp),k);
+      for (const p of this.poses) {
+        const q=this.poses[p.unit.target?.id];
+        // 特写相遇时收近手臂，避免两个人物被对方的长装备盖住。
+        p.close=q ? League.clamp((115-Nav.dist(p,q)/k)/60,0,1)*p.raise:0;
+      }
       this.previous=reset || !dt ? this.poses : previous;
       this.time=m.time;
       this.round=m.round;
@@ -81,7 +138,7 @@
       if (fraction>=1) return this.poses;
       return this.poses.map((p,i)=>{
         const old=this.previous[i], current={...p};
-        for (const key of ['x','y','angle','phase','run']) {
+        for (const key of ['x','y','angle','phase','run','raise','close']) {
           current[key]=old[key]+(p[key]-old[key])*fraction;
         }
         return current;

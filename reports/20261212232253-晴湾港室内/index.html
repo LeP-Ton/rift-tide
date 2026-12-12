@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>晴湾港 · 室内与队员动作 | 裂潮行动</title>
+<style>
+  :root{color-scheme:dark;--ink:#e7f3f6;--sea:#41efda;--muted:#a4bfc9;--rule:#264352}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(ellipse at 80% 4%,#113644,transparent 48%),#08141f;color:var(--ink);font:16px/1.7 "Microsoft YaHei UI",sans-serif}
+  main{max-width:1160px;margin:auto;padding:0 4% 46px}
+  header,nav,footer,.heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  header{padding:24px 0;border-bottom:1px solid var(--rule)}
+  header b{font-size:19px;letter-spacing:.15em;font-style:italic}
+  header i{display:inline-block;width:19px;height:15px;transform:skewX(-24deg);border:5px solid var(--sea);border-top:0;margin-right:13px}
+  a{color:var(--sea);text-underline-offset:5px}
+  header a{background:var(--sea);color:#051b26;text-decoration:none;font-size:14px;padding:6px 20px;font-weight:bold}
+  h1{font-size:clamp(26px,4.3vw,44px);margin:22px 0 13px;line-height:1.4}
+  .heading span,footer,p{color:var(--muted)}
+  .heading span{font-size:14px}
+  nav{justify-content:flex-start;gap:5px;margin:8px 0 13px}
+  button{border:1px solid var(--rule);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;border-radius:2px;background:#112636;padding:5px 20px}
+  button:hover,button[aria-pressed=true]{border-color:var(--sea);background:#114049;color:var(--sea)}
+  figure{margin:0}
+  .stage{display:flex;justify-content:center;align-items:center;aspect-ratio:1.6;background:#030c14;border:1px solid var(--rule)}
+  .stage a,img,video{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
+  [hidden]{display:none!important}
+  figcaption{font-size:15px;margin:12px 0 25px;min-height:3.4em}
+  section{border-top:1px solid var(--rule);padding-top:18px}
+  h2{font-size:21px;margin:0 0 .5em}
+  ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  li{color:var(--muted);font-size:14px}
+  strong{display:block;color:var(--sea);font-size:clamp(23px,3vw,35px);line-height:1.4;font-variant-numeric:tabular-nums}
+  p{font-size:15px;margin:20px 0}
+  footer{font-size:14px;justify-content:flex-start}
+  @media(max-width:650px){header{padding:16px 0}button{font-size:14px;padding:6px 10px}.heading{gap:0;margin-bottom:14px}ul{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main>
+  <header><b><i></i>裂潮行动</b><a href="../../index.html">进入观战 ↗</a></header>
+  <div class="heading"><h1>晴湾港 · 室内与队员动作</h1><span>正上方俯视　/　5 对 5</span></div>
+  <nav aria-label="选择实机画面">
+    <button aria-pressed="true">室内</button><button aria-pressed="false">屋顶</button><button aria-pressed="false">举枪</button><button aria-pressed="false">倒地</button><button aria-pressed="false">▶ 动作回放</button>
+  </nav>
+  <figure>
+    <div class="stage">
+      <a id="original" href="室内.png" target="_blank" rel="noopener" title="打开原尺寸截图"><img src="室内.png" alt="晴湾港六座建筑的完整室内平面"></a>
+      <video hidden muted controls playsinline preload="none" src="玻璃花园.mp4" aria-label="幽弦在玻璃花园内移动、举枪和倒地的慢放录像"></video>
+    </div>
+    <figcaption aria-live="polite">按 H 展开六处室内。北侧市政厅与南侧货运站是起点，中段从左到右依次为滨海商铺、玻璃花园、钟楼大厅和船坞仓库。</figcaption>
+  </figure>
+  <section>
+    <h2>地图抽样</h2>
+    <ul>
+      <li><strong>34.40%</strong>室内占可行走区域</li>
+      <li><strong>26</strong>可通行的入口</li>
+      <li><strong>50.75%</strong>A 区进攻胜率</li>
+      <li><strong>56.81%</strong>B 区进攻胜率</li>
+    </ul>
+    <p>五个实力档位各跑 50 场，每场使用新档案。共 2,492 回合，进攻方赢了 1,339 回合。B 区高出 6.06 个百分点，值得继续复测。室内占比按人物可站立的位置等距采样，扣除了墙体与家具。</p>
+    <p>另用离线版在浏览器里加速推进 20 分钟游戏时间，覆盖六处室内与三档装备。截图和录像来自同一场精英档比赛，随机种子为 1630860450。</p>
+  </section>
+  <footer><a href="地图采样.json">地图数据</a><a href="浏览器.json">观战记录</a><a href="玻璃花园.mp4">实机录像</a><a href="../20261212224738-晴湾港/index.html">回看前版</a></footer>
+</main>
+<script>
+  const buttons=Array.from(document.querySelectorAll('nav button'));
+  const photo=document.querySelector('#original'), img=photo.querySelector('img');
+  const clip=document.querySelector('video'), caption=document.querySelector('figcaption');
+  const notes=[
+    caption.textContent,
+    '队员已离开出发区，屋顶恢复。观战时按 H 可在自动屋顶和常显室内之间切换。外围建筑保持封闭。',
+    '第 2 回合，汐影在玻璃花园举起大型能量长枪。点击队员头像可以跟随，滚轮可进一步放大。',
+    '幽弦倒在水池旁。手脚自然展开，装备滑落在身边。跟随该队员时，镜头保留完整倒地姿态。',
+    '玻璃花园实机慢放，约 12 秒，无声。前半段观察移动和抬臂，约第 9 秒可以看到幽弦屈膝、前倾、伸腿和落地。'
+  ];
+  buttons.forEach((b,i)=>b.addEventListener('click',()=>{
+    const video=i===4;
+    buttons.forEach(other=>other.setAttribute('aria-pressed',String(other===b)));
+    photo.hidden=video;
+    clip.hidden=!video;
+    caption.textContent=notes[i];
+    if (video) {
+      clip.currentTime=0;
+      clip.play().catch(()=>{});
+    } else {
+      clip.pause();
+      img.alt=notes[i];
+      photo.href=img.src=b.textContent+'.png';
+    }
+  }));
+</script>
+</body>
+</html>

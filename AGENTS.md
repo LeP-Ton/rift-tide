@@ -9,7 +9,8 @@
 - 使用 Node.js 22 或更高版本运行 `node --test` 做回归测试。运行 `node tools/soak.js` 进行 20 分钟连续模拟，结果写入 `reports/`。
 - `node tools/pack.js` 可生成独立离线页。不要直接改生成文件。浏览器观战、双版本验证与数据分析命令见 `README.md`。
 - `src/` 内的地图、匹配和对局代码同时供浏览器和命令行使用。对局按固定步长推进，界面只负责输入、绘制与存档。不要让渲染帧率、系统时钟和界面随机数改变相同种子的对局结果。
-- `src/port.js` 是场地几何的唯一依据。`field.js` 组合镜头与图层，`paint.js` 管理图集，`scenery.js` 绘制地面与环境，`motion.js` 计算显示位置，`actors.js` 与 `effects.js` 绘制人物和特效。显示偏移与插值只供观战和点选使用，禁止写回对局坐标。
+- `src/port.js` 是场地几何的唯一依据。房间、门洞、家具和预设路线使用平面图网格，碰撞、模拟及寻路使用世界坐标。规划点只通过 `Port.point` 转换一次，已有世界坐标的点不再缩放。
+- `field.js` 组合镜头与图层，`paint.js` 管理图集，`scenery.js` 绘制地面与环境，`architecture.js` 绘制建筑、室内和独立屋顶，`acoustics.js` 按场地生成声音与混响，`motion.js` 计算显示位置，`actors.js` 与 `effects.js` 绘制人物和特效。显示偏移与插值只供观战和点选使用，禁止写回对局坐标。
 - `assets/` 保存本地美术，`tests/` 保存自动化测试，`tools/` 保存模拟工具，`reports/` 保存观测结果。
 
 ## 检索和协作

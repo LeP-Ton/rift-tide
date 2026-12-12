@@ -112,8 +112,9 @@ async function run() {
       const checkpoint = { time:nowText(),elapsed:Math.round((performance.now()-start)/10)/100,matches:batch*groups.length,
         heapMB:Math.round(process.memoryUsage().heapUsed/1048576),slow,stats:summary() };
       log('观测.jsonl',JSON.stringify(checkpoint));
-      console.log('进度',checkpoint.time,checkpoint.matches,'场，各档后 25 场的平均对手实力',
-        checkpoint.stats.filter(g=>g.mode==='自适应').map(g=>g.last25?.meanOpponent));
+      const detail=quick ? '场，各档短测平均对手实力' : '场，各档后 25 场的平均对手实力';
+      console.log('进度',checkpoint.time,checkpoint.matches,detail,
+        checkpoint.stats.filter(g=>g.mode==='自适应').map(g=>(quick?g.all:g.last25).meanOpponent));
     }
   }
   while (performance.now()-start < duration) await delay(Math.max(1,duration-(performance.now()-start)));

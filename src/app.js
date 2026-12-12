@@ -31,7 +31,7 @@
   const profile = () => state.profiles[state.skill];
   const field = new Field(byId('field'));
   const panel = byId('panel');
-  let mode = '', speed = 1, paused = false, audio = null, sound = false, noticeTimer;
+  let mode = '', speed = 1, paused = false, audio = null, acoustics, sound = false, noticeTimer;
   let m, startingProfile, lastEvent, autoAt = 0, bank = 0, lastFrame = 0;
   let uiKey = '', feedKey = '', lastUI = 0;
   const pilotNodes = [];
@@ -44,7 +44,7 @@
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => { el.hidden = true; }, 1800);
   }
-  function tone(freq, length = .13, gain = .035, type = 'sine') {
+  function tone(freq, length = .13, gain = .035, type = 'sine', unit = null) {
     if (!audio || !sound || document.hidden) return;
     const osc = audio.createOscillator(), vol = audio.createGain(), now = audio.currentTime;
     osc.type = type;
@@ -53,15 +53,17 @@
     vol.gain.setValueAtTime(gain,now);
     vol.gain.exponentialRampToValueAtTime(.0001,now+length);
     osc.connect(vol);
-    vol.connect(audio.destination);
+    vol.connect(unit ? acoustics.output(unit,field,Port.roomAt(unit)) : audio.destination);
     osc.start(now);
     osc.stop(now+length);
   }
   function playSounds() {
-    if (!sound || m.serial === lastEvent) return;
+    if (!sound) return;
+    acoustics.footsteps(m,field,speed);
+    if (m.serial === lastEvent) return;
     const e = m.events.at(-1);
-    if (e.type === 'beam') tone(e.hit ? 290 : 170,.075,.012,'triangle');
-    else if (e.type === 'out') tone(570,.14,.045);
+    if (e.type === 'beam') tone(e.hit ? 290 : 170,.075,.012,'triangle',m.units[e.unit]);
+    else if (e.type === 'out') tone(570,.14,.045,'sine',m.units[e.to]);
     else if (e.type === 'link' || e.type === 'signal') tone(930,.4);
     else if (e.type === 'win' || e.type === 'start') tone(440,.55,.07);
     lastEvent = m.serial;
@@ -90,6 +92,7 @@
     field.reset();
     field.labels = state.labels;
     field.routes = state.routes;
+    setRoofs(!!state.openRooms);
     autoAt = 0;
     bank = 0;
     lastEvent = 0;
@@ -135,7 +138,7 @@
     if (field.follow === id) field.reset();
     else {
       field.follow = id;
-      field.zoom = 1.76;
+      field.zoom = 2.65;
     }
     update();
   }
@@ -200,7 +203,7 @@
     if (u) {
       card.className = teamClass(u.team);
       card.innerHTML = '<b>'+u.name+'</b><span>'+difficulty(u)+' · '+u.value+'</span>'+icon('skill'+u.role)+
-        '<b>'+Arena.skills[u.role][0]+'</b><span>'+(!u.hp?'已出局':u.ready?'可用':'已使用')+'</span>'+Arena.gear[u.grade]+' · ¥'+u.credits;
+          '<b>'+Arena.skills[u.role][0]+'</b><span>'+(!u.hp?'已出局':u.ready?'可用':'已使用')+'</span>'+Arena.gear[u.grade]+' · '+(Port.roomAt(u)?.title || '室外')+' · ¥'+u.credits;
     }
     byId('view').hidden = field.zoom === 1;
   }
@@ -241,7 +244,7 @@
       [['labels','显示战场姓名与生命条'],['routes','显示队员前进路线'],['continuous','赛后自动匹配下一场']].map(([id,label])=>
         '<label>'+label+'<input id="'+id+'" type="checkbox" '+(state[id]?'checked':'')+'></label>').join('')+
       '<h3>比赛规则</h3><p>进攻方在 A 或 B 区接入中继器，传输 13 秒即获胜。防守方可断开中继或在接入前守住 75 秒。双方自动购买装备，先赢 7 回合的一方获胜。</p>'+
-      '<p>空格 暂停或继续　 R 重看　 N 下一回合　 M 音效　 F 全屏　 Tab 战绩<br>滚轮缩放，按住拖动平移，点击队员跟随，双击空地恢复全景。</p>'+
+      '<p>空格 暂停或继续　 R 重看　 N 下一回合　 M 音效　 F 全屏　 Tab 战绩<br>H 切换常显室内与自动屋顶。滚轮缩放，拖动平移，点击队员跟随，双击空地恢复全景。</p>'+
       '<div class="apply"><button data-action="apply">保存设置</button></div>';
   }
   function open(modeName) {
@@ -271,13 +274,25 @@
     notify('已保存 · '+League.levels[level]+'档案');
     update();
   }
+  function setRoofs(open) {
+    field.openRooms = open;
+    const toggle = button('rooms');
+    toggle.setAttribute('aria-pressed', String(open));
+    toggle.title = (open ? '恢复自动屋顶' : '常显室内')+' (H)';
+    toggle.classList.toggle('on',open);
+  }
   async function act(key) {
     if (key === 'settings' || key === 'stats' || key === 'ladder') open(key);
     else if (key === 'close') close();
     else if (key === 'apply') apply();
     else if (key === 'reset') field.reset();
     else if (key === 'restart') restart();
-    else if (key === 'play') {
+    else if (key === 'rooms') {
+      state.openRooms = !field.openRooms;
+      setRoofs(state.openRooms);
+      save();
+      notify(state.openRooms ? '六处室内已展开' : '屋顶随队员进出自动隐藏');
+    } else if (key === 'play') {
       if (m.phase === 'done' && paused) newMatch();
       else paused = !paused;
     } else if (key === 'next') goNext();
@@ -285,6 +300,7 @@
       try {
         audio ??= new AudioContext();
         await audio.resume();
+        acoustics ??= new Acoustics(audio);
         sound = !sound;
         button('sound').innerHTML = icon(sound ? 'sound' : 'mute');
         button('sound').title = (sound ? '关闭' : '开启')+'音效 (M)';
@@ -331,7 +347,7 @@
       if (e.key === 'Tab' && mode !== 'settings') { e.preventDefault(); close(); }
       return;
     }
-    const action = { Space:'play', KeyN:'next', KeyR:'restart', KeyF:'screen', KeyM:'sound', Tab:'stats', Escape:'reset' }[e.code];
+    const action = { Space:'play', KeyN:'next', KeyR:'restart', KeyF:'screen', KeyH:'rooms', KeyM:'sound', Tab:'stats', Escape:'reset' }[e.code];
     if (action) { e.preventDefault(); act(action); }
   });
   const canvas = field.canvas;

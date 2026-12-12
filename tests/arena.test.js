@@ -54,7 +54,7 @@ test('同种子重演完全相同，全部回合打完才形成一份新档案',
 });
 
 test('建筑物遮挡视线，各队出生点到两个目标都有可通行路径',()=>{
-  assert.equal(Nav.clear({x:535,y:398},{x:690,y:398}),false);
+  assert.equal(Nav.clear(Port.point(535,398),Port.point(663,398)),false);
   const game = new Arena.Match(League.fresh(),1,139);
   for (const u of game.units) for (const site of Port.sites) {
     let prev = u;
@@ -105,7 +105,7 @@ test('传输倒计时结束、守住目标、完成断开和接入后进攻队�
   for (const condition of ['传输','防守','断开','接入后']) {
     const game = new Arena.Match(League.fresh(),0,777);
     game.phase = condition==='防守' ? 'live' : 'linked';
-    game.link = condition==='防守' ? null : {x:218,y:326};
+    game.link = condition==='防守' ? null : {...Port.sites[0]};
     game.clock = ['断开','接入后'].includes(condition) ? 8 : .01;
     if (condition==='断开') {
       Object.assign(game.units[5],game.link);
@@ -118,5 +118,44 @@ test('传输倒计时结束、守住目标、完成断开和接入后进攻队�
     game.step();
     if (condition==='接入后') assert.equal(game.phase,'linked');
     else assert.equal(game.rounds[0].reason,{'传输':'中继传输完成','防守':'守住目标','断开':'中继已断开'}[condition]);
+  }
+});
+
+test('六处室内的门从两边出生区都可达，墙体和家具不可穿过',()=>{
+  const center=([x,y,w,h])=>Port.point(x+w/2,y+h/2);
+  assert.equal(Port.rooms.length,6);
+  assert.equal(Port.rooms.reduce((sum,room)=>sum+room.entries.length,0),26);
+  for (const room of Port.rooms) {
+    for (const box of [...room.items,...room.segments]) {
+      const p=center(box);
+      assert.ok(!Nav.free(p.x,p.y,0),room.title);
+    }
+    for (const {box} of room.entries) {
+      const p=center(box);
+      assert.equal(Port.roomAt(p),room);
+      assert.ok(Nav.free(p.x,p.y,14));
+      for (const side of [true,false]) {
+        let prev=Port.spawn(side,2);
+        for (const q of Nav.path(prev,p)) {
+          assert.ok(Nav.clear(prev,q,12),room.title);
+          prev=q;
+        }
+        assert.deepEqual(prev,p);
+      }
+    }
+  }
+});
+
+test('扩大世界后所有预设路径点可行走，随机偏移只计算一次坐标比例',()=>{
+  const game=new Arena.Match(League.fresh(),2,4177);
+  const plan=[...Port.posts,...Object.values(Port.lanes).flat(2),...Object.values(Port.hold).flat()];
+  const points=[...Port.sites,...plan.map(pair=>Port.point(...pair))];
+  for (const p of points) {
+    assert.ok(Nav.free(p.x,p.y,14),JSON.stringify(p));
+    for (const radius of [14,17,39,110]) {
+      const q=game.scatter(p,radius);
+      assert.ok(Math.abs(q.x-p.x)<=radius && Math.abs(q.y-p.y)<=radius);
+      assert.ok(Nav.free(q.x,q.y,14));
+    }
   }
 });

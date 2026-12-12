@@ -21,7 +21,7 @@ async function check(browser, file) {
   assert.equal(await page.locator('.pilot').count(),10);
   if (file.startsWith('dist/')) assert.equal(requests.length,1);
   else {
-    for (const asset of ['pilots.png','roofs.webp','blocks.webp','props.webp','crew.webp','floors.webp','mist.webp']) {
+    for (const asset of ['pilots.png','canopies.webp','interiors.webp','prone.webp','props.webp','crew.webp','floors.webp','mist.webp']) {
       assert.ok(requests.some(url=>url.endsWith('/assets/'+asset)),asset);
     }
     assert.ok(!requests.some(url=>url.endsWith('/assets/port.png')));
@@ -32,8 +32,19 @@ async function check(browser, file) {
   await page.waitForFunction(()=>document.readyState==='complete');
   const center = await page.screenshot({clip:{x:513,y:250,width:340,height:260}});
   assert.ok(center.length>15000);
+  await page.keyboard.press('KeyH');
+  const roofs=page.locator('[data-action="rooms"]');
+  assert.equal(await roofs.getAttribute('aria-pressed'),'true');
+  assert.equal((await stored()).openRooms,true);
+  await action('rooms');
+  assert.equal(await roofs.getAttribute('aria-pressed'),'false');
+  await page.keyboard.press('KeyM');
+  await page.waitForSelector('[data-action="sound"].on');
+  await page.keyboard.press('KeyM');
+  await page.waitForSelector('[data-action="sound"]:not(.on)');
   await page.click('[data-id="0"]');
   await page.waitForSelector('#spotlight');
+  assert.match(await page.textContent('#spotlight'),/货运站|市政厅/);
   await action('reset');
   assert.ok(await page.isHidden('#spotlight'));
   await action('stats');
@@ -61,7 +72,9 @@ async function check(browser, file) {
   assert.equal(first.games,1);
   assert.equal(first.recent.length,1);
   await action('next');
+  await action('rooms');
   await page.reload();
+  assert.equal(await roofs.getAttribute('aria-pressed'),'true');
   assert.equal((await stored()).profiles[4].rating,first.rating);
   await action('settings');
   await page.click('[data-level="2"]');
@@ -70,7 +83,7 @@ async function check(browser, file) {
   assert.equal((await stored()).profiles[4].games,1);
   assert.deepEqual(errors,[]);
   await context.close();
-  console.log('离线加载、观战操作、设置、结算、刷新和档案隔离通过',file);
+  console.log('离线加载、屋顶、音效开关、观战操作、设置、结算、刷新和档案隔离通过',file);
 }
 
 async function run() {

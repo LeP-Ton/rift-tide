@@ -122,8 +122,9 @@
     const team=colors[p.unit.team];
     const tx=q.x+(e.hit?0:cos(e.id)*31), ty=q.y+(e.hit?0:sin(e.id)*31);
     const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy)||1;
-    const start=Math.min(d*.32,k*19), end=Math.max(start,d-(e.hit?14*k:0));
-    const x=p.x+dx*start/d, y=p.y+dy*start/d, bx=p.x+dx*end/d,by=p.y+dy*end/d;
+    const start=Actors.emission(p,k,e.time+age);
+    const end=Math.max(0,d-(e.hit?14*k:0));
+    const x=start.x, y=start.y, bx=p.x+dx*end/d,by=p.y+dy*end/d;
     c.globalAlpha=(1-age/.2)**1.4;
     line(c,x,y,bx,by,dark[p.unit.team]+'83',6);
     line(c,x,y,bx,by,team,3.6);

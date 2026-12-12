@@ -105,7 +105,7 @@
   function stencil(c,site) {
     const market = site.name==='A';
     c.save();
-    c.translate(site.x,site.y);
+    c.translate(site.x/Port.scale,site.y/Port.scale);
     const shade = market ? '#b45f3d' : '#385a7a';
     box(c,-89,-79,178,158,market?'#ef9b4e2e':'#71a0cc45');
     border(c,-89,-79,178,158,shade,4);
@@ -167,16 +167,10 @@
         disc(c,x,y,2.2,'#785c53','#ddbe94');
       }
     }
-    for (const y of [183,514,634]) {
+    for (const y of [208,634]) {
       for (let i=0;i<17;i++) line(c,965+i*8,y,970+i*8,y-9,i%2?'#ffce60c9':'#515c71a1',5);
     }
-    for (const x of [383,816]) {
-      for (const y of [296,544]) {
-        disc(c,x,y,23,'#b09e88','#fdf2d6',2);
-        art.draw(c,'props',9,x-21,y-21,42);
-      }
-    }
-    for (const y of [169,496]) {
+    for (const y of [188,627]) {
       for (const t of [0,3,19,22]) line(c,118,y+t,324,y+t,'#aa75595e',1.5);
       for (let i=0;i<14;i++) {
         const x=124+i*15;
@@ -185,8 +179,7 @@
     }
     // 中路指北星地雕与喷泉的中心对齐碰撞体。
     ornament(c,599.5,399,108,24);
-    art.draw(c,'props',9,558,47,83);
-    art.draw(c,'props',12,566,696,68);
+
     for (const x of [538,661]) for (const d of [-1,1]) {
       line(c,x,260,x,337,'#987f6f5e',3);
       line(c,x+d*3,260,x+d*3,337,'#fff5d6ad',1.4);
@@ -201,81 +194,11 @@
     for (const site of Port.sites) stencil(c,site);
   }
 
-  // 一个条目对应一块障碍。长条建筑允许组合多段，分段数不会改变碰撞和寻路。
-  const buildings = [
-    ['b0','r2'],['b1'],['r0','r1','r2','r5','r0'],['r2','r5'],['b0'],
-    ['r6','b4'],['b5'],['r7','r6','r8','r6','r7'],['r6','r7'],['b6'],
-    ['r3'],['r4'],['r5','r0'],['r2'],['r6','r7'],['p7','p6'],
-    ['r1'],['b1'],['b4'],['r8'],['p5'],['p4'],['p5'],['p7'],['p6'],['p7'],
-    ['p8'],['p6'],['b2'],['b7']
-  ];
-  // 北侧市政厅与南侧货运栈桥延伸到装饰区，朝向场内的一边仍落在原始坐标上。
-  function bounds(i) {
-    if (i===28) return [461,-94,276,129];
-    if (i===29) return [511,778,178,82];
-    return Port.walls[i];
-  }
-  function shadows(c) {
-    for (const [length,opacity] of [[1,'#45467155'],[.58,'#3433581d'],[.28,'#312b4721'],[.12,'#312b4748']]) {
-      c.beginPath();
-      for (let i=0;i<Port.walls.length;i++) {
-        const [x,y,w,h,crate] = bounds(i);
-        const d = (crate ? 10 : 25)*length;
-        c.moveTo(x,y);
-        c.lineTo(x+w,y);
-        c.lineTo(x+w+d,y+d*.76);
-        c.lineTo(x+w+d,y+h+d*.76);
-        c.lineTo(x+d,y+h+d*.76);
-        c.lineTo(x,y+h);
-        c.closePath();
-      }
-      c.fillStyle=opacity;
-      c.fill();
-    }
-  }
-  function structures(c,art) {
-    shadows(c);
-    for (let i=0;i<Port.walls.length;i++) {
-      const [x,y,w,h,crate] = bounds(i);
-      const port = x>667 && i!==11;
-      const facade = port ? '#4c637c':'#c59574';
-      const trim = port ? '#a9c3d2':'#ffe6bd';
-      box(c,x,y,w,h,crate?'#685d5d':facade);
-      border(c,x+.7,y+.7,w-1.4,h-1.4,'#34304b',2.6);
-      if (!crate) {
-        border(c,x+3,y+3,w-6,h-6,trim,3);
-        for (let t=x+12;t<x+w-8;t+=22) {
-          box(c,t-5,y+h-12,10,10,'#473951');
-          line(c,t-5,y+h-1,t+5,y+h-1,trim,1.4);
-        }
-      }
-      const parts = buildings[i], vertical = h>w;
-      const weight = key => key[0]==='b'?2.2:1;
-      const total = parts.reduce((sum,key)=>sum+weight(key),0);
-      let offset=0;
-      for (const key of parts) {
-        const a = weight(key)/total;
-        const sprite = {r:'roofs',p:'props',b:'blocks'}[key[0]];
-        const l = vertical?x:x+offset*w, t = vertical?y+offset*h:y;
-        const width = vertical?w:w*a, height = vertical?h*a:h;
-        // 图集留白在地基之上外扩，地基的深色边始终可辨。
-        const pad = crate ? 2.2:2;
-        art.draw(c,sprite,Number(key.slice(1)),l-pad,t-pad*2,width+2*pad,height+pad*2);
-        offset+=a;
-      }
-      if (i===26) {
-        for (const d of [-1,1]) for (const f of [-1,1]) {
-          disc(c,x+w/2+d*31,y+h/2+f*27,4.6,'#f3dfbc','#ad8967',1.8);
-        }
-      }
-    }
-  }
-
-  const palms = [[42,153,108],[54,561,121],[138,716,100],[334,20,92],[163,525,75],
-    [39,390,106],[340,479,58],[844,24,88],[1172,197,88],[1134,675,127],[933,754,68],
+  const palms = [[42,153,108],[54,561,121],[138,716,100],[286,20,92],[34,486,75],
+    [32,390,91],[52,629,58],[925,24,88],[1172,197,88],[1134,675,127],[933,754,68],
     [1212,492,81],[-13,712,86],[-7,22,110],[1225,739,100]];
   const boats = [[-123,331,66,.22],[-166,631,76,-.36],[1330,365,75,-.18],[1398,606,56,.35],[97,880,54,1.5],[1049,883,53,-1.55]];
-  const fans = [[757,449,13],[1144,719,18],[1169,223,9],[1169,492,9]];
+  const fans = [[1180,735,14],[1169,248,10],[1169,549,10]];
   function garden(c,art) {
     const rand = texture(882);
     const prop = (key,x,y,size,angle=0) => art.draw(c,'props',key,x-size/2,y-size/2,size,size,angle);
@@ -290,7 +213,7 @@
     }
     for (const y of [-25,820]) for (let i=0;i<19;i++) {
       const x=rand()*1200;
-      if (x>430 && x<764) continue;
+      if (x>312 && x<888) continue;
       prop(1,x,y,rand()*65+42,rand()*6);
       prop(3,x+16,y-7,rand()*36+25);
       if (i%2) prop(2,x-11,y+14,rand()*42+32,rand()*5);
@@ -299,8 +222,8 @@
       disc(c,x,y,size*.23,'#52436369');
       prop(3,x+1,y+5,size*.48);
     }
-    for (const [x,y,r] of [[117,182,46],[41,229,40],[178,25,50],[307,88,48],[237,519,30],[179,598,45],
-      [32,661,47],[269,722,46],[504,610,40],[412,391,37],[471,492,35],[523,235,26],[672,162,31],[1090,172,26]]) {
+    for (const [x,y,r] of [[117,182,46],[41,229,40],[178,25,50],[278,128,42],[29,533,34],[77,686,45],
+      [32,661,47],[269,722,46],[473,607,32],[364,588,30],[382,267,35],[523,235,26],[679,195,31],[1090,172,26]]) {
       prop(1,x,y,r,rand()*6);
       prop(2,x+8,y+6,r*.85,rand()*6);
       for (let i=0;i<12;i++) {
@@ -314,13 +237,13 @@
     prop(6,1107,65,38);
     prop(7,1147,65,39);
     prop(14,970,52,102);
-    prop(13,815,604,32);
-    prop(13,700,605,31);
+    prop(13,815,595,32);
+    prop(13,740,595,31);
   }
 
   function decorate(c,art) {
     ground(c,art);
-    structures(c,art);
+    Architecture.paint(c,art,pave);
     garden(c,art);
     // 统一日照色温，降低布景与队伍高亮色的竞争。
     const light = c.createLinearGradient(180,0,1080,800);
@@ -392,7 +315,7 @@
       c.restore();
     }
     pennants(c,106,146,306,93,t);
-    pennants(c,201,595,361,606,t+1);
+    pennants(c,44,592,164,688,t+1);
     const fx=599.5,fy=397;
     c.save();
     for (let i=0;i<3;i++) {
@@ -425,14 +348,16 @@
     constructor(art) {
       this.art = art;
       this.tiles = [];
+      this.roofs=new Architecture.Roofs(art);
     }
     // 4×2 块高分辨率底图。单块四周各留一像素，避免滚轮缩放时发生相邻纹理渗色。
     build(ratio) {
       if (this.ratio===ratio) return;
       this.ratio=ratio;
       this.tiles.length=0;
+      this.roofs.build(ratio);
       for (let row=0;row<2;row++) for (let col=0;col<4;col++) {
-        const x=col*W-Port.marginX, y=row*H-Port.marginY;
+        const x=col*W-Port.marginX/Port.scale, y=row*H-Port.marginY/Port.scale;
         const tile=surface(W*ratio+2,H*ratio+2);
         const c=tile.getContext('2d',{alpha:false});
         c.setTransform(ratio,0,0,ratio,1-x*ratio,1-y*ratio);
@@ -442,6 +367,7 @@
       }
     }
     paint(c,scale,ox,oy) {
+      scale*=Port.scale;
       const pixelX = x=>Math.round(ox+x*scale), pixelY = y=>Math.round(oy+y*scale);
       // 竖屏、超宽屏或镜头靠边时沿用同一片海水，避免场景边界露出黑条。
       const w=c.canvas.width, h=c.canvas.height;
@@ -464,7 +390,13 @@
         c.drawImage(tile,1,1,tile.width-2,tile.height-2,left,top,right-left,bottom-top);
       }
     }
-    animate(c,t) { animate(c,this.art,t); }
+    animate(c,m,poses,t,open,follow) {
+      c.save();
+      c.scale(Port.scale,Port.scale);
+      this.roofs.draw(c,m,poses,t,open,follow);
+      animate(c,this.art,t);
+      c.restore();
+    }
   }
   globalThis.Scenery = Scenery;
 })();

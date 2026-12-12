@@ -13,6 +13,7 @@
       this.poses=[];
       this.rects=[];
       this.labels=true;
+      this.openRooms=false;
       this.routes=false;
       this.reset();
       this.resize();
@@ -25,16 +26,16 @@
       this.canvas.width = Math.round(width*this.dpr);
       this.canvas.height = Math.round(height*this.dpr);
       const edge = width <= 600 ? 0 : document.querySelector('#left').getBoundingClientRect().right;
-      this.fit = Math.min((width-2*edge)/1070, height/918);
-      this.fit = Math.max(0.18, this.fit);
+      this.fit = Math.min((width-2*edge)/1070, height/918) / Port.scale;
+      this.fit = Math.max(0.09, this.fit);
       this.background = null;
       this.lastFrame = null;
     }
     reset() {
       this.follow = null;
       this.zoom = 1;
-      this.cx = 600;
-      this.cy = 400;
+      this.cx = Port.width/2;
+      this.cy = Port.height/2;
     }
     screen(x, y) {
       const s = this.zoom * this.fit;
@@ -43,12 +44,12 @@
     bound() {
       const half = 1 - 1/this.zoom;
       // 放大后允许镜头移入装饰区，边线队员才不会被两侧名单盖住。
-      this.cx = clamp(this.cx,600-815*half,600+815*half);
-      this.cy = clamp(this.cy,400-485*half,400+485*half);
+      this.cx = clamp(this.cx,Port.width/2-1630*half,Port.width/2+1630*half);
+      this.cy = clamp(this.cy,Port.height/2-970*half,Port.height/2+970*half);
     }
     wheel(x,y,factor) {
       const old = this.screen(x,y);
-      this.zoom = clamp(this.zoom*factor,1,3);
+      this.zoom = clamp(this.zoom*factor,1,4.5);
       this.follow = null;
       const next = this.screen(x,y);
       this.cx += old.x-next.x;
@@ -56,10 +57,10 @@
       this.bound();
     }
     get size() {
-      return clamp(1/this.fit,.88,1.46)/Math.pow(this.zoom,.43);
+      return clamp(.64/this.fit,1,1.84)/Math.pow(this.zoom,.22);
     }
     get labelSize() {
-      return Math.max(this.size, Math.min(2.5,.79/(this.fit*this.zoom)));
+      return Math.max(this.size, Math.min(4.1,.895/(this.fit*this.zoom)));
     }
     track(m) {
       this.motion.update(m,this.size);
@@ -120,7 +121,7 @@
       this.track(m);
       const k=this.size;
       const t=Math.max(0,m.time-(1-fraction)*Arena.DT);
-      const frameKey=[m.seed,m.round,t,this.cx,this.cy,this.zoom,this.follow,this.labels,this.routes].join('/');
+      const frameKey=[m.seed,m.round,t,this.cx,this.cy,this.zoom,this.follow,this.labels,this.routes,this.openRooms].join('/');
       if (frameKey===this.lastFrame) return;
       this.lastFrame=frameKey;
       this.poses=this.motion.sample(fraction);
@@ -132,7 +133,7 @@
       }
       const scale=fit*this.zoom*dpr;
       this.drawMap(scale,w*dpr/2-this.cx*scale,h*dpr/2-this.cy*scale);
-      this.scene.animate(c,t);
+      this.scene.animate(c,m,poses,t,this.openRooms,this.follow);
       if (this.routes) this.drawRoutes(c);
       Effects.draw(c,art,m,poses,k,t);
       for (const alive of [false,true]) {
@@ -140,7 +141,7 @@
           if (Boolean(p.unit.hp)===alive) Actors.draw(c,art,p,t,k,this.follow===p.id);
         }
       }
-      this.rects=Actors.layout(poses,this.labelSize,m.carrier,this.follow,this.labels);
+      this.rects=Actors.layout(poses,this.labelSize,m.carrier,this.follow,this.labels,k,t);
       Actors.names(c,this.rects,this.labelSize,this.follow);
       Effects.progress(c,m.action,poses,k);
     }

@@ -14,8 +14,8 @@
     ['云幕', '在行进路线前方生成暂时遮挡视线的云团。']
   ];
   const gear = ['微光', '流星', '极昼'];
-  const point = (x, y) => ({ x, y });
-  const copy = p => point(p.x, p.y);
+  const { point: fromPlan, lanes, posts, hold } = Port;
+  const copy = p => ({ x:p.x, y:p.y });
   function random(seed) {
     let x = seed >>> 0;
     return () => {
@@ -23,28 +23,6 @@
       return x / 4294967296;
     };
   }
-
-  const lanes = {
-    A: [
-      [[313, 662], [132, 638], [132, 462]],
-      [[309, 632], [302, 547], [217, 461]],
-      [[555, 533], [528, 306], [358, 302]],
-      [[534, 546], [324, 529], [326, 386]],
-      [[585, 690], [330, 548], [235, 445]]
-    ],
-    B: [
-      [[890, 661], [1051, 655], [1078, 490]],
-      [[895, 652], [914, 510], [950, 409]],
-      [[654, 527], [676, 300], [824, 300]],
-      [[664, 541], [870, 512], [963, 491]],
-      [[600, 709], [859, 532], [938, 443]]
-    ]
-  };
-  const posts = [[182, 266], [370, 335], [519, 314], [822, 285], [1066, 359]];
-  const hold = {
-    A: [[180, 236], [366, 288], [207, 408], [110, 268], [346, 381]],
-    B: [[927, 218], [820, 311], [940, 413], [1091, 313], [1074, 418]]
-  };
 
   function obscured(a, b, field) {
     const dx = b.x - a.x, dy = b.y - a.y;
@@ -78,7 +56,8 @@
 
     scatter(pos, radius) {
       for (let i = 0; i < 8; i++) {
-        const p = point(pos.x + (this.rng() * 2 - 1) * radius, pos.y + (this.rng() * 2 - 1) * radius);
+        // pos 已是世界坐标，随机偏移不再经过平面图的比例转换。
+        const p = {x:pos.x+(this.rng()*2-1)*radius, y:pos.y+(this.rng()*2-1)*radius};
         if (free(p.x, p.y, 14)) return p;
       }
       return copy(pos);
@@ -117,7 +96,7 @@
       this.carrier = this.attack * 5 + Math.floor(this.rng() * 5);
       this.dropped = this.link = null;
       // 首次中继脉冲会广播目标区。防守队开局分守，接收信号后才开始支援。
-      this.alarmAt = 3.05 + this.rng() * 1.4;
+      this.alarmAt = 8.1 + this.rng() * 2.4;
       this.fields = [];
       this.action = null;
       this.age = 0;
@@ -132,20 +111,20 @@
         const lane = (u.role + off) % 5;
         const slot = flip ? 4 - lane : lane;
         Object.assign(u, {
-          lane, x: 420 + 90 * slot, y: attacking ? 719 + (slot % 2) * 25 : 73 + (slot % 2) * 24,
-          angle: attacking ? -Math.PI / 2 : Math.PI / 2, speed: 65 + this.rng() * 13 + 7 * u.ability,
+          lane, ...Port.spawn(attacking,slot),
+          angle: attacking ? -Math.PI / 2 : Math.PI / 2, speed: 94 + this.rng() * 16 + 8 * u.ability,
           target: null, hp: 100, cooldown: 0, lock: 0, ready: true, evade: 0, marked: 0,
           rotation: false, hurt: -10, hits: new Set(), wait: 0.1 + this.rng() * 0.6
         });
         if (attacking) {
           const name = this.site.name;
           const side = lane === 2 && split && u.id !== this.carrier ? (name === 'A' ? 'B' : 'A') : name;
-          const route = lanes[side][lane].map(([x, y]) => this.scatter(point(x, y), 17));
-          if (side !== name) route.push(point(...hold[side][1]));
-          route.push(u.id === this.carrier ? copy(this.site) : this.scatter(point(...hold[name][lane]), 23));
+          const route = lanes[side][lane].map(([x, y]) => this.scatter(fromPlan(x, y), 17));
+          if (side !== name) route.push(fromPlan(...hold[side][1]));
+          route.push(u.id === this.carrier ? copy(this.site) : this.scatter(fromPlan(...hold[name][lane]), 23));
           this.plan(u, route);
         } else {
-          this.plan(u, [this.scatter(point(...posts[lane]), 39)]);
+          this.plan(u, [this.scatter(fromPlan(...posts[lane]), 39)]);
         }
       }
       this.emit('round', { round: this.round });
@@ -267,7 +246,7 @@
       if (doing) return;
       if (defending && this.age > this.alarmAt && !u.rotation) {
         u.rotation = true;
-        this.plan(u, [this.scatter(point(...hold[this.site.name][u.lane]), 35)]);
+        this.plan(u, [this.scatter(fromPlan(...hold[this.site.name][u.lane]), 35)]);
       }
       if (u.target && (!clear(u, u.target) || (dist(u, u.target) > 45 && this.fields.some(f => obscured(u, u.target, f))))) u.target = null;
       if (u.target) this.duel(u);
@@ -300,7 +279,7 @@
       if (!this.action) {
         if (!this.link) {
           const carrier = this.units[this.carrier];
-          if (carrier && dist(carrier, this.site) <= 43 && (!carrier.target || this.clock < 5 || dist(carrier, this.site) < 10)) {
+          if (carrier && dist(carrier, this.site) <= 43 && clear(carrier,this.site) && (!carrier.target || this.clock < 5 || dist(carrier, this.site) < 10)) {
             this.action = { id: carrier.id, spent: 0, duration: 2.6 };
           }
         } else {
@@ -322,7 +301,7 @@
       for (const u of this.units) {
         u.rotation = true;
         if (u.hp <= 0) continue;
-        if (u.team === this.attack) this.plan(u, [this.scatter(point(...hold[this.site.name][u.lane]), 22)]);
+        if (u.team === this.attack) this.plan(u, [this.scatter(fromPlan(...hold[this.site.name][u.lane]), 22)]);
         else this.plan(u, [this.scatter(this.link, 14)]);
       }
     }

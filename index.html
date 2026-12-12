@@ -36,6 +36,7 @@
     <symbol id="map" viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zm7-3v15m6-12v15"/></symbol>
     <symbol id="home" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
     <symbol id="list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zm0 4 10 5 10-5M2 16l10 5 10-5"/></symbol>
   </svg>
   <main id="stage">
     <canvas id="field" aria-label="晴湾港俯视战场，可滚轮缩放、拖动平移、点击队员跟随"></canvas>
@@ -51,6 +52,7 @@
         <div id="phase"></div>
       </div>
       <div class="tools">
+        <button data-action="rooms" title="常显室内 (H)" aria-pressed="false" aria-label="常显室内"><svg><use href="#layers"/></svg><span>室内</span></button>
         <button data-action="sound" title="开启音效 (M)" aria-label="开启音效"><svg><use href="#mute"/></svg></button>
         <button data-action="settings" title="对局设置" aria-label="对局设置"><svg><use href="#config"/></svg></button>
         <button data-action="screen" title="全屏 (F)" aria-label="全屏"><svg><use href="#full"/></svg></button>
@@ -91,11 +93,13 @@
   <script src="src/league.js"></script>
   <script src="src/match.js"></script>
   <script src="src/paint.js"></script>
+  <script src="src/architecture.js"></script>
   <script src="src/scenery.js"></script>
   <script src="src/motion.js"></script>
   <script src="src/actors.js"></script>
   <script src="src/effects.js"></script>
   <script src="src/field.js"></script>
+  <script src="src/acoustics.js"></script>
   <script src="src/app.js"></script>
 </body>
 </html>
