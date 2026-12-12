@@ -1,9 +1,9 @@
 'use strict';
 
-// 固定会话-9 的桌面全景参数。绘制框包含图集留白，不能用作寻路碰撞直径。
-for (const name of ['port','navigation','league','match','paint','field']) require('../src/'+name);
-const view=Object.assign(Object.create(Field.prototype),{fit:.4535338785046729,zoom:1});
-const widths=[36,40,37,39,40];
+// 以 1440 × 900 的桌面全景为准。绘制框包含图集留白，不能用作寻路碰撞直径。
+for (const name of ['port','navigation','league','match','paint','actors','field']) require('../src/'+name);
+const view=Object.assign(Object.create(Field.prototype),Field.framing(1440,900,234.71875),{zoom:1});
+const widths=Actors.torsoWidths;
 const frame=view.size*widths.reduce((a,b)=>a+b)/widths.length;
 const round=n=>Number(n.toFixed(2));
 const [a,b]=Port.sites;
@@ -43,18 +43,17 @@ for (let i=0;i<50;i++) {
   rounds+=game.rounds.length;
 }
 const report={
-  回合数:rounds,上身平均绘制框宽:round(frame),
+  场地:[Port.width,Port.height],回合数:rounds,上身平均绘制框宽:round(frame),全景上身像素宽:round(frame*view.fit),
   出生区间距与目标间距比:round(Nav.dist(attack,defense)/Nav.dist(a,b)),
   进攻方到两个目标的平均直线距离与目标间距比:round((Nav.dist(attack,a)+Nav.dist(attack,b))/(2*Nav.dist(a,b))),
   目标间寻路距离:round(distance),各房间:[]
 };
 for (const [room,records] of visits) {
   const [, ,w,h]=room.box;
-  const wall=Math.min(...room.segments[0].slice(2));
-  const inside=[w,h].map(v=>(v-2*wall)*Port.scale);
+  const inside=[w,h].map(v=>(v-2*Port.thickness)*Port.scale);
   records.sort((a,b)=>a-b);
   const mid=Math.floor(records.length/2);
   report.各房间.push({名称:room.title,内墙间距:inside,相对上身宽度:inside.map(n=>round(n/frame)),
-    完整停留次数:records.length,离开用时中位秒数:round((records[mid]+records[Math.floor((records.length-1)/2)])/2)});
+    室内门洞:room.passages.length,完整停留次数:records.length,离开用时中位秒数:round((records[mid]+records[Math.floor((records.length-1)/2)])/2)});
 }
 console.log(JSON.stringify(report,null,2));

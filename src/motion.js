@@ -38,7 +38,7 @@
   }
 
   function separate(live,k) {
-    const normal=Math.min(55,43*k), limit=Math.min(35,normal*.84);
+    const normal=Math.min(60,43*k), limit=Math.min(35,normal*.84);
     for (let pass=0;pass<8;pass++) {
       let any=false;
       for (let i=0;i<live.length;i++) for (let j=i+1;j<live.length;j++) {
@@ -65,7 +65,7 @@
       }
       if (!any) return;
     }
-    for (const p of live) makeSpace(p,live,limit,Math.min(50,36*k));
+    for (const p of live) makeSpace(p,live,limit,Math.min(56,36*k));
   }
 
   // 向周围空地展开身体，避免窄门附近的人物横穿一整面墙。

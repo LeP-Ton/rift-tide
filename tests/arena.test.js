@@ -54,7 +54,7 @@ test('同种子重演完全相同，全部回合打完才形成一份新档案',
 });
 
 test('建筑物遮挡视线，各队出生点到两个目标都有可通行路径',()=>{
-  assert.equal(Nav.clear(Port.point(535,398),Port.point(663,398)),false);
+  assert.equal(Nav.clear(Port.point(535,320),Port.point(663,320)),false);
   const game = new Arena.Match(League.fresh(),1,139);
   for (const u of game.units) for (const site of Port.sites) {
     let prev = u;
@@ -121,19 +121,23 @@ test('传输倒计时结束、守住目标、完成断开和接入后进攻队�
   }
 });
 
-test('六处室内的门从两边出生区都可达，墙体和家具不可穿过',()=>{
+test('双方均可穿过六处建筑的外门和内门，墙体和家具不可穿过',()=>{
   const center=([x,y,w,h])=>Port.point(x+w/2,y+h/2);
   assert.equal(Port.rooms.length,6);
   assert.equal(Port.rooms.reduce((sum,room)=>sum+room.entries.length,0),26);
+  assert.equal(Port.rooms.reduce((sum,room)=>sum+room.passages.length,0),8);
   for (const room of Port.rooms) {
     for (const box of [...room.items,...room.segments]) {
+      assert.ok(box[2]>0 && box[3]>0,room.title+' 的墙体或家具尺寸异常');
       const p=center(box);
       assert.ok(!Nav.free(p.x,p.y,0),room.title);
     }
-    for (const {box} of room.entries) {
+    for (const {box} of [...room.entries,...room.passages]) {
       const p=center(box);
       assert.equal(Port.roomAt(p),room);
-      assert.ok(Nav.free(p.x,p.y,14));
+      const dx=box[2]<box[3] ? 52:0, dy=dx ? 0:52;
+      // 检查门两侧的净空，不让柜台、货箱或相邻建筑卡在出入口。
+      assert.ok(Nav.clear({x:p.x-dx,y:p.y-dy},{x:p.x+dx,y:p.y+dy},50),room.title);
       for (const side of [true,false]) {
         let prev=Port.spawn(side,2);
         for (const q of Nav.path(prev,p)) {
@@ -156,6 +160,29 @@ test('扩大世界后所有预设路径点可行走，随机偏移只计算一�
       const q=game.scatter(p,radius);
       assert.ok(Math.abs(q.x-p.x)<=radius && Math.abs(q.y-p.y)<=radius);
       assert.ok(Nav.free(q.x,q.y,14));
+    }
+  }
+});
+
+test('扩建后的出生纵深、分区名称、两翼走廊与中场环道',()=>{
+  assert.deepEqual([Port.width,Port.height],[2400,1920]);
+  const depth=Port.lanes.A.reduce((sum,_,i)=>sum+Nav.dist(Port.spawn(true,i),Port.spawn(false,i))/5,0);
+  assert.ok(depth>Nav.dist(...Port.sites));
+  for (const room of Port.rooms) {
+    for (const zone of room.zones||[]) {
+      const [x,y,w,h]=zone.box;
+      const p=Port.point(x+w/2,y+h/2);
+      assert.ok(Nav.free(p.x,p.y));
+      assert.equal(Port.zoneAt(p),zone);
+      assert.equal(Port.place(p),room.title+' · '+zone.title);
+    }
+  }
+  // 直径 100 个世界单位的净空仅作空间验收，不改变模拟里的半径。
+  for (const x of [115,1085]) assert.ok(Nav.clear(Port.point(x,555),Port.point(x,665),50));
+  for (const x of [463,737]) {
+    for (const side of [-1,1]) {
+      const cx=x+side*61;
+      assert.ok(Nav.clear(Port.point(cx,480),Port.point(cx,588),50));
     }
   }
 });

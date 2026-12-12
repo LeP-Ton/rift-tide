@@ -5,8 +5,8 @@
     wood:[148,610,.12],stone:[245,1180,.078],metal:[355,2050,.1],tile:[283,1530,.088]
   };
   function material(u,room) {
-    if (room) return ['tile','metal','stone','wood'][room.floor];
-    if (u.y>Port.height*.8475) return 'wood';
+    if (room) return ['tile','metal','stone','wood'][Port.zoneAt(u,room)?.floor ?? room.floor];
+    if (u.y>Port.dockY*Port.scale) return 'wood';
     return u.x>Port.width*.7?'metal':'stone';
   }
 

@@ -10,13 +10,18 @@ const stats={
   比赛数:count,回合数:0,进攻获胜:0,完成接入:0,交战总秒数:0,
   区域:{A:{回合:0,进攻获胜:0},B:{回合:0,进攻获胜:0}},
   进入房间的回合数:Object.fromEntries(Port.rooms.map(room=>[room.title,0])),
+  各房间可走采样数:Object.fromEntries(Port.rooms.map(room=>[room.title,0])),
   结束原因:{}
 };
 let indoor=0,walkable=0;
 for (let x=1;x<Port.width;x+=2) for (let y=1;y<Port.height;y+=2) {
   if (!Nav.free(x,y)) continue;
   walkable++;
-  if (Port.roomAt({x,y})) indoor++;
+  const room=Port.roomAt({x,y});
+  if (room) {
+    indoor++;
+    stats.各房间可走采样数[room.title]++;
+  }
 }
 for (let i=0;i<count;i++) {
   const game=new Arena.Match(League.fresh(),i%5,715091+i*37813);

@@ -3,7 +3,8 @@
 (() => {
   const { tau, line, poly, disc, surface } = Paint;
   const { sin, cos, PI } = Math;
-  const W = 440, H = 530;
+  const depth=Port.height/Port.scale, seaH=depth+2*Port.marginY/Port.scale;
+  const W=(Port.width+2*Port.marginX)/Port.scale/4, H=seaH/2;
   // 固定种子只用于石板、海浪等装饰。相邻分块独立绘制时纹样保持连续。
   function texture(seed) {
     return () => ((seed = Math.imul(seed,1664525) + 1013904223 >>> 0) / 4294967296);
@@ -33,15 +34,15 @@
     box(c,x,y,w,h,blue);
   }
   function water(c) {
-    sea(c,-280,-130,1760,1060);
+    sea(c,-280,-130,1760,seaH);
     const rand = texture(375);
     for (let i=0; i<2400; i++) {
-      const x = rand()*1760-280, y = rand()*1060-130, d = rand()*49+5;
-      if (x>0 && x<1200 && y>0 && y<800) continue;
+      const x = rand()*1760-280, y = rand()*seaH-130, d = rand()*49+5;
+      if (x>0 && x<1200 && y>0 && y<depth) continue;
       poly(c,[[x,y],[x+d*.7,y-d*.16],[x+d,y-d*.06],[x+d*.35,y+d*.06]],
         i%4 ? '#9ef8dc32' : '#2e608d30');
     }
-    for (const [x,y,w,h] of [[-74,-58,1348,916],[-53,-40,1306,880]]) {
+    for (const [x,y,w,h] of [[-74,-58,1348,depth+116],[-53,-40,1306,depth+80]]) {
       c.beginPath();
       c.roundRect(x,y,w,h,74);
       c.strokeStyle = '#c9ffff65';
@@ -49,7 +50,7 @@
       c.stroke();
     }
     // 外沿防波堤和南侧栈桥
-    for (const y of [-39,808]) {
+    for (const y of [-39,depth+8]) {
       for (let x=-37;x<1240;x+=42) {
         c.beginPath();
         c.roundRect(x,y-10,52,43,11);
@@ -60,12 +61,12 @@
         c.stroke();
       }
     }
-    box(c,-32,-32,1264,864,'#454e66');
-    border(c,-33,-31,1266,862,'#213753',5);
+    box(c,-32,-32,1264,depth+64,'#454e66');
+    border(c,-33,-31,1266,depth+62,'#213753',5);
     for (let i=-29;i<1220;i+=42) {
-      for (const y of [-26,800]) stone(c,i,y,41,25,'#bdb6a6');
+      for (const y of [-26,depth]) stone(c,i,y,41,25,'#bdb6a6');
     }
-    for (let i=0;i<800;i+=40) {
+    for (let i=0;i<depth;i+=40) {
       for (const x of [-27,1200]) stone(c,x,i,26,39,'#b8b6b3');
     }
     for (const x of [-218,1195]) {
@@ -138,80 +139,117 @@
     c.fillText(market?'滨海集市':'工业船坞',0,38);
     c.restore();
   }
+  // 南庭保留露天通路。两侧廊架只有顶梁、格栅和落在地砖上的影子，地面全宽可走。
+  function court(c,art,room) {
+    const [x,y,w,h]=room.box, top=y+h, bottom=Port.rooms.find(r=>r.id==='freight').box[1];
+    const left=x+4, right=x+w-4, mid=x+w/2;
+    const west=room.id==='garden';
+    const tile=west?'#397b7a':'#425489', rim=west?'#4e827e':'#53639a';
+    pave(c,art,2,left,top,right,bottom,72,west?'#91cab766':'#92a6ca66');
+    border(c,left,top,right-left,bottom-top-5,rim,3);
+    border(c,left+4,top+4,right-left-8,bottom-top-13,'#fff0c7',2);
+    for (const cx of [mid-76,mid+76]) {
+      box(c,cx-17,top+13,34,bottom-top-31,tile+'73');
+      border(c,cx-14,top+16,28,bottom-top-37,'#ffe8b7',1.2);
+      for (let j=0;j<3;j++) {
+        const cy=top+26+j*19;
+        poly(c,[[cx-9,cy],[cx,cy-8],[cx+9,cy],[cx,cy+8]],tile,'#ffedc3',1.1);
+        disc(c,cx,cy,2.6,'#ffde88');
+      }
+    }
+    for (const x0 of [left+1,right-46]) {
+      for (let i=0;i<6;i++) {
+        const l=x0+8*i;
+        poly(c,[[l,top],[l+4,top],[l+15,top+38],[l+11,top+38]],'#282b533a');
+        box(c,l,top,4,23,'#533944');
+        box(c,l+.6,top,2.7,21,'#c7905e');
+        box(c,l+.6,top,1,21,'#ffde96');
+      }
+      box(c,x0-1,top+17,47,6,'#473744');
+      box(c,x0-1,top+17,47,3,'#f1c488');
+    }
+  }
   function ground(c,art) {
     water(c);
-    pave(c,art,2,0,0,1200,800,198,'#b5b9bd86');
-    pave(c,art,0,0,0,360,678,151,'#ddc7aa89');
-    pave(c,art,1,840,0,1200,680,210,'#a5b7b767');
-    pave(c,art,2,352,0,848,145,166,'#cfbb965d');
-    pave(c,art,3,0,678,1200,800,176,'#aa978473');
-    // 两个街区各有独立的路面和收边，在中路逐渐过渡。
-    for (const x of [356,834]) {
-      for (let i=0;i<18;i++) stone(c,x,35*i+48,10,34,x<600?'#ba9679':'#80909c');
+    pave(c,art,2,0,0,1200,depth,198,'#b5b9bd86');
+    pave(c,art,0,0,0,335,Port.dockY,151,'#ddc7aa89');
+    pave(c,art,1,865,0,1200,Port.dockY,210,'#a5b7b767');
+    pave(c,art,2,300,0,900,212,166,'#cfbb965d');
+    pave(c,art,3,0,Port.dockY,1200,depth,176,'#aa978473');
+    for (const [x,y,w,h] of Port.quays) {
+      box(c,x,y,w,h,'#47495e');
+      for (let t=y;t<y+h;t+=31) stone(c,x+1,t,w-2,30,'#ad9c8c');
+      for (const i of [4,w-4]) line(c,x+i,y,x+i,y+h,'#f2d5a9',1.6);
     }
-    for (const y of [138,677]) for (let i=0;i<30;i++) stone(c,40*i,y,39,10,'#c3b6a4');
-    for (const x of [925,1101]) {
+    for (const x of [332,858]) {
+      for (let i=0;i<16;i++) stone(c,x,35*i+210,10,34,x<600?'#ba9679':'#80909c');
+    }
+    for (const y of [202,Port.dockY]) for (let i=0;i<30;i++) stone(c,40*i,y,39,10,'#c3b6a4');
+    for (const x of [855,1129]) {
       for (const dx of [0,8]) {
-        box(c,x+dx,84,3,590,'#64748a6b');
-        box(c,x+dx+2,84,1.5,590,'#fdedc47a');
+        box(c,x+dx,188,3,582,'#64748a6b');
+        box(c,x+dx+2,188,1.5,582,'#fdedc47a');
       }
     }
-    for (const x of [97,325,876,1117]) for (const y of [166,478,643]) {
-      box(c,x,y,32,10,'#777888');
-      for (let i=1;i<10;i++) line(c,x+i*3,y,x+i*3,y+10,'#c2bcaf',1.7);
-      line(c,x,y+10,x+32,y+10,'#f2efce');
+    for (const x of [31,305,864,1140]) for (const y of [302,538,734]) {
+      box(c,x,y,28,10,'#777888');
+      for (let i=1;i<9;i++) line(c,x+i*3,y,x+i*3,y+10,'#c2bcaf',1.7);
+      line(c,x,y+10,x+28,y+10,'#f2efce');
     }
-    for (const x of [326,870]) {
-      for (let i=0;i<7;i++) {
-        const y=697+i*15;
-        disc(c,x,y,2.2,'#785c53','#ddbe94');
-      }
+    for (const x of [261,939]) {
+      for (let y=789;y<depth;y+=15) disc(c,x,y,2.2,'#785c53','#ddbe94');
     }
-    for (const y of [208,634]) {
-      for (let i=0;i<17;i++) line(c,965+i*8,y,970+i*8,y-9,i%2?'#ffce60c9':'#515c71a1',5);
+    for (const y of [242,752]) {
+      for (let i=0;i<22;i++) line(c,904+i*9,y,909+i*9,y-9,i%2?'#ffce60c9':'#515c71a1',5);
     }
-    for (const y of [188,627]) {
-      for (const t of [0,3,19,22]) line(c,118,y+t,324,y+t,'#aa75595e',1.5);
-      for (let i=0;i<14;i++) {
-        const x=124+i*15;
+    for (const y of [222,734]) {
+      for (const t of [0,3,19,22]) line(c,103,y+t,299,y+t,'#aa75595e',1.5);
+      for (let i=0;i<13;i++) {
+        const x=111+i*15;
         poly(c,[[x-5,y+11],[x,y+6],[x+5,y+11],[x,y+16]],i%2?'#d98051a1':'#63899bbb');
       }
     }
-    // 中路指北星地雕与喷泉的中心对齐碰撞体。
-    ornament(c,599.5,399,108,24);
-
-    for (const x of [538,661]) for (const d of [-1,1]) {
-      line(c,x,260,x,337,'#987f6f5e',3);
-      line(c,x+d*3,260,x+d*3,337,'#fff5d6ad',1.4);
-      line(c,x,467,x,568,'#987f6f5e',3);
-      line(c,x+d*3,467,x+d*3,568,'#fff5d6ad',1.4);
+    // 北庭以喷泉为中心，向南收窄为连接玻璃花园和钟楼的石径。
+    for (const x of [532,668]) {
+      line(c,x,208,x,413,'#987f6f5e',3);
+      line(c,x+3,208,x+3,413,'#fff5d6ad',1.4);
     }
+    ornament(c,...Port.fountain,86,24);
+    for (const x of [578,622]) {
+      line(c,x,408,x,666,'#64607980',2);
+      line(c,x+2,408,x+2,666,'#fff5d6ad',1.4);
+      for (let y=420;y<660;y+=24) disc(c,x+1,y,2.4,'#fff0b3','#936946');
+    }
+    for (const room of Port.rooms) {
+      if (room.id==='garden' || room.id==='tower') court(c,art,room);
+    }
+    ornament(c,600,706,43,12);
     const rand=texture(413);
-    for (let i=0;i<1050;i++) {
-      const x = rand()*1200, y = rand()*800;
+    for (let i=0;i<1220;i++) {
+      const x = rand()*1200, y = rand()*depth;
       line(c,x,y,x+rand()*6,y-1, i%3?'#5c51651a':'#ffffe33d',1+rand()*2);
     }
     for (const site of Port.sites) stencil(c,site);
   }
 
-  const palms = [[42,153,108],[54,561,121],[138,716,100],[286,20,92],[34,486,75],
-    [32,390,91],[52,629,58],[925,24,88],[1172,197,88],[1134,675,127],[933,754,68],
-    [1212,492,81],[-13,712,86],[-7,22,110],[1225,739,100]];
-  const boats = [[-123,331,66,.22],[-166,631,76,-.36],[1330,365,75,-.18],[1398,606,56,.35],[97,880,54,1.5],[1049,883,53,-1.55]];
-  const fans = [[1180,735,14],[1169,248,10],[1169,549,10]];
+  const palms = [[42,130,116],[185,38,106],[234,163,92],[34,239,83],
+    [28,836,115],[140,933,100],[217,807,82],[980,32,95],[1170,222,88],[1123,839,118],
+    [991,910,95],[1215,507,68],[-26,605,75],[-7,22,110],[1225,906,100]];
+  const boats = [[-123,331,66,.22],[-166,709,76,-.36],[1330,365,75,-.18],[1398,686,56,.35],[97,depth+80,54,1.5],[1049,depth+83,53,-1.55]];
+  const fans = [[1172,892,14],[1163,259,10],[1084,42,12]];
   function garden(c,art) {
     const rand = texture(882);
     const prop = (key,x,y,size,angle=0) => art.draw(c,'props',key,x-size/2,y-size/2,size,size,angle);
     for (const x of [-49,1246]) {
-      for (let i=0;i<16;i++) {
+      for (let i=0;i<19;i++) {
         if (i===4) continue;
         const y=i*55+rand()*23;
         prop(15,x,y,69+rand()*57,rand()*6);
-        if (i%2) prop(1,x+(x<0?23:-27),y,72+rand()*42);
+        if (i%2) prop(1,x+(x<0?13:-12),y,72+rand()*42);
         if (i%3) prop(3,x,y+18,52,rand()*5);
       }
     }
-    for (const y of [-25,820]) for (let i=0;i<19;i++) {
+    for (const y of [-25,depth+20]) for (let i=0;i<19;i++) {
       const x=rand()*1200;
       if (x>312 && x<888) continue;
       prop(1,x,y,rand()*65+42,rand()*6);
@@ -222,8 +260,9 @@
       disc(c,x,y,size*.23,'#52436369');
       prop(3,x+1,y+5,size*.48);
     }
-    for (const [x,y,r] of [[117,182,46],[41,229,40],[178,25,50],[278,128,42],[29,533,34],[77,686,45],
-      [32,661,47],[269,722,46],[473,607,32],[364,588,30],[382,267,35],[523,235,26],[679,195,31],[1090,172,26]]) {
+    for (const [x,y,r] of [[68,185,49],[29,232,40],[143,21,50],[218,106,42],[24,881,34],[87,812,45],
+      [193,930,47],[226,848,46],[363,338,41],[493,299,35],[691,271,33],[1181,185,26],
+      [365,669,26],[535,669,24],[641,670,24],[813,669,22]]) {
       prop(1,x,y,r,rand()*6);
       prop(2,x+8,y+6,r*.85,rand()*6);
       for (let i=0;i<12;i++) {
@@ -231,14 +270,12 @@
         line(c,x+dx,y+dy,x+dx+2,y+dy-2,i%3?'#c83576b8':'#f9a7ac',2);
       }
     }
-    for (const [x,y] of [[95,72],[110,163],[281,756],[36,303]]) prop(10,x,y,49);
-    prop(4,55,638,43);
-    prop(5,59,681,42);
+    for (const [x,y] of [[95,72],[80,180],[198,893]]) prop(10,x,y,49);
+    prop(4,42,795,43);
+    prop(5,92,808,42);
     prop(6,1107,65,38);
     prop(7,1147,65,39);
-    prop(14,970,52,102);
-    prop(13,815,595,32);
-    prop(13,740,595,31);
+    prop(14,1008,104,102);
   }
 
   function decorate(c,art) {
@@ -246,11 +283,11 @@
     Architecture.paint(c,art,pave);
     garden(c,art);
     // 统一日照色温，降低布景与队伍高亮色的竞争。
-    const light = c.createLinearGradient(180,0,1080,800);
+    const light = c.createLinearGradient(180,0,1080,depth);
     light.addColorStop(0,'#fff0c217');
     light.addColorStop(.45,'#79729810');
     light.addColorStop(1,'#393e711e');
-    box(c,-280,-130,1760,1060,light);
+    box(c,-280,-130,1760,seaH,light);
   }
 
   function shore(c,art,t) {
@@ -274,7 +311,7 @@
     for (let i=0;i<116;i++) {
       const d = (i*6.31+t*.63)%1;
       const x = i%2 ? 1297+i*79%171 : -265+i*61%173;
-      const y = i*241%1060-130 + d*7;
+      const y = i*241%seaH-130 + d*7;
       c.globalAlpha=sin(d*PI)*.68;
       line(c,x,y,x+22*d,y-d*4,'#edffff',1.6);
     }
@@ -314,9 +351,9 @@
       disc(c,0,0,r*.23,'#ffe196','#635269');
       c.restore();
     }
-    pennants(c,106,146,306,93,t);
-    pennants(c,44,592,164,688,t+1);
-    const fx=599.5,fy=397;
+    pennants(c,67,180,229,153,t);
+    pennants(c,37,793,210,851,t+1);
+    const [fx,fy]=Port.fountain;
     c.save();
     for (let i=0;i<3;i++) {
       const v = (t*.66+i/3)%1;
@@ -371,14 +408,14 @@
       const pixelX = x=>Math.round(ox+x*scale), pixelY = y=>Math.round(oy+y*scale);
       // 竖屏、超宽屏或镜头靠边时沿用同一片海水，避免场景边界露出黑条。
       const w=c.canvas.width, h=c.canvas.height;
-      if (pixelX(-280)>0 || pixelX(1480)<w || pixelY(-130)>0 || pixelY(930)<h) {
+      if (pixelX(-280)>0 || pixelX(1480)<w || pixelY(-130)>0 || pixelY(depth+130)<h) {
         c.save();
         c.setTransform(scale,0,0,scale,ox,oy);
         sea(c,-ox/scale,-oy/scale,w/scale,h/scale);
         const rand=texture(468);
         for (let i=0;i<420;i++) {
           const x=(rand()*w-ox)/scale, y=(rand()*h-oy)/scale;
-          if (x>=-280 && x<=1480 && y>=-130 && y<=930) continue;
+          if (x>=-280 && x<=1480 && y>=-130 && y<=depth+130) continue;
           const d=rand()*54+4;
           poly(c,[[x,y],[x+d*.7,y-d*.16],[x+d,y-d*.06],[x+d*.35,y+d*.06]],'#befffc2c');
         }

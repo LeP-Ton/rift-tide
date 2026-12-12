@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晴湾港扩建前后 · 裂潮行动</title>
+<style>
+:root{color-scheme:dark;--ink:#f3f6f7;--sea:#4af1d4;--sand:#ffcc89;--line:#2a414f;--muted:#a6bdc9}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 20% -20%,#143b42,transparent 56%),#08131c;color:var(--ink);font:15px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif}
+main{max-width:1320px;margin:auto;padding:0 38px 40px}
+header,.brand,.tools,.tabs,footer{display:flex;align-items:center}
+header,footer,.tools{justify-content:space-between;gap:12px}
+header{height:72px;border-bottom:1px solid var(--line)}
+.brand{font-size:20px;font-weight:900;letter-spacing:2px;gap:10px;font-style:italic}
+.brand svg{width:34px;fill:var(--sea)}
+.brand span{color:var(--muted);font-size:12px;letter-spacing:2px;border-left:1px solid var(--line);padding-left:16px;margin-left:6px;font-weight:500;font-style:normal}
+a{color:var(--sea);text-underline-offset:4px}
+.play{background:var(--sea);color:#05201f;text-decoration:none;font-weight:800;padding:7px 19px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.play:hover{background:#bcfff6}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(25px,3vw,38px);letter-spacing:1px;line-height:1.25}
+.intro{margin:28px 0 22px;display:flex;gap:30px;align-items:center;justify-content:space-between}
+.intro p{font-size:14px;color:var(--muted);margin-top:7px}
+.stats{display:flex;gap:35px}
+.stats span{font-size:13px;color:var(--muted)}
+.stats strong{display:block;font:700 27px/1.3 Bahnschrift,Arial,sans-serif;color:var(--ink)}
+.stats span:nth-child(2) strong{color:var(--sea)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 306px;border:1px solid var(--line);background:#0d1d28}
+figure{border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;background:#09151f}
+.stage{position:relative;aspect-ratio:8/5;overflow:hidden;isolation:isolate;--split:50%;background:#0a1c27}
+.stage img,.stage input{width:100%;height:100%;inset:0;position:absolute;display:block;user-select:none}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.stage input{opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
+.stage:focus-within{outline:2px solid var(--sea);outline-offset:-2px}
+#handle{position:absolute;top:0;height:100%;left:var(--split);width:2px;background:white;box-shadow:0 0 6px #000b;transform:translateX(-1px)}
+#handle b{position:absolute;display:grid;place-content:center;left:50%;top:50%;transform:translate(-50%,-50%);background:#f6fffd;color:#0f3441;box-shadow:0 2px 12px #07161e99;width:34px;height:34px;border-radius:50%;font-size:19px}
+.tools{padding:13px 17px;border-top:1px solid var(--line)}
+button{font:inherit;color:inherit;background:#102633;cursor:pointer;border:1px solid #35505d;padding:8px 6px;font-size:14px}
+button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:2px}
+button:hover{border-color:var(--sea);color:white}
+button[aria-pressed=true]{background:#12473f;color:#8fffe9;border-color:var(--sea);font-weight:bold}
+.tabs{gap:5px}
+.tabs button{font-size:13px;min-width:62px;padding:5px 10px}
+.tabs button:first-child[aria-pressed=true]{color:var(--sand);border-color:#d69d57;background:#443322}
+.tools span{font-size:13px;color:var(--muted)}
+aside{padding:20px;display:flex;flex-direction:column;gap:14px}
+h2{font-size:19px;letter-spacing:1px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;align-items:stretch}
+nav button{grid-column:span 2}
+.plan{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:44px 31px 60px 35px 44px;gap:6px;background:linear-gradient(#8fb7c00b 1px,transparent 1px),linear-gradient(90deg,#8fb7c00b 1px,transparent 1px),#081821;background-size:16px 16px;padding:13px 8px;border:1px solid #293f4b}
+.plan button{grid-column:span 1;font-size:13px;padding:4px;line-height:1.36}
+@media(min-width:1051px){
+  .plan button:not(.wide){padding:4px 12px}
+}
+.plan .wide{grid-column:2/4}
+@media(min-width:1051px){.plan button:last-child{grid-row:5}}
+.plan span{align-self:center;justify-self:center;font:bold 18px Bahnschrift,Arial;color:var(--sand)}
+.plan .east{grid-column:4;color:#8fc8e0}
+.plan .west{grid-column:1}
+.plan i{grid-column:2/4;border:3px double #449d9d;border-radius:50%;height:24px;width:24px;align-self:center;justify-self:center}
+.plan button:nth-of-type(2),.plan button:nth-of-type(5){grid-row:3/5}
+@media(min-width:1051px){
+  .plan button:nth-of-type(3){grid-column:2;grid-row:3}
+  .plan button:nth-of-type(4){grid-column:3;grid-row:3}
+}
+.plan button:nth-of-type(2){grid-column:1}
+.plan button:nth-of-type(5){grid-column:4}
+#detail{padding-top:15px;border-top:1px solid var(--line)}
+#detail h2{display:flex;justify-content:space-between;align-items:center}
+#gain{color:var(--sea);font-size:15px;letter-spacing:0}
+#dimension{font:600 18px/1.6 Bahnschrift,Arial,sans-serif;margin-top:6px}
+#dimension span{color:var(--sand)}
+#note{font-size:14px;color:#c3d4db;margin:7px 0 10px}
+#links{display:flex;gap:16px;font-size:13px;margin-top:auto}
+#links a:first-child{color:var(--sand)}
+details{margin:20px 0;color:#c0d3dd;border-bottom:1px solid var(--line);padding:0 0 16px}
+summary{cursor:pointer;font-weight:700;color:var(--ink)}
+details p{margin-top:12px;max-width:84ch}
+footer{font-size:13px;color:var(--muted);flex-wrap:wrap}
+footer div{display:flex;flex-wrap:wrap;gap:12px}
+@media(max-width:1050px){
+  .layout{grid-template-columns:1fr}figure{border-right:none}aside{border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr}aside>h2{grid-column:1/-1}
+  nav{grid-area:2/1/4/2}.plan{display:contents}.plan span,.plan i{display:none}.plan button,.plan .wide,.plan button:nth-of-type(2),.plan button:nth-of-type(5){grid-column:span 2;grid-row:auto;font-size:14px;padding:10px 3px}
+  #detail{border:0;padding:0}.intro{flex-wrap:wrap;gap:16px}main{padding:0 22px 30px}
+}
+@media(max-width:640px){
+  header{height:60px}.brand{font-size:18px}.brand span{display:none}.play{font-size:13px}
+  main{padding:0 13px 25px}.intro{margin:18px 0 14px;gap:12px}.intro p{font-size:13px}.stats{width:100%;justify-content:space-between;gap:0}.stats strong{font-size:20px}.stats span{font-size:12px}
+  .tools{padding:9px 6px;justify-content:center}.tools span{display:none}aside{display:block;padding:13px}aside>h2{display:none}
+  #detail{margin:12px 0 5px;padding-top:10px;border-top:1px solid var(--line)}#detail h2{font-size:17px}
+  nav button,.plan button,.plan .wide,.plan button:nth-of-type(2),.plan button:nth-of-type(5){font-size:13px;padding:8px 2px;grid-column:span 1}
+  .tabs{width:100%}.tabs button{flex:1}#handle b{width:26px;height:26px;font-size:15px}details{font-size:14px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 36 14 9l30-4-20 16 2-7-8 2zM44 12 34 39 4 43l20-16-2 7 8-2z"/></svg>裂潮行动<span>地图更新　/　2026.12.13</span></div>
+  <a class="play" href="../../index.html">进入观战　↗</a>
+</header>
+<div class="intro">
+  <div><h1>晴湾港扩建前后</h1><p>同一时刻的垂直俯视实机画面。左右拖动分界线，或选择一座建筑查看室内。</p></div>
+  <div class="stats">
+    <span>场地总面积<strong>+20%</strong></span>
+    <span>室内可走面积<strong>+83.25%</strong></span>
+    <span>全景上身平均宽度<strong>24.58 <small>像素</small></strong></span>
+  </div>
+</div>
+<div class="layout">
+  <figure>
+    <div class="stage">
+      <img id="current" src="新-open.jpg" alt="扩建后的室内全景">
+      <img id="old" src="旧-open.jpg" alt="扩建前的室内全景">
+      <div id="handle" aria-hidden="true"><b>‹ ›</b></div>
+      <input aria-label="扩建前画面占比" type="range" min="0" max="100" value="50">
+    </div>
+    <figcaption class="tools">
+      <div class="tabs"><button data-split="100">扩建前</button><button data-split="50">左右对照</button><button data-split="0">扩建后</button></div>
+      <span>左侧为扩建前　·　右侧为扩建后</span>
+    </figcaption>
+  </figure>
+  <aside>
+    <h2>选择视角</h2>
+    <nav aria-label="全景与六栋建筑">
+      <button data-scene="open">室内全景</button><button data-scene="roof">自动屋顶</button>
+      <div class="plan">
+        <button class="wide" data-scene="hall">市政厅</button>
+        <span class="west">A</span><i></i><span class="east">B</span>
+        <button data-scene="market">滨海商铺</button>
+        <button data-scene="garden">玻璃花园</button>
+        <button data-scene="tower">钟楼大厅</button>
+        <button data-scene="depot">船坞仓库</button>
+        <button class="wide" data-scene="freight">货运站</button>
+      </div>
+    </nav>
+    <div aria-live="polite" id="detail">
+      <h2><span id="title"></span><span id="gain"></span></h2>
+      <p id="dimension"></p><p id="note"></p>
+    </div>
+    <div id="links"><a href="旧-open.jpg">扩建前原图 ↗</a><a href="新-open.jpg">扩建后原图 ↗</a></div>
+  </aside>
+</div>
+<details>
+  <summary>面积、人物尺寸和 250 场对局是怎样测量的？</summary>
+  <p>全景显示场地长宽，单栋显示外墙内侧之间的宽度与进深，单位均为世界单位。单栋名称旁的百分比指该楼可走面积的增幅，已经扣除隔墙、家具及队员通行所需的空间。</p>
+  <p>新旧两版每隔 2 个世界单位取一点，检查半径为 12 的队员能否站立。全图有效点从 457,884 增至 640,032，增加 39.78%。其中室内从 157,527 增至 288,664，增加 83.25%。室内占全部可走区域的比例从 34.40% 升至 45.10%。</p>
+  <p>实机图均取自 1440 × 900 窗口，比赛种子为 1630860450，时间为首回合第 3.5 秒。每组近景使用相同的缩放倍率并对准建筑中心。队员上身的平均绘制框宽在两版全景中均为 24.58 像素。测量取自绘制时的画布变换，包含图集留白。7 种窗口、3 档倍率和 10 名队员的 210 项对照，最大差异为 0.0001 像素。</p>
+  <p>新旧版各从相同的 250 个种子开局，五档实力各 50 场。扩建后共 2,535 回合，A、B 两区进攻胜率分别为 52.72% 和 56.64%。扩建前共 2,492 回合，两区分别为 50.75% 和 56.81%。这是本组模拟结果，仍有抽样波动。</p>
+</details>
+<footer>
+  <span>测量记录</span>
+  <div><a href="扩建前采样.json">扩建前采样</a><a href="扩建后采样.json">扩建后采样</a><a href="室内测量.json">室内净宽与停留</a><a href="人物尺寸.json">人物尺寸</a><a href="离线观战.json">离线观战</a></div>
+</footer>
+</main>
+<script>
+'use strict';
+const scenes={
+  open:['2400 × 1600','2400 × 1920','全图可走 +39.78%','南北两端的主楼加深。六栋建筑保留 26 个外门，新增 8 处内门和两处露天庭院。'],
+  roof:['2400 × 1600','2400 × 1920','场地 +20%','屋顶与墙体共用正上方视角。队员进入时只隐藏所在建筑的屋顶，按 H 可常显全部室内。'],
+  hall:['996 × 246','1164 × 356','可走 +68.30%','议事厅向两侧连通档案室与阅览室。中间的日轮地雕与南门对齐，两侧仍可向海岸通行。'],
+  freight:['996 × 246','1164 × 356','可走 +77.20%','装卸厅两边增加分拣间和调度室，三道北门通向露天前庭，侧门通往栈桥。'],
+  market:['400 × 320','416 × 456','可走 +84.55%','从南前厅可以进入集市厅，也能走西廊。果蔬摊和布匹移到墙边，留出中间的穿行空间。'],
+  depot:['400 × 320','416 × 456','可走 +95.14%','南前厅与备货厅之间设有内门，东廊连接临海一侧。货物靠墙装卸，中央通道保持畅通。'],
+  garden:['264 × 414','392 × 468','可走 +108.34%','水池两边各留出 148 个世界单位的通道。花坛移向四角，南侧出口通往有格栅遮阳的庭院。'],
+  tower:['264 × 414','392 × 468','可走 +98.44%','钟盘嵌在地面，柱子退向四角。可从机械装置两侧通行，南门外与花园共享步道。']
+};
+const el=id=>document.getElementById(id);
+const slider=document.querySelector('input');
+function split(value) {
+  const n=Number(value);
+  document.querySelector('.stage').style.setProperty('--split',n+'%');
+  el('handle').hidden=n===0 || n===100;
+  slider.value=n;
+  slider.setAttribute('aria-valuetext','左侧扩建前 '+n+'%，右侧扩建后 '+(100-n)+'%');
+  for (const button of document.querySelectorAll('[data-split]')) {
+    button.setAttribute('aria-pressed',Number(button.dataset.split)===(n===100||n===0?n:50));
+  }
+}
+function show(button) {
+  const id=button.dataset.scene, label=button.textContent;
+  const [before,after,gain,note]=scenes[id];
+  for (const b of document.querySelectorAll('[data-scene]')) b.setAttribute('aria-pressed',b===button);
+  for (const [img,prefix,version] of [[el('old'),'旧','扩建前'],[el('current'),'新','扩建后']]) {
+    img.src=prefix+'-'+id+'.jpg';
+    img.alt=version+'的'+label;
+  }
+  el('title').textContent=label;
+  el('gain').textContent=gain;
+  el('dimension').innerHTML='<span>'+before+'</span> → '+after;
+  el('note').textContent=note;
+  el('links').firstElementChild.href=el('old').src;
+  el('links').lastElementChild.href=el('current').src;
+}
+for (const b of document.querySelectorAll('[data-scene]')) b.onclick=()=>show(b);
+for (const b of document.querySelectorAll('[data-split]')) b.onclick=()=>split(b.dataset.split);
+slider.oninput=()=>split(slider.value);
+split(50);
+show(document.querySelector('[data-scene]'));
+</script>
+</body>
+</html>

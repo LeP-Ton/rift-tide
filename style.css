@@ -37,7 +37,7 @@ svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width:
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(180deg, #050c13f5 0, #071019b3 6%, #07101900 17%, transparent 81%, #060d1594 92%, #060e16 100%),
+    linear-gradient(180deg, #050c13f5 0, #0710199e 5%, #07101900 12%, transparent 87%, #060d1580 94%, #060e16 100%),
     linear-gradient(90deg, #050c13b0 0, #07131d77 9%, #0d192000 20%, transparent 80%, #07131d77 91%, #050c13b0);
 }
 header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; height: clamp(70px, 10vh, 100px); padding: 0 var(--edge); pointer-events: none }

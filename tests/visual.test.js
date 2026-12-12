@@ -19,10 +19,11 @@ test('全景、跟随和窄屏都能按显示位置选择队员及姓名',()=>{
   const motion=new Motion();
   while (m.time<10.67) {
     m.step();
-    motion.update(m,.64/.4535);
+    motion.update(m,.64/Field.framing(1440,900,234.71875).fit);
   }
-  for (const [w,h,fit,zoom] of [[1440,900,.4535,1],[1440,900,.4535,2.65],[390,844,390/2140,1]]) {
-    Object.assign(field,{w,h,fit,zoom,cx:Port.width/2,cy:Port.height/2});
+  for (const [w,h,edge,zoom] of [[1440,900,234.71875,1],[1440,900,234.71875,2.65],[390,844,0,1]]) {
+    const {fit,actorFit}=Field.framing(w,h,edge);
+    Object.assign(field,{w,h,fit,actorFit,zoom,cx:Port.width/2,cy:Port.height/2});
     motion.update(m,field.size);
     field.poses=motion.sample(1);
     field.rects=Actors.layout(field.poses,field.labelSize,m.carrier,null,true,field.size,m.time);
@@ -36,7 +37,7 @@ test('全景、跟随和窄屏都能按显示位置选择队员及姓名',()=>{
 
 test('使用首版五个种子分别运行带显示和无显示的新版地图，显示避让不穿墙、不改结算',t=>{
   const history=require('../reports/20261212204606-观战/浏览器.json').samples.at(-1).archive.recent;
-  const fit=.9070677570093458/Port.scale, k=.64/fit;
+  const {fit}=Field.framing(1440,900,234.71875), k=.64/fit;
   let profile=League.fresh(), steps=0, rounds=0, samples=0, labelOverlap=0;
   const before=[0,0], after=[0,0], abilities=new Set();
   for (const record of history) {
@@ -136,6 +137,22 @@ test('逐帧检查十种姿势，膝踝投影不超过骨长，交接时双脚�
         assert.ok(Math.hypot(l.toeX-prev.toeX,l.toeY-prev.toeY)<3,name+' 第 '+frame+' 帧');
       }
       prior=p;
+    }
+  }
+});
+
+test('垂直全景、跟随与最大放大时的角色像素尺寸沿用扩建前的基准',()=>{
+  const field=Object.create(Field.prototype);
+  const screens=[[390,844,0],[1024,768,165.59],[1280,720,208.63],[1366,768,222.65],
+    [1440,900,234.71875],[1920,1080,282.47],[2560,1440,286]];
+  for (const [w,h,edge] of screens) {
+    const before=Math.max(.09,Math.min((w-2*edge)/2140,h/1836));
+    Object.assign(field,Field.framing(w,h,edge));
+    assert.ok(Port.height*field.fit<h);
+    for (const zoom of [1,2.65,4.5]) {
+      field.zoom=zoom;
+      const old=before*League.clamp(.64/before,1,1.84)/Math.pow(zoom,.22);
+      assert.ok(Math.abs(field.size*field.fit-old)<1e-10);
     }
   }
 });

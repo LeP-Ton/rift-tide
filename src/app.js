@@ -203,7 +203,7 @@
     if (u) {
       card.className = teamClass(u.team);
       card.innerHTML = '<b>'+u.name+'</b><span>'+difficulty(u)+' · '+u.value+'</span>'+icon('skill'+u.role)+
-          '<b>'+Arena.skills[u.role][0]+'</b><span>'+(!u.hp?'已出局':u.ready?'可用':'已使用')+'</span>'+Arena.gear[u.grade]+' · '+(Port.roomAt(u)?.title || '室外')+' · ¥'+u.credits;
+          '<b>'+Arena.skills[u.role][0]+'</b><span>'+(!u.hp?'已出局':u.ready?'可用':'已使用')+'</span>'+Arena.gear[u.grade]+' · '+Port.place(u)+' · ¥'+u.credits;
     }
     byId('view').hidden = field.zoom === 1;
   }

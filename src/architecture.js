@@ -18,14 +18,19 @@
   }
 
   // 屋顶只有顶面，没有朝向屏幕下方的立面。圆顶占正方形，其余区域用对称的侧翼补齐。
-  function roof(c,art,[x,y,w,h,tiles]) {
+  function roof(c,art,[x,y,w,h,tiles],porch=0) {
     c.save();
     fill(c,x,y,w,h,'#343349');
     frame(c,x+2,y+2,w-4,h-4,'#f6dfbd',2.4);
     const a=x+3, b=y+3, width=w-6, height=h-6;
     const block=(id,l,t,s,d)=>art.draw(c,'canopies',id,l,t,s,d);
     const main=tiles[Math.floor(tiles.length/2)];
-    if (main===4 || main===3) {
+    if (porch) {
+      // 分隔檐与一层前厅的内墙对齐，主屋和雨篷的顶面各自保持正投影。
+      block(tiles[0],a,b,width,height-porch);
+      block(tiles[1],a,b+height-porch,width,porch);
+      line(c,a,b+height-porch,a+width,b+height-porch,'#433340',3);
+    } else if (main===4 || main===3) {
       const d=Math.min(width,height);
       const dx=(width-d)/2,dy=(height-d)/2;
       if (dx) {
@@ -37,7 +42,7 @@
           for (let j=0;j<6;j++) {
             const l=a+j*width/6;
             frame(c,l+1,t+1,width/6-2,dy-2,'#b98956',1.6);
-            art.draw(c,'interiors',7,l+4,t+(dy-16)/2,16);
+            art.draw(c,'interiors',7,l+width/12-8,t+(dy-16)/2,16);
           }
         }
       }
@@ -114,6 +119,101 @@
       c.restore();
     }
   }
+  function flooring(c,art,room,pave,shade,light,accent) {
+    const [x,y,w,h]=room.box, cx=x+w/2, cy=y+h/2;
+    const industrial=room.id==='freight'||room.id==='depot';
+    pave(c,art,room.floor,x,y,x+w,y+h,room.floor===1?112:95,shade);
+    // 铺地和脚步声使用同一份分区。两翼的侧廊和前厅各有独立的收边。
+    for (const zone of room.zones || []) {
+      const [l,t,s,d]=zone.box;
+      if (zone.floor!==room.floor) {
+        pave(c,art,zone.floor,l,t,l+s,t+d,100,industrial?'#30476688':'#a86e5653');
+      }
+      // 门洞两侧的地面连续，收边在门柱处断开，避免从全景误读成实墙。
+      c.save();
+      c.beginPath();
+      c.rect(l,t,s,d);
+      for (const {box:[a,b,p,q]} of room.passages) {
+        if (p>q) c.rect(a,b-9,p,q+18);
+        else c.rect(a-9,b,p+18,q);
+      }
+      c.clip('evenodd');
+      frame(c,l+4,t+4,s-8,d-8,accent,2);
+      frame(c,l+7,t+7,s-14,d-14,light+'9e',1.4);
+      c.restore();
+      if (room.id==='hall' && zone.floor===3) {
+        // 两间木地板侧室的嵌花留在边缘，避开队员和姓名。
+        const a=l+s/2, b=t+d/2;
+        for (const i of [-1,1]) {
+          for (const j of [-1,1]) {
+            const x0=a+i*41, y0=b+j*37;
+            line(c,x0,y0,x0-i*19,y0,'#ffdb9296',2);
+            line(c,x0,y0,x0,y0-j*19,'#ffdb9296',2);
+            disc(c,x0,y0,4,'#845649','#ffe9b6',1.4);
+          }
+        }
+      }
+      if (room.id==='freight' && zone.floor===1) {
+        for (const x0 of [l+21,l+s-21]) {
+          for (let y0=t+49;y0<t+d-48;y0+=14) line(c,x0-3,y0,x0+3,y0+6,'#aadfea8c',4);
+        }
+      }
+    }
+    if (!room.zones) {
+      frame(c,x+14,y+14,w-28,h-28,accent,3);
+      frame(c,x+17,y+17,w-34,h-34,light+'8f');
+    }
+    if (room.id==='hall' || room.id==='tower') {
+      const tower=room.id==='tower', r=tower?72:52;
+      fill(c,cx-34,y,68,h,'#334572a9');
+      for (const i of [29,32]) frame(c,cx-i,y,i*2,h,'#fde4a0',1.2);
+      disc(c,cx,cy,r,'#2a456aab','#eed7a3',2);
+      disc(c,cx,cy,r-6,null,'#edc27e',1.2);
+      for (let i=0;i<60;i++) {
+        const a=i*PI/30, d=i%5 ? 3:10;
+        const u=Math.sin(a),v=Math.cos(a);
+        line(c,cx+u*(r-2),cy+v*(r-2),cx+u*(r-2-d),cy+v*(r-2-d),'#fff2cb',i%5?1:3.4);
+      }
+      const radius=r-10;
+      art.draw(c,'interiors',tower?7:6,cx-radius,cy-radius,radius*2);
+    } else if (room.id==='market') {
+      const [l,t,s,d]=room.zones[1].box;
+      fill(c,l+9,t+30,s-18,d-46,'#9b4244b8');
+      frame(c,l+11,t+32,s-22,d-50,'#ffe4ad',2);
+      frame(c,l+15,t+36,s-30,d-58,'#cf9770',2);
+      for (const x0 of [l+27,l+s/2,l+s-27]) {
+        const a=t+91, r=x0===l+s/2 ? 21:10;
+        poly(c,[[x0-r,a],[x0,a-r],[x0+r,a],[x0,a+r]],'#ffcd8a81','#ffe5b5',1.5);
+        disc(c,x0,a,r*.48,'#8039449c','#ffe5b5',1);
+      }
+    } else if (room.id==='garden') {
+      // 水池周围是可绕行的环形地砖，采光顶格栅只在地面投下浅影。
+      for (const r of [75,68,49,42]) disc(c,cx,cy,r,null,r%2?'#30777485':'#ffedbeaa',3);
+      for (let i=0;i<16;i++) {
+        const a=i*PI/8;
+        for (const r of [57,61]) disc(c,cx+r*Math.sin(a),cy+r*Math.cos(a),2.5,'#48847aab','#ffecae95');
+      }
+      for (let i=0;i<6;i++) line(c,x+8,y+20+i*36,x+w-8,y+60+i*36,'#29334b35',4);
+      for (let i=0;i<5;i++) line(c,x+10+i*37,y+9,x+45+i*37,y+h-9,'#23454d30',3);
+    } else {
+      const [l,t,s,d]=room.zones[1].box;
+      for (const side of [-1,1]) {
+        const v=t+d/2+side*23;
+        line(c,l+9,v,l+s-9,v,'#f9ca727a',2);
+        for (let i=l+12;i<l+s-14;i+=11) line(c,i,v,i+4,v+side*6,'#ffdc84a1',4);
+      }
+    }
+  }
+  function threshold(c,{box:[x,y,w,h]},light) {
+    // 内门只画两端门柱与灯光，外门另外提供方向标记。
+    lamps(c,x+w/2,y+h/2,28,light);
+    const dx=w>h ? w-2:0, dy=w>h ? 0:h-2;
+    for (const i of [-1,1]) {
+      const a=x+w/2+i*dx/2,b=y+h/2+i*dy/2;
+      disc(c,a,b,5.8,'#383240',light,1.2);
+      disc(c,a,b,3,light);
+    }
+  }
   function interior(c,art,room,pave) {
     const [x,y,w,h]=room.box;
     const [shade,light,accent]=themes[room.id];
@@ -122,34 +222,14 @@
     c.beginPath();
     c.rect(x,y,w,h);
     c.clip();
-    pave(c,art,room.floor,x,y,x+w,y+h,room.floor===1?112:95,shade);
-    frame(c,x+14,y+14,w-28,h-28,accent,3);
-    frame(c,x+17,y+17,w-34,h-34,light+'8f');
-    if (room.id==='hall' || room.id==='tower') {
-      const cx=x+w/2,cy=y+h/2;
-      fill(c,cx-26,y,52,h,'#334572a9');
-      frame(c,cx-23,y,46,h,'#fde4a0',1.5);
-      art.draw(c,'interiors',room.id==='hall'?6:7,cx-39,cy-39,78);
-    } else if (room.id==='market') {
-      fill(c,x+12,y+63,w-24,48,'#af6157a6');
-      frame(c,x+15,y+66,w-30,42,'#ffe4ad',2);
-      frame(c,x+18,y+69,w-36,36,'#a76149',2);
-    } else if (room.id==='garden') {
-      for (let i=0;i<6;i++) line(c,x+8,y+20+i*32,x+w-8,y+60+i*32,'#29334b35',4);
-      for (let i=0;i<4;i++) line(c,x+10+i*33,y+9,x+42+i*33,y+h-9,'#23454d30',3);
-    } else {
-      for (const d of [-1,1]) {
-        const t=y+h/2+d*18;
-        line(c,x+13,t,x+w-13,t,'#f9ca727a',2);
-        for (let i=x+20;i<x+w-30;i+=11) line(c,i,t,i+4,t+d*6,'#ffdc84a1',4);
-      }
-    }
+    flooring(c,art,room,pave,shade,light,accent);
     for (const area of room.segments) cast(c,area,8);
     for (const entry of room.entries) {
       const [a,b,s,d]=entry.box;
       lamps(c,a+s/2,b+d/2,65,light);
     }
     for (const area of room.segments) wall(c,area,!industrial);
+    for (const entry of room.passages) threshold(c,entry,light);
     windows(c,room);
     for (const item of room.items) {
       const [a,b,s,d,id]=item;
@@ -189,7 +269,8 @@
         const canvas=surface((w-16)*ratio,(h-16)*ratio);
         const c=canvas.getContext('2d');
         c.scale(ratio,ratio);
-        roof(c,this.art,[0,0,w-16,h-16,room.roof]);
+        const porch=room.zones?.find(zone=>zone.awning);
+        roof(c,this.art,[0,0,w-16,h-16,room.roof],porch?.box[3]);
         return canvas;
       });
     }
@@ -219,7 +300,7 @@
         }
         const bottom=room.id==='hall' || room.id==='market' || room.id==='tower';
         const ly=bottom ? y+h-5:y+5;
-        const lx=x+(w>400 ? w*.26:room.id==='garden'?w-37:36);
+        const lx=x+(w>400 ? w*.26:room.id==='tower'?36:w-41);
         c.save();
         c.textAlign='center';
         c.font='bold 11px "Microsoft YaHei UI",sans-serif';
