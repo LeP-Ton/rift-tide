@@ -13,7 +13,8 @@ const stats={
   区域:{A:section(),B:section()},
   进入房间的回合数:Object.fromEntries(Port.rooms.map(room=>[room.title,0])),
   各房间可走采样数:Object.fromEntries(Port.rooms.map(room=>[room.title,0])),
-  结束原因:{},分路次数:{}
+  结束原因:{},分路次数:{},预设末段:{A:{},B:{}},
+  分档:Object.fromEntries(League.levels.map(name=>[name,{场数:0,A:{回合:0,进攻获胜:0},B:{回合:0,进攻获胜:0}}]))
 };
 let indoor=0,walkable=0;
 for (let x=1;x<Port.width;x+=2) for (let y=1;y<Port.height;y+=2) {
@@ -44,8 +45,12 @@ for (const [side,id] of [['A','market'],['B','depot']]) {
 }
 const firstContact=[],arrival=[],durations=[];
 const formations={A:new Set(),B:new Set()};
+const lastStreet=Object.fromEntries(Object.entries(Port.lanes).map(([site,routes])=>
+  [site,new Map(routes.map(route=>[route.title,route.exit]))]));
 for (let i=offset;i<offset+count;i++) {
   const game=new Arena.Match(League.fresh(),i%5,715091+i*37813);
+  const level=stats.分档[League.levels[i%5]];
+  level.场数++;
   let round=0,prior,seen,visited;
   while (game.phase!=='done') {
     if (game.round!==round) {
@@ -58,6 +63,9 @@ for (let i=offset;i<offset+count;i++) {
       for (const u of lineup) {
         const id=game.site.name+' · '+u.approach;
         stats.分路次数[id]=(stats.分路次数[id]||0)+1;
+        const end=lastStreet[game.site.name].get(u.approach);
+        const assigned=stats.预设末段[game.site.name];
+        assigned[end]=(assigned[end]||0)+1;
       }
     }
     const live=game.phase==='live'||game.phase==='linked';
@@ -98,6 +106,8 @@ for (let i=offset;i<offset+count;i++) {
   }
   for (const r of game.rounds) {
     const win=Number(r.attack===r.team);
+    level[r.site].回合++;
+    level[r.site].进攻获胜+=win;
     stats.回合数++;
     stats.进攻获胜+=win;
     stats.完成接入+=Number(r.linked);
@@ -133,5 +143,13 @@ for (const [name,site] of Object.entries(stats.区域)) {
   site.进攻胜率=percent(site.进攻获胜,site.回合);
   site.前厅内门使用率=percent(site.穿过前厅内门,site.回合);
   site.侧廊内门使用率=percent(site.穿过侧廊内门,site.回合);
+}
+for (const level of Object.values(stats.分档)) {
+  for (const side of [level.A,level.B]) side.进攻胜率=percent(side.进攻获胜,side.回合);
+}
+const {A,B}=stats.区域;
+if (A.回合 && B.回合) {
+  // 先用原始胜场算差，再四舍五入。正数表示 B 区的进攻胜率较高。
+  stats.B减A进攻胜率差百分点=+(100*(B.进攻获胜/B.回合-A.进攻获胜/A.回合)).toFixed(2);
 }
 console.log(JSON.stringify(stats,null,2));

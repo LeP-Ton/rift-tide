@@ -186,6 +186,70 @@
       box(c,x0-1,top+17,47,3,'#f1c488');
     }
   }
+  // 退台是可走的室外空间。只绘制嵌在地面上的材质和标记，门前不摆实体家具。
+  function yard(c,art,room) {
+    const [x,y,w,h]=room.yard;
+    const center=x+w/2, middle=y+h/2;
+    c.save();
+    c.beginPath();
+    c.rect(x,y,w,h);
+    c.clip();
+    if (room.id==='hall') {
+      pave(c,art,2,x,y,x+w,y+h,64,'#e9ce9da3');
+      for (const v of [y+6,y+h-7]) {
+        line(c,x,v,x+w,v,'#65596c',3);
+        line(c,x,v+2,x+w,v+2,'#fff4c9',1.3);
+      }
+      for (let u=x+10;u<x+w-6;u+=16) {
+        const r=7;
+        poly(c,[[u-r,middle],[u,middle-r],[u+r,middle],[u,middle+r]],'#658195','#f9e8ba',1.5);
+        disc(c,u,middle,2.3,'#ffdf89');
+      }
+    } else if (room.id==='market') {
+      pave(c,art,0,x,y,x+w,y+h,62,'#d992686b');
+      for (const u of [x+6,x+w-6]) {
+        for (let j=0;j<6;j++) {
+          const v=y+9+j*12;
+          poly(c,[[u-4,v],[u,v-4],[u+4,v],[u,v+4]],'#397977','#ffe2ba',1);
+        }
+      }
+      for (const r of [19,16]) disc(c,center,middle,r,null,r===19?'#aa5a43':'#fff2b8',1.7);
+      for (let i=0;i<6;i++) {
+        disc(c,center+9*sin(i*PI/3),middle+9*cos(i*PI/3),4.3,'#bc5d51','#ffdfa3');
+      }
+      disc(c,center,middle,4,'#f5c562');
+    } else {
+      const loading=room.id==='freight';
+      pave(c,art,1,x,y,x+w,y+h,82,loading?'#52637e85':'#3b547a75');
+      for (const v of [y+3,y+h-9]) {
+        for (let u=x+2;u<x+w;u+=10) line(c,u,v+6,u+5,v,(u-x)%20===2?'#fbca60':'#495266',4.8);
+      }
+      if (loading) {
+        for (const u of [x+13,x+w-16]) {
+          for (let j=0;j<3;j++) {
+            const v=y+14+j*10;
+            poly(c,[[u-7,v+6],[u,v],[u+7,v+6],[u+7,v+10],[u,v+4],[u-7,v+10]],'#b6e6e2');
+          }
+        }
+        line(c,x+32,y+12,x+32,y+h-12,'#e4e8dc',1.5);
+        line(c,x+w-35,y+12,x+w-35,y+h-12,'#e4e8dc',1.5);
+      } else {
+        for (let v=y+14;v<y+h-12;v+=7) {
+          line(c,x+7,v,x+w-7,v,'#31405891',3);
+          line(c,x+7,v+1.8,x+w-7,v+1.8,'#b2c7ce88',1);
+        }
+        for (const u of [x+12,x+w-12]) {
+          line(c,u,y+11,u,y+h-12,'#415972',5);
+          line(c,u-1,y+11,u-1,y+h-12,'#c1dada',1.7);
+        }
+      }
+      c.textAlign='center';
+      c.fillStyle=loading?'#fff2d3cf':'#ffeea8d9';
+      c.font='900 25px Bahnschrift,Arial,sans-serif';
+      c.fillText(loading?'01':'02',center,middle+8);
+    }
+    c.restore();
+  }
   function ground(c,art) {
     water(c);
     pave(c,art,2,0,0,1200,depth,198,'#b5b9bd86');
@@ -245,6 +309,7 @@
     }
     for (const room of Port.rooms) {
       if (room.id==='garden' || room.id==='tower') court(c,art,room);
+      if (room.yard) yard(c,art,room);
     }
     ornament(c,566,289,44,12);
     ornament(c,...Port.fountain,77,24);

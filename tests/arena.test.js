@@ -127,8 +127,8 @@ test('传输倒计时结束、守住目标、完成断开和接入后进攻队�
 test('双方均可穿过六处建筑的外门和内门，墙体和家具不可穿过',()=>{
   const center=([x,y,w,h])=>Port.point(x+w/2,y+h/2);
   assert.equal(Port.rooms.length,6);
-  assert.equal(Port.rooms.reduce((sum,room)=>sum+room.entries.length,0),26);
-  assert.equal(Port.rooms.reduce((sum,room)=>sum+room.passages.length,0),8);
+  assert.equal(Port.rooms.reduce((sum,room)=>sum+room.entries.length,0),27);
+  assert.equal(Port.rooms.reduce((sum,room)=>sum+room.passages.length,0),10);
   for (const room of Port.rooms) {
     for (const box of [...room.items,...room.segments]) {
       assert.ok(box[2]>0 && box[3]>0,room.title+' 的墙体或家具尺寸异常');
@@ -194,7 +194,9 @@ test('两翼主厅、侧廊及前厅净宽达标，钟楼和仓库的门相通',
   const room=id=>Port.rooms.find(r=>r.id===id);
   for (const id of ['market','depot']) {
     const {box:[,,w,h],zones:[gallery,main,lobby]}=room(id);
-    assert.deepEqual([w,h].map(n=>(n-2*Port.thickness)*Port.scale),[512,520]);
+    // 折角建筑按两个方向各自最宽处验收，退台单独按室外验证。
+    assert.ok((w-2*Port.thickness)*Port.scale>=512);
+    assert.ok((h-2*Port.thickness)*Port.scale>=520);
     assert.ok(gallery.box[2]*Port.scale>=150);
     assert.ok(main.box[2]*Port.scale>=340);
     assert.ok(lobby.box[3]*Port.scale>=160);
@@ -203,6 +205,43 @@ test('两翼主厅、侧廊及前厅净宽达标，钟楼和仓库的门相通',
   const west=room('depot').entries.find(e=>e.side==='W').box;
   assert.deepEqual([east[0]+east[2],east[1],east[3]], [west[0],west[1],west[3]]);
   assert.ok(Nav.clear(Port.point(785,496),Port.point(905,496),50));
+});
+
+test('重构区域的露台位于室外，分区和门槛与实际墙体一致',()=>{
+  const rebuilt=Port.rooms.filter(r=>r.yard);
+  assert.equal(rebuilt.length,4);
+  assert.equal(new Set(rebuilt.map(r=>r.cut[0])).size,4);
+  for (const room of rebuilt) {
+    const [x,y,w,h]=room.yard;
+    const p=Port.point(x+w/2,y+h/2);
+    assert.ok(Nav.free(p.x,p.y,14));
+    assert.equal(Port.place(p),'室外');
+    assert.equal(room.parts.reduce((sum,[,,a,b])=>sum+a*b,0)+w*h,room.box[2]*room.box[3]);
+    for (const {box:[a,b,s,d]} of [...room.zones,...room.entries,...room.passages]) {
+      for (const l of [a+.1,a+s-.1]) for (const t of [b+.1,b+d-.1]) {
+        assert.equal(Port.roomAt(Port.point(l,t)),room,room.title);
+      }
+    }
+    for (const {box:[a,b,s,d],side} of room.entries) {
+      const [dx,dy]={N:[0,-14],S:[0,14],E:[14,0],W:[-14,0]}[side];
+      const q=Port.point(a+s/2+dx,b+d/2+dy);
+      assert.notEqual(Port.roomAt(q),room,room.title);
+    }
+  }
+});
+
+test('出生阵形各有纵深，站位与区域之间互不镜像并保留通行空间',()=>{
+  for (const side of [false,true]) {
+    const points=Array.from({length:5},(_,slot)=>Port.spawn(side,slot));
+    assert.equal(new Set(points.map(p=>p.y)).size,5);
+    assert.ok(new Set(points.map(p=>Port.zoneAt(p))).size>=3);
+    for (const p of points) {
+      assert.equal(Port.roomAt(p).id,side?'freight':'hall');
+      assert.ok(Nav.free(p.x,p.y,24));
+      assert.ok(points.every(q=>q===p || Nav.dist(p,q)>110));
+    }
+  }
+  assert.deepEqual(Port.sites.map(p=>[p.x,p.y]),[[416,638],[1896,652]]);
 });
 
 test('开局分守沿用各自出生侧，两套位置依次轮换且不提前读取目标区',()=>{

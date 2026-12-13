@@ -108,6 +108,16 @@ test('各屋顶独立淡出、恢复，常显室内和跟随倒地队员均能�
   assert.equal(show(7,[p],false,0),5);
   assert.equal(show(7.32,[p]),6);
   assert.equal(roofs.alpha[1],1);
+  let time=8;
+  for (const room of Port.rooms.filter(r=>r.yard)) {
+    const pose=([x,y,w,h])=>{
+      const q=Port.point(x+w/2,y+h/2);
+      return {id:1,...q,unit:{...q,hp:100}};
+    };
+    assert.equal(show(++time,[pose(room.yard)]),6,room.title);
+    assert.equal(show(++time,[pose(room.zones[1].box)]),5,room.title);
+    assert.equal(show(++time,[pose(room.yard)]),6,room.title);
+  }
 });
 
 test('十名队员倒地后双腿保持独立姿势，髋到靴尖的投影约占全身一半',()=>{

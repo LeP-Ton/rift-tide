@@ -53,7 +53,11 @@ for (const [room,records] of visits) {
   const inside=[w,h].map(v=>(v-2*Port.thickness)*Port.scale);
   records.sort((a,b)=>a-b);
   const mid=Math.floor(records.length/2);
-  report.各房间.push({名称:room.title,内墙间距:inside,相对上身宽度:inside.map(n=>round(n/frame)),
+  // 凹形建筑的总宽度和总进深不能相乘当作面积，另列各分区尺寸和露天部分。
+  const measure=([,,a,b])=>[a*Port.scale,b*Port.scale];
+  const zones=room.zones?.map(z=>({名称:z.title,净宽与进深:measure(z.box)}));
+  report.各房间.push({名称:room.title,最大内宽与进深:inside,相对上身宽度:inside.map(n=>round(n/frame)),
+    露天退台:room.yard && measure(room.yard),室内分区:zones,
     室内门洞:room.passages.length,完整停留次数:records.length,离开用时中位秒数:round((records[mid]+records[Math.floor((records.length-1)/2)])/2)});
 }
 console.log(JSON.stringify(report,null,2));
