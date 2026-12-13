@@ -12,23 +12,11 @@
     c.lineWidth=width;
     c.strokeRect(x,y,w,h);
   }
-  function cast(c,[x,y,w,h],d) {
-    poly(c,[[x,y],[x+w,y],[x+w+d,y+d*.7],[x+w+d,y+h+d*.7],[x+d,y+h+d*.7],[x,y+h]],'#322f5357');
-    fill(c,x+1.8,y+2.4,w,h,'#231a4161');
-  }
-
-  // 底座与碰撞范围对齐，长柜台拆成多个接近方形的陈列位。图集中每件物体独立等比居中。
-  function fixture(c,art,key,[x,y,w,h,id],industrial) {
-    const vertical=h>w, length=Math.max(w,h), depth=Math.min(w,h);
-    const count=Math.round(length/depth);
-    const base=industrial?'#374561':'#815639', edge=industrial?'#91afc3':'#deb678';
-    fill(c,x,y,w,h,base);
-    frame(c,x+.6,y+.6,w-1.2,h-1.2,'#2f2c42',1.2);
-    frame(c,x+1.6,y+1.6,w-3.2,h-3.2,edge,1.2);
-    const dx=w/(vertical?1:count),dy=h/(vertical?count:1);
-    for (let i=0;i<count;i++) {
-      const a=x+(vertical?0:i*dx), b=y+(vertical?i*dy:0);
-      art.draw(c,key,id,a,b,dx,dy);
+  // 阴影落在地面，四边逐渐淡出。只描绘顶面和接地阴影，避开看起来像立面的色块。
+  function shadow(c,[x,y,w,h],radius) {
+    for (let i=4;i>=1;i--) {
+      const d=radius*i/4;
+      Props.rounded(c,x-d*.7,y-d*.7,w+d*1.4,h+d*1.4,d*.55,'#211e3514');
     }
   }
   const themes={
@@ -150,8 +138,8 @@
   function flooring(c,art,room,pave,shade,light,accent) {
     const [x,y,w,h]=room.box;
     // 内庭移位后，环形铺地仍以池心或钟芯为圆心。
-    const focus=room.id==='garden' ? room.items.find(item=>item[4]===11)
-      : room.id==='tower' ? room.items.find(item=>item[4]===5) : null;
+    const focus=room.id==='garden' ? room.items.find(item=>item[4]==='pond')
+      : room.id==='tower' ? room.items.find(item=>item[4]==='clock') : null;
     const [a,b,s,d]=focus || room.zones?.[1].box || room.box;
     const cx=a+s/2, cy=b+d/2;
     const industrial=room.id==='freight'||room.floor===1;
@@ -250,7 +238,7 @@
         line(c,cx+u*(r-2),cy+v*(r-2),cx+u*(r-2-d),cy+v*(r-2-d),'#fff2cb',i%5?1:3.4);
       }
       const radius=r-10;
-      art.draw(c,'interiors',tower?7:6,cx-radius,cy-radius,radius*2);
+      Fixtures.mosaic(c,cx,cy,radius,tower);
     } else if (room.id==='market') {
       const [l,t,s,d]=room.zones[1].box;
       fill(c,l+9,t+10,s-18,d-20,'#9b4244b8');
@@ -313,7 +301,7 @@
     for (const part of room.parts) c.rect(...part);
     c.clip();
     flooring(c,art,room,pave,shade,light,accent);
-    for (const area of room.segments) cast(c,area,8);
+    for (const area of room.segments) shadow(c,area,4);
     for (const entry of room.entries) {
       const [a,b,s,d]=entry.box;
       lamps(c,a+s/2,b+d/2,65,light);
@@ -322,8 +310,8 @@
     for (const entry of room.passages) threshold(c,entry,light);
     windows(c,room);
     for (const item of room.items) {
-      cast(c,item,5);
-      fixture(c,art,'interiors',item,industrial);
+      shadow(c,item,3.2);
+      Fixtures.draw(c,item);
     }
     for (const [a,b] of [[x+12,y+12],[x+w-12,y+h-12],[x+w-12,y+12],[x+12,y+h-12]]) {
       lamps(c,a,b,50,light);
@@ -333,35 +321,13 @@
     c.restore();
     for (const entry of room.entries) portal(c,entry,industrial);
   }
-  function parasol(c,x,y,w,h) {
-    c.save();
-    c.translate(x+w/2,y+h/2);
-    const r=Math.min(w,h)*.49;
-    fill(c,-w/2,-h/2,w,h,'#875238');
-    frame(c,1-w/2,1-h/2,w-2,h-2,'#e5ab66',2.6);
-    disc(c,2,3,r,'#35294387');
-    for (let i=0;i<12;i++) {
-      const col=i%2 ? '#fff1bb' : '#db523e';
-      poly(c,[[0,0],[r*.966,-r*.259],[r,0],[r*.966,r*.259]],col,'#8b4439',.65);
-      poly(c,[[0,0],[r,0],[r*.966,r*.259]],'#79393037');
-      line(c,0,0,r-1,0,'#ffefbe98',.9);
-      c.rotate(PI/6);
-    }
-    disc(c,0,0,4,'#f5b449','#814133',1.5);
-    disc(c,-.8,-.8,1.6,'#fff5e0');
-    c.restore();
-  }
   function paint(c,art,pave) {
-    for (const block of Port.blocks) cast(c,block,13);
-    for (const room of Port.rooms) for (const part of room.parts) cast(c,part,13);
+    for (const block of Port.blocks) shadow(c,block,7);
+    for (const room of Port.rooms) for (const part of room.parts) shadow(c,part,7);
     for (const block of Port.blocks) RoofKit.draw(c,art,block);
-    for (const [x,y,w,h,id] of Port.props) {
-      cast(c,[x,y,w,h],7);
-      if (id==='parasol') {
-        parasol(c,x,y,w,h);
-        continue;
-      }
-      fixture(c,art,'props',[x,y,w,h,id],id===6 || id===7);
+    for (const item of Port.props) {
+      shadow(c,item,3.8);
+      Fixtures.draw(c,item);
     }
     for (const room of Port.rooms) interior(c,art,room,pave);
   }

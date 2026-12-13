@@ -1,15 +1,11 @@
 'use strict';
 
 (() => {
-  const { tau, line, poly, disc, surface } = Paint;
+  const { tau, line, poly, disc, surface, texture } = Paint;
   const { sin, cos, PI } = Math;
   const span=Port.width/Port.scale, seaW=span+2*Port.marginX/Port.scale;
   const depth=Port.height/Port.scale, seaH=depth+2*Port.marginY/Port.scale;
   const W=seaW/4, H=seaH/2;
-  // 固定种子只用于石板、海浪等装饰。相邻分块独立绘制时纹样保持连续。
-  function texture(seed) {
-    return () => ((seed = Math.imul(seed,1664525) + 1013904223 >>> 0) / 4294967296);
-  }
   function box(c,x,y,w,h,color) {
     c.fillStyle = color;
     c.fillRect(x,y,w,h);
@@ -374,51 +370,55 @@
   const boats = [[-123,331,66,.22],[-166,709,76,-.36],[span+130,365,75,-.18],[span+198,686,56,.35],
     [237,depth+80,54,1.5],[1350,depth+83,53,-1.55]];
   const fans = [[1570,973,14],[1509,556,10],[1580,34,12]];
-  function garden(c,art) {
+  function garden(c,left,top) {
     const rand = texture(882);
-    const prop = (key,x,y,size,angle=0) => art.draw(c,'props',key,x-size/2,y-size/2,size,size,angle);
+    const visible=(x,y,d)=>x+d>left && x-d<left+W && y+d>top && y-d<top+H;
+    const plant=(kind,x,y,size,angle=0)=>{
+      if (visible(x,y,size)) Plants.draw(c,kind,x,y,size,angle,Math.round(x*71+y*137));
+    };
     for (const x of [-49,span+46]) {
       for (let i=0;i<=Math.ceil(depth/55);i++) {
         if (i===4) continue;
         const y=i*55+rand()*23;
-        prop(15,x,y,69+rand()*57,rand()*6);
-        if (i%2) prop(1,x+(x<0?13:-12),y,72+rand()*42);
-        if (i%3) prop(3,x,y+18,52,rand()*5);
+        const size=69+rand()*57, angle=rand()*6;
+        if (visible(x,y,size)) Props.draw(c,'rock',x-size/2,y-size/2,size,size,angle);
+        if (i%2) plant('oak',x+(x<0?13:-12),y,72+rand()*42);
+        if (i%3) plant('leaves',x,y+18,52,rand()*5);
       }
     }
     for (const y of [-25,depth+20]) for (let i=0;i<19;i++) {
       const x=rand()*span;
       if (x>118 && x<span-112) continue;
-      prop(1,x,y,rand()*65+42,rand()*6);
-      prop(3,x+16,y-7,rand()*36+25);
-      if (i%2) prop(2,x-11,y+14,rand()*42+32,rand()*5);
+      plant('oak',x,y,rand()*65+42,rand()*6);
+      plant('leaves',x+16,y-7,rand()*36+25);
+      if (i%2) plant('flowers',x-11,y+14,rand()*42+32,rand()*5);
     }
     for (const [x,y,size] of palms) {
       disc(c,x,y,size*.23,'#52436369');
-      prop(3,x+1,y+5,size*.48);
+      plant('leaves',x+1,y+5,size*.48);
     }
     for (const [x,y,r] of [[45,30,37],[14,113,40],[68,447,33],[30,536,32],[86,1082,32],
       [39,955,37],[563,361,41],[693,341,35],[648,266,29],[1566,33,28],
       [563,808,26],[748,808,24],[850,680,24],[1023,680,22]]) {
-      prop(1,x,y,r,rand()*6);
-      prop(2,x+8,y+6,r*.85,rand()*6);
+      plant('oak',x,y,r,rand()*6);
+      plant('flowers',x+8,y+6,r*.85,rand()*6);
       for (let i=0;i<12;i++) {
         const t=rand()*6.28, dx=cos(t)*r*rand(),dy=sin(t)*r*rand();
         line(c,x+dx,y+dy,x+dx+2,y+dy-2,i%3?'#c83576b8':'#f9a7ac',2);
       }
     }
-    for (const [x,y] of [[95,30],[28,138],[23,1008]]) prop(10,x,y,49);
-    prop(4,32,920,34);
-    prop(5,92,1085,34);
-    prop(6,1517,36,32);
-    prop(7,1547,35,32);
-    prop(14,1538,510,87);
+    for (const [x,y] of [[95,30],[28,138],[23,1008]]) Props.draw(c,'sunshade',x-24.5,y-24.5,49);
+    Fixtures.draw(c,[15,903,34,34,'produce']);
+    Props.draw(c,'crate',75,1068,34);
+    Props.draw(c,'steelCrate',1501,20,32);
+    Props.draw(c,'cargo',1531,19,32);
+    Props.draw(c,'crane',1496,479,86,62);
   }
 
-  function decorate(c,art) {
+  function decorate(c,art,x,y) {
     ground(c,art);
     Architecture.paint(c,art,pave);
-    garden(c,art);
+    garden(c,x,y);
     // 统一日照色温，降低布景与队伍高亮色的竞争。
     const light = c.createLinearGradient(180,0,span-120,depth);
     light.addColorStop(0,'#fff0c217');
@@ -427,7 +427,15 @@
     box(c,-280,-130,seaW,seaH,light);
   }
 
-  function shore(c,art,t) {
+  // 会随时间转动的图案先缓存，动画只在平面中平移和旋转。
+  function movingProps() {
+    const palm=surface(384,384), boat=surface(192,384);
+    Plants.draw(palm.getContext('2d'),'palm',192,192,356,0,289);
+    Props.draw(boat.getContext('2d'),'boat',0,0,192,384);
+    return {palm,boat};
+  }
+
+  function shore(c,boat,t) {
     c.save();
     for (const [x,y,d,a] of boats) {
       const bob = sin(t*1.4+y)*2.6;
@@ -442,7 +450,7 @@
       c.strokeStyle='#c2fff3a6';
       c.lineWidth=1.7;
       c.stroke();
-      art.draw(c,'props',11,-d*.74,-d*.73,d*1.5,d*1.5);
+      c.drawImage(boat,-d*.37,-d*.74,d*.74,d*1.48);
       c.restore();
     }
     for (let i=0;i<116;i++) {
@@ -461,19 +469,21 @@
     for (let i=1; i<=13; i++) {
       const [x,y]=point(i/13);
       line(c,a,b,x,y,'#46415caf',1.5);
-      poly(c,[[a+1,b],[(x+a)/2+sin(t*2.4+i*.57)*4,(y+b)/2+10+cos(t*2.4+i*.57)*2],[x-1,y]],
+      const angle=Math.atan2(y-b,x-a)+PI/2;
+      const d=8+cos(t*2.4+i*.57)*1.5;
+      poly(c,[[a+1,b],[(x+a)/2+cos(angle)*d,(y+b)/2+sin(angle)*d],[x-1,y]],
         flag[i%4],'#50476683',.8);
       a=x; b=y;
     }
   }
-  function animate(c,art,t) {
-    shore(c,art,t);
+  function animate(c,{palm,boat},t) {
+    shore(c,boat,t);
     for (const [x,y,d] of palms) {
       const twist = sin(x+t*1.5)*.046 + .015*sin(y+t*3);
       c.save();
       c.translate(x,y);
       c.rotate(x+twist);
-      art.draw(c,'props',0,-d/2,-d/2,d);
+      c.drawImage(palm,-d/2,-d/2,d,d);
       c.restore();
     }
     for (const [x,y,r] of fans) {
@@ -500,7 +510,7 @@
     for (let i=0;i<18;i++) {
       const a=i*2.4, v=(t*1.26+i*.73)%1, r=4+v*17;
       c.globalAlpha=sin(PI*v);
-      disc(c,fx+cos(a)*r,fy+sin(a)*r-v*(1-v)*22,1.45,'#ebffff');
+      disc(c,fx+cos(a)*r,fy+sin(a)*r,1.45,'#ebffff');
     }
     c.restore();
     for (let i=0;i<19;i++) {
@@ -522,6 +532,7 @@
     constructor(art) {
       this.art = art;
       this.tiles = [];
+      this.moving=movingProps();
       this.roofs=new Architecture.Roofs(art);
     }
     // 4×2 块高分辨率底图。单块四周各留一像素，避免滚轮缩放时发生相邻纹理渗色。
@@ -536,7 +547,7 @@
         const c=tile.getContext('2d',{alpha:false});
         c.setTransform(ratio,0,0,ratio,1-x*ratio,1-y*ratio);
         c.lineJoin='round';
-        decorate(c,this.art);
+        decorate(c,this.art,x,y);
         this.tiles.push({x,y,tile});
       }
     }
@@ -568,7 +579,7 @@
       c.save();
       c.scale(Port.scale,Port.scale);
       this.roofs.draw(c,m,poses,t,open,follow);
-      animate(c,this.art,t);
+      animate(c,this.moving,t);
       c.restore();
     }
   }

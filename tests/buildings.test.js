@@ -2,7 +2,7 @@
 
 const test=require('node:test');
 const assert=require('node:assert/strict');
-for (const name of ['port','navigation','paint','roofs','architecture']) require('../src/'+name);
+for (const name of ['port','navigation','paint','plants','props','fixtures','roofs','architecture']) require('../src/'+name);
 
 test('同一模组再次拼装只平移，家具、分区和门洞不共享可变数据',()=>{
   const shifted=([x,y,...rest])=>[x+67,y-93,...rest];
@@ -37,20 +37,23 @@ test('室内扩建保留十座可进入建筑，逐屋计算扣除墙体和家�
   }
 });
 
-test('所有屋面、花箱和窄长陈列位只做等比采样，图集边界内取材',t=>{
+test('室内外陈设只按平面几何绘制，所有屋面只等比采样裸材',()=>{
   const art=new Paint.Art([]);
-  for (const key of ['canopies','interiors','props']) art.images[key]={key,naturalWidth:1254};
-  const counts={canopies:0,interiors:0,props:0};
+  const allowed=[[564,240,125,159],[43,855,74,133],[952,877,120,36],[746,1108,57,116]];
+  art.images.canopies={naturalWidth:1254};
+  let samples=0;
   const noop=()=>{}, gradient=()=>({addColorStop:noop});
-  // 记录场地绘图路径的实际采样调用，排除屏幕像素取整和角色动画的影响。
+  // 记录静态场景的采样及缩放。旧道具贴图和整个屋面都不应出现在这条绘制路径中。
   const c=new Proxy({
     createLinearGradient:gradient,createRadialGradient:gradient,
-    scale(x,y){assert.equal(Math.abs(x),Math.abs(y))},
+    scale(x,y){assert.ok(x>0 && x===y)},
+    arc(x,y,r){assert.ok(Number.isFinite(x+y+r) && r>=0)},
+    ellipse(){assert.fail('圆形道具不能因投影成为椭圆')},
     drawImage(image,x,y,w,h,u,v,s,d) {
-      assert.ok(x>=0 && x+w<=1254 && y>=0 && y+h<=1254);
-      assert.ok(w>0 && h>0 && s>0 && d>0 && Number.isFinite(u+v));
-      assert.ok(Math.abs(s/w-d/h)<1e-9,image.key+' '+[w,h,s,d]);
-      counts[image.key]++;
+      assert.equal(image,art.images.canopies);
+      assert.ok(allowed.some(p=>p.every((a,i)=>a===[x,y,w,h][i])));
+      assert.ok(Number.isFinite(u+v) && Math.abs(s/w-d/h)<1e-9);
+      samples++;
     }
   },{get:(obj,key)=>obj[key]??noop});
   Architecture.paint(c,art,noop);
@@ -63,11 +66,7 @@ test('所有屋面、花箱和窄长陈列位只做等比采样，图集边界�
     }
   }
   assert.equal(styles.size,20);
-  for (const [key,n] of Object.entries(counts)) assert.ok(n>0,key);
-  for (const key of Object.keys(counts)) {
-    for (const [s,d] of [[96,21],[19,97]]) art.draw(c,key,0,0,0,s,d);
-  }
-  t.diagnostic(JSON.stringify(counts));
+  assert.ok(samples>0);
 });
 
 test('建筑名牌贴在外墙并避开门洞和盆栽',()=>{

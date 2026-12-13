@@ -4,13 +4,15 @@
   const {disc,line,poly}=Paint;
   const {PI}=Math;
   const trim='#ffde91', ink='#19273e';
-  // 只取材质、天窗、百叶和独立机件。前四项是图集像素，最后一项是构件的固定比例。
-  const parts={
+  // 图集仅采样裸露表面。屋顶上的构件和穹顶均按平面轮廓单独绘制。
+  const materials={
     clay:[564,240,125,159,.36], zinc:[43,855,74,133,.46],
-    navy:[952,877,120,36,.55], steel:[746,1108,57,116,.57],
-    vent:[538,926,189,115,.39], hatch:[975,951,131,142,.44],
-    fan:[862,984,86,88,.46], skylight:[121,898,178,66,.43],
-    inlay:[157,155,109,110,.46], chimney:[497,43,53,52,.42], shutter:[948,1128,63,65,.50]
+    navy:[952,877,120,36,.55], steel:[746,1108,57,116,.57]
+  };
+  const fittings={
+    vent:['vent',74,45], hatch:['hatch',58,62], fan:['fan',40,40],
+    skylight:['skylight',77,29], inlay:['skylight',50,50],
+    chimney:['chimney',24,24], shutter:['vent',32,32]
   };
   function fill(c,x,y,w,h,color) {
     c.fillStyle=color;
@@ -40,19 +42,13 @@
     const [a,b,w,h,k]=part;
     c.drawImage(art.images.canopies,a,b,w,h,x,y,w*k,h*k);
   }
-  function hardware(c,art,name,x,y,angle=0) {
-    const part=parts[name], [,,w,h,k]=part;
-    c.save();
-    c.translate(x,y);
-    c.rotate(angle);
-    const a=w*k, b=h*k;
-    fill(c,2-a/2,3-b/2,a,b,'#11183687');
-    patch(c,art,part,-a/2,-b/2);
-    c.restore();
+  function hardware(c,name,x,y,angle=0) {
+    const [kind,w,h]=fittings[name];
+    Props.draw(c,kind,x-w/2,y-h/2,w,h,angle);
   }
   // 余量只裁在铺面的边界。瓦片和波纹板的节距不随屋顶宽高变化。
   function tile(c,art,name,w,h) {
-    const part=parts[name], [,,s,d,k]=part;
+    const part=materials[name], [,,s,d,k]=part;
     for (let y=0;y<h;y+=d*k-.35) {
       for (let x=0;x<w;x+=s*k-.35) patch(c,art,part,x,y);
     }
@@ -142,10 +138,10 @@
     fill(c,0,0,w,h,'#164749');
     for (let i=0;i<40;i++) {
       const x=i*83%w,y=i*127%h, size=52+i*19%61;
-      art.draw(c,'props',i%3?3:1,x-size/2,y-size/2,size,size,i*2.4);
+      Plants.draw(c,i%3?'leaves':'oak',x,y,size,i*2.4,337+i);
     }
     for (const [a,b,d] of [[13,45,56],[141,71,30],[54,201,44],[160,251,69],[6,292,39]]) {
-      art.draw(c,'props',2,a,b,d);
+      Plants.draw(c,'flowers',a+d/2,b+d/2,d,0,195+a);
     }
     const glass=c.createLinearGradient(0,0,w,h*.17);
     glass.addColorStop(0,'#075851c7');
@@ -207,9 +203,57 @@
     } else {
       for (const u of [10,w-10]) beam(c,u,0,u,h);
     }
-    fill(c,x-size/2-2,y-size/2-2,size+4,size+4,'#fff2c9');
-    art.draw(c,'canopies',tower?3:4,x-size/2,y-size/2,size);
-    frame(c,x-size/2-1,y-size/2-1,size+2,size+2,'#9a693c',2);
+    const left=x-size/2, top=y-size/2, r=size/2-6;
+    fill(c,left-2,top-2,size+4,size+4,'#e0cc9f');
+    frame(c,left-1,top-1,size+2,size+2,'#9a693c',2);
+    for (const a of [left+10,left+size-10]) for (const b of [top+10,top+size-10]) {
+      disc(c,a,b,6,'#dbc98e','#936943',1);
+      poly(c,[[a-4,b],[a,b-4],[a+4,b],[a,b+4]],tower?'#405e98':'#45776f');
+    }
+    cupola(c,x,y,r,tower);
+  }
+  function cupola(c,x,y,r,tower) {
+    const n=tower?8:12, step=PI*2/n, start=-PI/2;
+    const at=(d,a)=>[x+d*Math.cos(a),y+d*Math.sin(a)];
+    const outline=Array.from({length:n},(_,i)=>at(r,start+i*step));
+    const rim='#f2c97e';
+    c.save();
+    c.beginPath();
+    if (tower) {
+      c.moveTo(...outline[0]);
+      for (const p of outline.slice(1)) c.lineTo(...p);
+      c.closePath();
+    } else c.arc(x,y,r,0,PI*2);
+    c.clip();
+    disc(c,x,y,r,tower?'#294b88':'#257674');
+    for (let i=0;i<n;i++) {
+      const a=start+i*step,b=a+step;
+      c.beginPath();
+      c.moveTo(x,y);
+      c.lineTo(...outline[i]);
+      if (tower) c.lineTo(...outline[(i+1)%n]);
+      else c.arc(x,y,r,a,b);
+      c.closePath();
+      const g=c.createLinearGradient(x,y,...at(r,(a+b)/2));
+      g.addColorStop(0,tower?'#324078':'#21685f');
+      g.addColorStop(.58,tower?(i%3?'#5177b0':'#6487b7'):(i%3?'#50a596':'#72b9a5'));
+      g.addColorStop(1,tower?'#23385f':'#1c615f');
+      c.fillStyle=g;
+      c.fill();
+      for (let j=1;j<(tower?9:14);j++) {
+        const u=a+step*j/(tower?9:14);
+        line(c,...at(r*.2,u),...at(r,u),'#b3daca43',.85);
+      }
+      beam(c,x,y,...outline[i],rim,3.4);
+    }
+    for (const f of [.36,.52,.67,.82,.96]) disc(c,x,y,r*f,null,'#182d4166',1);
+    c.restore();
+    if (tower) poly(c,outline,null,rim,3.7);
+    else disc(c,x,y,r,null,rim,3.6);
+    for (const [u,v] of outline) pin(c,u,v,rim);
+    disc(c,x,y,r*.153,'#94704b','#342e3c',2);
+    disc(c,x,y,r*.127,'#ffca72','#fce6a3',1.7);
+    disc(c,x,y,r*.088,'#d79545','#916048',1.05);
   }
   function compass(c,art,w,h) {
     hip(c,art,w,h,true);
@@ -221,7 +265,7 @@
       const a=i*PI/24, b=r-(i%6===0?13:8);
       line(c,x+b*Math.cos(a),y+b*Math.sin(a),x+(r-3)*Math.cos(a),y+(r-3)*Math.sin(a),trim,1.4);
     }
-    art.draw(c,'props',9,x-61,y-61,122);
+    Props.draw(c,'compass',x-61,y-61,122);
     for (const u of [27,w-27]) for (const v of [27,h-27]) {
       disc(c,u,v,8,'#18515b',trim,1.3);
       poly(c,[[u-4,v],[u,v-7],[u+4,v],[u,v+7]],trim);
@@ -259,15 +303,15 @@
     disc(c,x+3,y+3,56,'#2b1c3d6e');
     disc(c,x,y,54,'#0b4a5b','#ffde94',3);
     disc(c,x,y,48,null,'#83d4cf',1.2);
-    art.draw(c,'props',12,x-47,y-47,94);
+    Props.draw(c,'wheel',x-47,y-47,94);
   }
   function workshop(c,art,w,h) {
     metal(c,art,w,h,'steel','#50587234');
     conduit(c,[[0,25],[w-25,25],[w-25,h-23],[w*.55,h-23]]);
     conduit(c,[[18,h],[18,51],[w*.44,51]]);
-    for (const x of [77,171]) hardware(c,art,'vent',x,h*.47);
-    for (const x of [56,97,138]) hardware(c,art,'shutter',x,h-43);
-    art.draw(c,'props',13,w-90,h-87,62);
+    for (const x of [77,171]) hardware(c,'vent',x,h*.47);
+    for (const x of [56,97,138]) hardware(c,'shutter',x,h-43);
+    Props.draw(c,'fan',w-90,h-87,62);
   }
   function draw(c,art,[left,top,width,height,style]) {
     const w=width-7, h=height-7, x=w/2, y=h/2;
@@ -286,13 +330,13 @@
       case 'dome': case 'belfry': lantern(c,art,w,h,style==='belfry'); break;
       case 'archive':
         hip(c,art,w,h);
-        for (const v of [27,h-27]) hardware(c,art,'chimney',x,v);
+        for (const v of [27,h-27]) hardware(c,'chimney',x,v);
         ribbon(c,x,y,99,29,true);
         break;
       case 'library':
         hip(c,art,w,h);
-        hardware(c,art,'inlay',x,y);
-        for (const [a,b,d] of [[0,h-42,45],[28,h-26,28],[w-32,-3,37]]) art.draw(c,'props',2,a,b,d);
+        hardware(c,'inlay',x,y);
+        for (const [a,b,d] of [[0,h-42,45],[28,h-26,28],[w-32,-3,37]]) Plants.draw(c,'flowers',a+d/2,b+d/2,d,0,413+a);
         break;
       case 'arcade':
         hip(c,art,w,h,true);
@@ -304,7 +348,7 @@
         break;
       case 'florist':
         canvasBays(c,w,h,['#d86b43','#e69044']);
-        for (const u of [14,w-14]) art.draw(c,'props',2,u-20,0,40);
+        for (const u of [14,w-14]) Plants.draw(c,'flowers',u,20,40,0,70+u);
         break;
       case 'awning':
         canvasBays(c,w,h,['#d79427','#df9e22','#287d9b']);
@@ -312,19 +356,19 @@
       case 'storage':
         metal(c,art,w,h,'navy','#27367059');
         for (const v of [14,h-14]) hazard(c,w,v);
-        for (const u of [x-45,x+45]) art.draw(c,'props',13,u-42,y-70,84);
+        for (const u of [x-45,x+45]) Props.draw(c,'fan',u-42,y-70,84);
         ribbon(c,x,h-54,w-37,31);
         break;
       case 'gantry':
         tile(c,art,'zinc',w,h);
         for (const u of [10,w-10]) beam(c,u,0,u,h,'#99b1c9',3.3);
         for (let v=27;v<h-26;v+=44) beam(c,10,v,w-10,v,'#9bafc6',2.5);
-        for (const v of [71,203]) hardware(c,art,'skylight',x,v,PI/2);
+        for (const v of [71,203]) hardware(c,'skylight',x,v,PI/2);
         break;
       case 'office':
         metal(c,art,w,h,'steel','#5f6e806e');
         conduit(c,[[0,16],[w-13,16],[w-13,h]]);
-        hardware(c,art,'vent',x-5,y+6);
+        hardware(c,'vent',x-5,y+6);
         break;
       case 'loading':
         tile(c,art,'zinc',w,h);
@@ -332,7 +376,7 @@
         beam(c,20,0,20,h,'#91b2cc',5);
         beam(c,w-20,0,w-20,h,'#91b2cc',5);
         for (const v of [24,h-24]) hazard(c,w,v);
-        hardware(c,art,'vent',x,y);
+        hardware(c,'vent',x,y);
         break;
       case 'sorting':
         metal(c,art,w,h,'navy','#142e5e3d');
@@ -341,8 +385,8 @@
           beam(c,0,v,w,v,'#667e98',4.5);
           for (const u of [33,w-33]) pin(c,u,v);
         }
-        hardware(c,art,'hatch',x,y);
-        for (const u of [x-22,x+22]) hardware(c,art,'shutter',u,h-32);
+        hardware(c,'hatch',x,y);
+        for (const u of [x-22,x+22]) hardware(c,'shutter',u,h-32);
         c.save();
         c.translate(x-47,0);
         hazard(c,94,18);
@@ -350,13 +394,13 @@
         break;
       case 'express':
         tile(c,art,'zinc',w,h);
-        for (const u of [x-48,x+48]) hardware(c,art,'skylight',u,y);
+        for (const u of [x-48,x+48]) hardware(c,'skylight',u,y);
         for (const v of [11,h-11]) beam(c,0,v,w,v,'#9bb2cb',3.4);
         break;
       case 'dispatch':
         metal(c,art,w,h,'steel','#29436764');
         conduit(c,[[14,h],[14,16],[w,16]]);
-        for (const u of [x-40,x+43]) hardware(c,art,'fan',u,y+8);
+        for (const u of [x-40,x+43]) hardware(c,'fan',u,y+8);
         break;
       case 'pavilion': hip(c,art,w,h); break;
       case 'cabana': hip(c,art,w,h,true); break;
@@ -364,7 +408,7 @@
       case 'shed': tile(c,art,'zinc',w,h); break;
       case 'intake':
         metal(c,art,w,h,'steel','#20376057');
-        for (let v=20;v<h-15;v+=49) hardware(c,art,'shutter',x,v);
+        for (let v=20;v<h-15;v+=49) hardware(c,'shutter',x,v);
         break;
       case 'pump':
         metal(c,art,w,h,'navy','#25355187');

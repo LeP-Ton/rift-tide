@@ -21,10 +21,12 @@ async function check(browser, file) {
   assert.equal(await page.locator('.pilot').count(),10);
   if (file.startsWith('dist/')) assert.equal(requests.length,1);
   else {
-    for (const asset of ['pilots.png','canopies.webp','interiors.webp','prone.webp','props.webp','crew.webp','floors.webp','mist.webp']) {
+    for (const asset of ['pilots.png','canopies.webp','prone.webp','crew.webp','floors.webp','mist.webp']) {
       assert.ok(requests.some(url=>url.endsWith('/assets/'+asset)),asset);
     }
-    assert.ok(!requests.some(url=>url.endsWith('/assets/port.png')));
+    for (const retired of ['port.png','props.webp','interiors.webp']) {
+      assert.ok(!requests.some(url=>url.endsWith('/assets/'+retired)),retired);
+    }
   }
   await page.keyboard.press('Space');
   assert.equal(await page.textContent('#phase'),'已暂停');

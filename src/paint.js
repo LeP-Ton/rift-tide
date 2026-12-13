@@ -42,14 +42,19 @@
     return canvas;
   }
 
-  // 仅记录图集中每格的采样边界。屋顶、道具和队员的留白各不相同。
+  // 地图美术用独立种子生成细节，保证重建缓存时纹样连续，并与对局随机数隔离。
+  function texture(seed) {
+    return () => ((seed = Math.imul(seed,1664525) + 1013904223 >>> 0) / 4294967296);
+  }
+
+  // 仅记录图集中每格的采样边界。屋材和队员的留白各不相同。
   const atlas = {
     mist: ['assets/mist.webp', [0], [0], 1254,1254],
     floors: ['assets/floors.webp', [0,628], [0,628], 626,626],
-    canopies: ['assets/canopies.webp', [2,420,838], [2,419,826], 414,[414,402,426]],
-    interiors: ['assets/interiors.webp', [5,320,631,945], [5,317,631,947], 305,300],
+    canopies: ['assets/canopies.webp'],
+
     prone: ['assets/prone.webp'],
-    props: ['assets/props.webp', [3,317,630,943], [7,324,626,945], 308, [307,288,313,306]],
+
     crew: ['assets/crew.webp', [6,397,797,1182,1589], [12,397], 394,370]
   };
   // 用各自的髋部对齐上身，沿衣摆、手指和披风取轮廓。腿由关节动画单独绘制。
@@ -174,15 +179,9 @@
       c.save();
       c.translate(x+w/2,y+h/2);
       if (angle) c.rotate(angle);
-      // 物件的矩形是可用位置。图集中非正方形的单格也保留原始宽高比。
-      if (key==='props' || key==='interiors' || key==='canopies') {
-        const k=Math.min(w/sw,h/sh);
-        w=sw*k;
-        h=sh*k;
-      }
       c.drawImage(img,xs[id%xs.length],ys[row],sw,sh,-w/2,-h/2,w,h);
       c.restore();
     }
   }
-  globalThis.Paint = { tau,colors,dark,ink,disc,line,poly,relay,surface,Art };
+  globalThis.Paint = { tau,colors,dark,ink,disc,line,poly,relay,surface,texture,Art };
 })();
