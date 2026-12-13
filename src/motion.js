@@ -37,6 +37,34 @@
     if (result) Object.assign(p,result);
   }
 
+  // 两人在墙边交错时，单独移动任何一个都可能被卡住。只在单人避让仍失败时，
+  // 联合挑选一对空位，尽量减少两人的屏幕位移，并保留身体到实际位置之间的通路。
+  function separatePair(a,b,live,limit,span) {
+    const options=p=>{
+      const results=[];
+      for (let i=0;i<24;i++) {
+        const angle=i*Math.PI/12;
+        const q={x:p.unit.x+limit*cos(angle), y:p.unit.y+limit*sin(angle)};
+        if (live.some(v=>v!==a && v!==b && Nav.dist(v,q)<span)) continue;
+        if (Nav.free(q.x,q.y,9) && Nav.clear(p.unit,q,8) && Nav.clear(p,q,8)) {
+          results.push({q,cost:Nav.dist(p,q)});
+        }
+      }
+      return results;
+    };
+    const left=options(a), right=options(b);
+    let cost=Infinity, pair;
+    for (const x of left) for (const y of right) {
+      if (x.cost+y.cost>=cost || Nav.dist(x.q,y.q)<span) continue;
+      cost=x.cost+y.cost;
+      pair=[x.q,y.q];
+    }
+    if (pair) {
+      Object.assign(a,pair[0]);
+      Object.assign(b,pair[1]);
+    }
+  }
+
   function separate(live,k) {
     const normal=Math.min(60,43*k), limit=Math.min(35,normal*.84);
     for (let pass=0;pass<8;pass++) {
@@ -65,7 +93,11 @@
       }
       if (!any) return;
     }
-    for (const p of live) makeSpace(p,live,limit,Math.min(56,36*k));
+    const span=Math.min(56,36*k);
+    for (const p of live) makeSpace(p,live,limit,span);
+    for (let i=0;i<live.length;i++) for (let j=0;j<i;j++) {
+      if (Nav.dist(live[i],live[j])<span-1) separatePair(live[i],live[j],live,limit,span);
+    }
   }
 
   // 向周围空地展开身体，避免窄门附近的人物横穿一整面墙。

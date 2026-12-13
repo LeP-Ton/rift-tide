@@ -54,7 +54,10 @@ test('同种子重演完全相同，全部回合打完才形成一份新档案',
 });
 
 test('建筑物遮挡视线，各队出生点到两个目标都有可通行路径',()=>{
-  assert.equal(Nav.clear(Port.point(535,320),Port.point(663,320)),false);
+  const [x,y]=Port.fountain;
+  assert.equal(Nav.clear(Port.point(x-60,y),Port.point(x+60,y)),false);
+  assert.equal(Nav.clear(...Port.sites),false);
+  assert.ok(Nav.path(...Port.sites).length>2);
   const game = new Arena.Match(League.fresh(),1,139);
   for (const u of game.units) for (const site of Port.sites) {
     let prev = u;
@@ -152,7 +155,7 @@ test('双方均可穿过六处建筑的外门和内门，墙体和家具不可�
 
 test('扩大世界后所有预设路径点可行走，随机偏移只计算一次坐标比例',()=>{
   const game=new Arena.Match(League.fresh(),2,4177);
-  const plan=[...Port.posts,...Object.values(Port.lanes).flat(2),...Object.values(Port.hold).flat()];
+  const plan=[...Port.posts.flat(),...Object.values(Port.lanes).flat().flatMap(route=>route.points),...Object.values(Port.hold).flat()];
   const points=[...Port.sites,...plan.map(pair=>Port.point(...pair))];
   for (const p of points) {
     assert.ok(Nav.free(p.x,p.y,14),JSON.stringify(p));
@@ -166,7 +169,7 @@ test('扩大世界后所有预设路径点可行走，随机偏移只计算一�
 
 test('扩建后的出生纵深、分区名称、两翼走廊与中场环道',()=>{
   assert.deepEqual([Port.width,Port.height],[2400,1920]);
-  const depth=Port.lanes.A.reduce((sum,_,i)=>sum+Nav.dist(Port.spawn(true,i),Port.spawn(false,i))/5,0);
+  const depth=Array.from({length:5}).reduce((sum,_,i)=>sum+Nav.dist(Port.spawn(true,i),Port.spawn(false,i))/5,0);
   assert.ok(depth>Nav.dist(...Port.sites));
   for (const room of Port.rooms) {
     for (const zone of room.zones||[]) {
@@ -178,11 +181,62 @@ test('扩建后的出生纵深、分区名称、两翼走廊与中场环道',()=
     }
   }
   // 直径 100 个世界单位的净空仅作空间验收，不改变模拟里的半径。
-  for (const x of [115,1085]) assert.ok(Nav.clear(Port.point(x,555),Port.point(x,665),50));
-  for (const x of [463,737]) {
+  for (const x of [59,1072]) assert.ok(Nav.clear(Port.point(x,510),Port.point(x,648),50));
+  for (const [x,y] of [[452,546],[757,414]]) {
     for (const side of [-1,1]) {
-      const cx=x+side*61;
-      assert.ok(Nav.clear(Port.point(cx,480),Port.point(cx,588),50));
+      const cx=x+side*(x===757 ? 51:58);
+      assert.ok(Nav.clear(Port.point(cx,y-54),Port.point(cx,y+54),50));
     }
   }
+});
+
+test('两翼主厅、侧廊及前厅净宽达标，钟楼和仓库的门相通',()=>{
+  const room=id=>Port.rooms.find(r=>r.id===id);
+  for (const id of ['market','depot']) {
+    const {box:[,,w,h],zones:[gallery,main,lobby]}=room(id);
+    assert.deepEqual([w,h].map(n=>(n-2*Port.thickness)*Port.scale),[512,520]);
+    assert.ok(gallery.box[2]*Port.scale>=150);
+    assert.ok(main.box[2]*Port.scale>=340);
+    assert.ok(lobby.box[3]*Port.scale>=160);
+  }
+  const east=room('tower').entries.find(e=>e.side==='E').box;
+  const west=room('depot').entries.find(e=>e.side==='W').box;
+  assert.deepEqual([east[0]+east[2],east[1],east[3]], [west[0],west[1],west[3]]);
+  assert.ok(Nav.clear(Port.point(785,496),Port.point(905,496),50));
+});
+
+test('开局分守沿用各自出生侧，两套位置依次轮换且不提前读取目标区',()=>{
+  const game=new Arena.Match(League.fresh(),2,2400);
+  const sites=new Set();
+  for (let i=0;i<6;i++) {
+    const positions=Port.posts[i%Port.posts.length];
+    sites.add(game.site.name);
+    for (const u of game.units.filter(u=>u.team!==game.attack)) {
+      const p=Port.point(...positions[u.slot]);
+      assert.equal(u.approach,null);
+      assert.ok(Math.abs(p.x-u.goals[0].x)<=39 && Math.abs(p.y-u.goals[0].y)<=39);
+    }
+    while (game.round===i+1) game.step();
+  }
+  assert.equal(sites.size,2);
+});
+
+test('同队分路会轮换，不同路径共用同一入口时最多安排两人',()=>{
+  const seen={A:new Set(),B:new Set()};
+  for (let i=0;i<10;i++) {
+    const game=play(4666+i*9347,i%5);
+    assert.ok(game.rounds.length>=7);
+    for (const name of ['A','B']) {
+      for (const team of game.lastRoutes) {
+        const picks=team[name];
+        if (!picks) continue;
+        assert.equal(new Set(picks).size,5);
+        for (const option of picks) {
+          seen[name].add(option.title);
+          assert.ok(picks.filter(p=>p.group===option.group).length<=2);
+        }
+      }
+    }
+  }
+  for (const name of ['A','B']) assert.deepEqual(seen[name],new Set(Port.lanes[name].map(o=>o.title)));
 });

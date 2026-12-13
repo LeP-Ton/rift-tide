@@ -59,6 +59,12 @@ async function check(browser, file) {
   await page.uncheck('#continuous');
   await action('apply');
   assert.equal((await stored()).skill,4);
+  await page.click('[data-id="0"]');
+  await page.waitForSelector('#spotlight');
+  const assignment=await page.textContent('#spotlight');
+  const approaches=await page.evaluate(()=>Object.values(Port.lanes).flat().map(r=>r.title));
+  assert.ok(approaches.some(name=>assignment.includes('开局 · '+name)),assignment);
+  await action('reset');
   await page.click('[data-speed="8"]');
   await action('next');
   await action('restart');

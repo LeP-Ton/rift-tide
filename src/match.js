@@ -24,6 +24,27 @@
     };
   }
 
+  // 用寻路后的路程估时。五个出生位和场地固定，整场共用这份距离表。
+  function distanceVia(start, goals) {
+    let length = 0, prev = start;
+    for (const goal of goals) {
+      for (const p of path(prev, goal)) {
+        length += dist(prev, p);
+        prev = p;
+      }
+    }
+    return length;
+  }
+  const routes = {};
+  for (const site of Port.sites) {
+    routes[site.name] = lanes[site.name].map(({title,group,exit,points}) => {
+      const via = points.map(([x,y]) => fromPlan(x,y));
+      const tail = distanceVia(via[0], [...via.slice(1), site]);
+      const lengths = Array.from({length:5}, (_,i) => distanceVia(Port.spawn(true,i), [via[0]]) + tail);
+      return {title,group,exit,via,lengths};
+    });
+  }
+
   function obscured(a, b, field) {
     const dx = b.x - a.x, dy = b.y - a.y;
     const t = clamp(((field.x - a.x) * dx + (field.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
@@ -44,6 +65,7 @@
       this.score = [0, 0];
       this.losses = [0, 0];
       this.rounds = [];
+      this.lastRoutes = [{},{}];
       this.events = [];
       this.serial = 0;
       this.startRound();
@@ -87,6 +109,43 @@
       u.credits -= u.shield === 40 ? 950 : u.shield ? 350 : 0;
     }
 
+    assignRoutes() {
+      const name = this.site.name;
+      const previous = this.lastRoutes[this.attack][name] || [];
+      const party = this.units.filter(u => u.team === this.attack);
+      const used = new Set(), traffic = new Map(), exits = new Map();
+      // 持有中继器的队员优先选路，其他队员从靠近目标一侧的出生位依次分流。
+      party.sort((a,b) => Number(b.id===this.carrier) - Number(a.id===this.carrier)
+        || dist(a,this.site) - dist(b,this.site));
+      for (const u of party) {
+        const carrying = u.id === this.carrier;
+        let best, min = Infinity;
+        for (const option of routes[name]) {
+          if (used.has(option)) continue;
+          const occupied = traffic.get(option.group) || 0;
+          if (occupied >= 2) continue;
+          // 分开估计入口和出口的等待。同一支队伍再次访问本区时优先换路。
+          const waiting = occupied * 1.5 + (exits.get(option.exit) || 0) * 1.8;
+          const cost = option.lengths[u.slot] / u.speed + waiting
+            + (previous.includes(option) ? 6 : 0) + (u.lastApproach === option ? 3 : 0)
+            + this.rng() * (carrying ? 3 : 7);
+          if (cost < min) {
+            min = cost;
+            best = option;
+          }
+        }
+        used.add(best);
+        traffic.set(best.group, (traffic.get(best.group) || 0) + 1);
+        exits.set(best.exit, (exits.get(best.exit) || 0) + 1);
+        u.approach = best.title;
+        u.lastApproach = best;
+        const route = best.via.map(p => this.scatter(p, 17));
+        route.push(carrying ? copy(this.site) : this.scatter(fromPlan(...hold[name][u.lane]), 23));
+        this.plan(u, route);
+      }
+      this.lastRoutes[this.attack][name] = [...used];
+    }
+
     startRound() {
       this.phase = 'buy';
       this.clock = 3.2;
@@ -103,30 +162,23 @@
       this.tick = 0;
       this.alive = [5, 5];
       const off = Math.floor(this.rng() * 5);
-      const split = this.rng() < 0.46;
       const flip = this.rng() < 0.5;
+      // 两套开局站位轮换。防守方只按出生位分配，在收到信号前不读取目标区。
+      const defense = posts[(this.seed + this.round - 1) % posts.length];
       for (const u of this.units) {
         this.prepare(u);
         const attacking = u.team === this.attack;
         const lane = (u.role + off) % 5;
         const slot = flip ? 4 - lane : lane;
         Object.assign(u, {
-          lane, ...Port.spawn(attacking,slot),
+          lane, slot, approach:null, ...Port.spawn(attacking,slot),
           angle: attacking ? -Math.PI / 2 : Math.PI / 2, speed: 94 + this.rng() * 16 + 8 * u.ability,
           target: null, hp: 100, cooldown: 0, lock: 0, ready: true, evade: 0, marked: 0,
           rotation: false, hurt: -10, hits: new Set(), wait: 0.1 + this.rng() * 0.6
         });
-        if (attacking) {
-          const name = this.site.name;
-          const side = lane === 2 && split && u.id !== this.carrier ? (name === 'A' ? 'B' : 'A') : name;
-          const route = lanes[side][lane].map(([x, y]) => this.scatter(fromPlan(x, y), 17));
-          if (side !== name) route.push(fromPlan(...hold[side][1]));
-          route.push(u.id === this.carrier ? copy(this.site) : this.scatter(fromPlan(...hold[name][lane]), 23));
-          this.plan(u, route);
-        } else {
-          this.plan(u, [this.scatter(fromPlan(...posts[lane]), 39)]);
-        }
+        if (!attacking) this.plan(u, [this.scatter(fromPlan(...defense[slot]), 39)]);
       }
+      this.assignRoutes();
       this.emit('round', { round: this.round });
     }
 

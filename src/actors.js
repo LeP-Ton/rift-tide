@@ -212,7 +212,7 @@
   }
 
   // 姓名条按跟随、携带者、玩家的优先级排布。位置以人物局部尺寸计，随镜头同步缩放。
-  function layout(poses,k,carrier,follow,labels,bodyScale=k,t=0,covered) {
+  function layout(poses,k,carrier,follow,labels,bodyScale=k,t=0,obstruction) {
     const live=poses.filter(p=>p.unit.hp);
     const weight=p=>p.id===follow?3:p.id===carrier?2:p.id===0?1:0;
     live.sort((a,b)=>weight(b)-weight(a));
@@ -236,7 +236,7 @@
         const a=x+dx,b=y+dy;
         let score=Math.abs(dy)+Math.abs(dx)*.8+(dy>0?6:0);
         if (best<=score) continue;
-        if (covered?.(a,b,w)) score+=460;
+        if (obstruction) score+=obstruction(a,b,w);
         if (live.some(q=>Math.abs(a-q.x/k)<w*.5+23 && Math.abs(b-q.y/k)<34)) score+=800;
         if (used.some(q=>Math.abs(a-q.x)<(w+q.w)/2+3 && Math.abs(b-q.y)<24)) score+=1000;
         if (equipmentPoints.some(q=>Math.abs(a-q.x)<w*.5+7 && Math.abs(b-q.y)<17)) score+=220;

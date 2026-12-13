@@ -202,8 +202,10 @@
     card.hidden = !u;
     if (u) {
       card.className = teamClass(u.team);
+      const assignment = u.approach ? '开局 · '+u.approach : u.rotation ? '转向目标区' : '开局分守';
       card.innerHTML = '<b>'+u.name+'</b><span>'+difficulty(u)+' · '+u.value+'</span>'+icon('skill'+u.role)+
-          '<b>'+Arena.skills[u.role][0]+'</b><span>'+(!u.hp?'已出局':u.ready?'可用':'已使用')+'</span>'+Arena.gear[u.grade]+' · '+Port.place(u)+' · ¥'+u.credits;
+          '<b>'+Arena.skills[u.role][0]+'</b><span>'+(!u.hp?'已出局':u.ready?'可用':'已使用')+'</span>'+Arena.gear[u.grade]+' · '+Port.place(u)+' · ¥'+u.credits+
+          (field.routes ? '<span>'+assignment+'</span>' : '');
     }
     byId('view').hidden = field.zoom === 1;
   }

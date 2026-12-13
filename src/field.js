@@ -3,6 +3,8 @@
 (() => {
   const {clamp}=League;
   const {colors,surface}=Paint;
+  const entrances=Port.rooms.flatMap(room=>[...room.entries,...room.passages])
+    .map(({box:[x,y,w,h]})=>Port.point(x+w/2,y+h/2));
   class Field {
     constructor(canvas) {
       this.canvas=canvas;
@@ -156,12 +158,16 @@
         this.panels=Array.from(document.querySelectorAll('.scoreboard,.control,#phase,.roster'),el=>el.getBoundingClientRect());
       }
       const label=this.labelSize;
-      const covered=(x,y,width)=>{
+      const obstruction=(x,y,width)=>{
         const s=fit*this.zoom, px=w/2+(x*label-this.cx)*s, py=h/2+(y*label-this.cy)*s;
         const dx=width/2*label*s+2, dy=11*label*s+2;
-        return this.panels.some(r=>px+dx>r.left && px-dx<r.right && py+dy>r.top && py-dy<r.bottom);
+        if (this.panels.some(r=>px+dx>r.left && px-dx<r.right && py+dy>r.top && py-dy<r.bottom)) return 460;
+        // 优先露出门口，窄屏拥挤时仍把姓名留在对应人物附近。
+        const left=x*label, top=y*label;
+        const nearDoor=entrances.some(p=>Math.abs(left-p.x)<width*label/2+12 && Math.abs(top-p.y)<11*label+12);
+        return nearDoor ? 36 : 0;
       };
-      this.rects=Actors.layout(poses,label,m.carrier,this.follow,this.labels,k,t,covered);
+      this.rects=Actors.layout(poses,label,m.carrier,this.follow,this.labels,k,t,obstruction);
       Actors.names(c,this.rects,this.labelSize,this.follow);
       Effects.progress(c,m.action,poses,k);
     }

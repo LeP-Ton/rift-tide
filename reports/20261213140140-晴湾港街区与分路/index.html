@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晴湾港街区与分路 · 裂潮行动</title>
+<style>
+:root{color-scheme:dark;--ink:#f3f6f7;--sea:#4af1d4;--sand:#ffcc89;--line:#2a414f;--muted:#a6bdc9}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 20% -20%,#143b42,transparent 56%),#08131c;color:var(--ink);font:15px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif}
+main{max-width:1320px;margin:auto;padding:0 38px 40px}
+header,.brand,.tools,.tabs,footer{display:flex;align-items:center}
+header,footer,.tools{justify-content:space-between;gap:12px}
+header{height:72px;border-bottom:1px solid var(--line)}
+.brand{font-size:20px;font-weight:900;letter-spacing:2px;gap:10px;font-style:italic}
+.brand svg{width:34px;fill:var(--sea)}
+.brand span{color:var(--muted);font-size:12px;letter-spacing:2px;border-left:1px solid var(--line);padding-left:16px;margin-left:6px;font-weight:500;font-style:normal}
+a{color:var(--sea);text-underline-offset:4px}
+.play{background:var(--sea);color:#05201f;text-decoration:none;font-weight:800;padding:7px 19px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.play:hover{background:#bcfff6}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(25px,3vw,38px);letter-spacing:1px;line-height:1.25}
+.intro{margin:28px 0 22px;display:flex;gap:30px;align-items:center;justify-content:space-between}
+.intro p{font-size:14px;color:var(--muted);margin-top:7px}
+.stats{display:flex;gap:35px}
+.stats span{font-size:13px;color:var(--muted)}
+.stats strong{display:block;font:700 27px/1.3 Bahnschrift,Arial,sans-serif;color:var(--ink)}
+.stats span:nth-child(2) strong{color:var(--sea)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 306px;border:1px solid var(--line);background:#0d1d28}
+figure{border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;background:#09151f}
+.stage{position:relative;aspect-ratio:8/5;overflow:hidden;isolation:isolate;--split:50%;background:#0a1c27}
+.stage img,.stage input{width:100%;height:100%;inset:0;position:absolute;display:block;user-select:none}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.stage input{opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
+.stage:focus-within{outline:2px solid var(--sea);outline-offset:-2px}
+#handle{position:absolute;top:0;height:100%;left:var(--split);width:2px;background:white;box-shadow:0 0 6px #000b;transform:translateX(-1px)}
+#handle b{position:absolute;display:grid;place-content:center;left:50%;top:50%;transform:translate(-50%,-50%);background:#f6fffd;color:#0f3441;box-shadow:0 2px 12px #07161e99;width:34px;height:34px;border-radius:50%;font-size:19px}
+.tools{padding:13px 17px;border-top:1px solid var(--line)}
+button{font:inherit;color:inherit;background:#102633;cursor:pointer;border:1px solid #35505d;padding:8px 6px;font-size:14px}
+button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:2px}
+button:hover{border-color:var(--sea);color:white}
+button[aria-pressed=true]{background:#12473f;color:#8fffe9;border-color:var(--sea);font-weight:bold}
+.tabs{gap:5px}
+.tabs button{font-size:13px;min-width:62px;padding:5px 10px}
+.tabs button:first-child[aria-pressed=true]{color:var(--sand);border-color:#d69d57;background:#443322}
+.tools span{font-size:13px;color:var(--muted)}
+aside{padding:20px;display:flex;flex-direction:column;gap:14px}
+h2{font-size:19px;letter-spacing:1px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;align-items:stretch}
+nav button{grid-column:span 2}
+nav button{padding:10px 4px}
+.compare{margin:25px 0 30px}
+.compare p,.charts p{color:#aac1cc;margin:6px 0 12px;font-size:14px}
+.compare table{width:100%;border-collapse:collapse;color:var(--ink);font-variant-numeric:tabular-nums}
+.compare th,.compare td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line)}
+.compare th:first-child,.compare td:first-child{text-align:left}
+.compare th{background:#162836;font-weight:500}
+.compare td:last-child{color:var(--sea)}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:35px}
+.track{display:grid;grid-template-columns:6em 1fr 4.2em;align-items:center;gap:8px;font-size:14px;margin-top:8px}
+.track span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.track i{height:8px;background:#243849}
+.track b{height:100%;display:block;background:var(--sea)}
+.charts article:first-child b{background:var(--sand)}
+#detail{padding-top:15px;border-top:1px solid var(--line)}
+#detail h2{display:flex;justify-content:space-between;align-items:center}
+#gain{color:var(--sea);font-size:15px;letter-spacing:0}
+#dimension{font:600 18px/1.6 Bahnschrift,Arial,sans-serif;margin-top:6px}
+#dimension span{color:var(--sand)}
+#note{font-size:14px;color:#c3d4db;margin:7px 0 10px}
+#links{display:flex;gap:16px;font-size:13px;margin-top:auto}
+#links a:first-child{color:var(--sand)}
+details{margin:20px 0;color:#c0d3dd;border-bottom:1px solid var(--line);padding:0 0 16px}
+summary{cursor:pointer;font-weight:700;color:var(--ink)}
+details p{margin-top:12px;max-width:84ch}
+footer{font-size:13px;color:var(--muted);flex-wrap:wrap}
+footer div{display:flex;flex-wrap:wrap;gap:12px}
+@media(max-width:1050px){
+  .layout{grid-template-columns:1fr}figure{border-right:none}aside{border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr}aside>h2{grid-column:1/-1}
+  nav{grid-area:2/1/4/2}
+  #detail{border:0;padding:0}.intro{flex-wrap:wrap;gap:16px}main{padding:0 22px 30px}
+}
+@media(max-width:640px){
+  header{height:60px}.brand{font-size:18px}.brand span{display:none}.play{font-size:13px}
+  main{padding:0 13px 25px}.intro{margin:18px 0 14px;gap:12px}.intro p{font-size:13px}.stats{width:100%;justify-content:space-between;gap:0}.stats strong{font-size:20px}.stats span{font-size:12px}
+  .tools{padding:9px 6px;justify-content:center}.tools span{display:none}aside{display:block;padding:13px}aside>h2{display:none}
+  #detail{margin:12px 0 5px;padding-top:10px;border-top:1px solid var(--line)}#detail h2{font-size:17px}
+  nav button{font-size:13px;padding:8px 2px}.charts{grid-template-columns:1fr;gap:20px}.compare th,.compare td{padding:8px 5px;font-size:13px}
+  .tabs{width:100%}.tabs button{flex:1}#handle b{width:26px;height:26px;font-size:15px}details{font-size:14px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 36 14 9l30-4-20 16 2-7-8 2zM44 12 34 39 4 43l20-16-2 7 8-2z"/></svg>裂潮行动<span>地图更新　/　2026.12.13</span></div>
+  <a class="play" href="../../index.html">进入观战　↗</a>
+</header>
+<div class="intro">
+  <div><h1>晴湾港街区与分路</h1><p>拖动白线比较新旧地图。切换街区，查看队员如何从中路进入两翼。</p></div>
+  <div class="stats">
+    <span>场地范围<strong>2400 × 1920</strong></span>
+    <span>室内可走面积<strong>+13.11%</strong></span>
+    <span>全景上身平均宽度<strong>24.58 <small>像素</small></strong></span>
+  </div>
+</div>
+<div class="layout">
+  <figure>
+    <div class="stage">
+      <img id="current" src="新-open.jpg" alt="重构后的室内全景">
+      <img id="old" src="旧-open.jpg" alt="重构前的室内全景">
+      <div id="handle" aria-hidden="true"><b>‹ ›</b></div>
+      <input aria-label="重构前画面占比" type="range" min="0" max="100" value="50">
+    </div>
+    <figcaption class="tools">
+      <div class="tabs"><button data-split="100">重构前</button><button data-split="50">左右对照</button><button data-split="0">重构后</button></div>
+      <span>左侧为重构前　·　右侧为重构后</span>
+    </figcaption>
+  </figure>
+  <aside>
+    <h2>选择视角</h2>
+    <nav aria-label="地图及实机画面">
+      <button data-scene="open">室内全景</button><button data-scene="roof">自动屋顶</button>
+      <button data-scene="mid">中路</button><button data-scene="action">对局画面</button>
+      <button data-scene="a">A 区集市</button><button data-scene="b">B 区船坞</button>
+      <button data-scene="market">滨海商铺</button><button data-scene="depot">船坞仓库</button>
+      <button data-scene="garden">玻璃花园</button><button data-scene="tower">钟楼大厅</button>
+    </nav>
+    <div aria-live="polite" id="detail">
+      <h2><span id="title"></span><span id="gain"></span></h2>
+      <p id="dimension"></p><p id="note"></p>
+    </div>
+    <div id="links"><a href="旧-open.jpg">重构前原图 ↗</a><a href="新-open.jpg">重构后原图 ↗</a></div>
+  </aside>
+</div>
+<section class="compare">
+  <h2>同一批 500 场，开局分路怎样改变对局？</h2>
+  <p>新旧版各跑 500 场，五档实力各 100 场。另用 250 个独立种子复核新版。时间取各回合的中位数。</p>
+  <table><thead><tr><th>观测项</th><th>重构前</th><th>重构后</th><th>独立复核</th></tr></thead><tbody>
+  <tr><td>回合数</td><td>5,052</td><td>5,045</td><td>2,578</td></tr>
+<tr><td>A 区进攻胜率</td><td>50.83%</td><td>45.94%</td><td>48.27%</td></tr>
+<tr><td>B 区进攻胜率</td><td>55.26%</td><td>53.62%</td><td>56.37%</td></tr>
+<tr><td>总进攻胜率</td><td>53.05%</td><td>49.81%</td><td>52.29%</td></tr>
+<tr><td>穿过前厅内门</td><td>1.52%</td><td>56.29%</td><td>56.52%</td></tr>
+<tr><td>穿过侧廊内门</td><td>99.76%</td><td>46.86%</td><td>46.94%</td></tr>
+<tr><td>完成接入</td><td>26.76%</td><td>30.58%</td><td>33.24%</td></tr>
+<tr><td>首次相遇</td><td>7.44 秒</td><td>7.20 秒</td><td>7.20 秒</td></tr>
+<tr><td>首次进入目标区</td><td>16.32 秒</td><td>17.52 秒</td><td>17.52 秒</td></tr>
+<tr><td>回合时长</td><td>27.00 秒</td><td>26.50 秒</td><td>26.70 秒</td></tr>
+  </tbody></table>
+  <p>新版在 5,045 回合里有 2,840 回合使用前厅内门，侧廊也保留了近一半的使用率。首次进入目标区推迟 1.20 秒，回合时长中位数缩短 0.50 秒。两翼的功能出现分化，前 50 场中，完整进出商铺的停留中位数从 5.44 秒增至 7.16 秒，仓库从 6.72 秒降到 3.56 秒。钟楼与仓库连通后，队员可以从西门进、北门出。</p>
+  <p><strong>两区的胜率差距仍需关注。</strong>总进攻胜率接近五成，B 区却比 A 区高约 7.7 个百分点，独立复核也高出 8.1 个百分点。A 区有 55.48% 的进攻队员开局选了最终汇入东街的路线。下一次值得单独测试把其中一条分到临海拱廊，观察东街拥挤是否影响胜率。这批数据还无法单独判定原因。</p>
+</section>
+<div class="charts"><article><h2>A 区 · 滨海集市</h2><p>2,501 回合，共 46 种五人组合</p><div class="track"><span>集市街</span><i><b style="width:84.2%"></b></i><span>84.2%</span></div>
+<div class="track"><span>商铺东门</span><i><b style="width:79.5%"></b></i><span>79.5%</span></div>
+<div class="track"><span>花园北门</span><i><b style="width:76.8%"></b></i><span>76.8%</span></div>
+<div class="track"><span>花园西门</span><i><b style="width:70.0%"></b></i><span>70.0%</span></div>
+<div class="track"><span>前厅直达</span><i><b style="width:55.2%"></b></i><span>55.2%</span></div>
+<div class="track"><span>海滨拱廊</span><i><b style="width:50.0%"></b></i><span>50.0%</span></div>
+<div class="track"><span>钟楼西街</span><i><b style="width:46.4%"></b></i><span>46.4%</span></div>
+<div class="track"><span>西廊穿行</span><i><b style="width:37.9%"></b></i><span>37.9%</span></div></article><article><h2>B 区 · 工业船坞</h2><p>2,544 回合，共 52 种五人组合</p><div class="track"><span>喷泉街</span><i><b style="width:85.3%"></b></i><span>85.3%</span></div>
+<div class="track"><span>钟楼连廊</span><i><b style="width:83.6%"></b></i><span>83.6%</span></div>
+<div class="track"><span>花园北街</span><i><b style="width:74.8%"></b></i><span>74.8%</span></div>
+<div class="track"><span>钟楼北门</span><i><b style="width:64.7%"></b></i><span>64.7%</span></div>
+<div class="track"><span>前厅直达</span><i><b style="width:62.6%"></b></i><span>62.6%</span></div>
+<div class="track"><span>沿海栈道</span><i><b style="width:51.5%"></b></i><span>51.5%</span></div>
+<div class="track"><span>东廊穿行</span><i><b style="width:45.8%"></b></i><span>45.8%</span></div>
+<div class="track"><span>仓库东门</span><i><b style="width:31.6%"></b></i><span>31.6%</span></div></article></div>
+<section class="compare">
+  <p>条形图表示目标在该区的回合中，有多少比例安排了这条路线。队内五人各选一条，合计约为 500%。实际穿门按队员跨过门洞中线记录，途中改道或出局会让两项统计不同。</p>
+</section>
+<details>
+  <summary>如何复测地图、人物尺寸和分路？</summary>
+  <p>实机图取自 1440 × 900 窗口，比赛种子为 1630860450。对局画面为首回合第 14.92 秒，其余画面为第 3.5 秒。每组镜头使用相同倍率，室内近景跟随各自的建筑中心。</p>
+  <p>建筑尺寸为外墙内侧间距，单位均为世界单位。每隔 2 个单位采样，扣除墙体、家具和半径 12 的通行余量。室内有效点从 288,664 增至 326,501，占全图可走点的比例从 45.10% 增至 47.84%。</p>
+  <p>7 种窗口、3 档缩放、10 名队员共 210 组上身绘制宽度一致，包含图集留白。1440 × 900 全景平均为 24.58 像素。</p>
+  <p>用同一个抽样脚本运行两版，编号 0 至 499，独立复核用 750 至 999。种子为 715091 加编号乘 37813，各场以新档案开始。两版从相同的种子开局，后续随机序列与回合数会随决策改变。</p>
+  <p>内门按目标区对应的商铺或仓库统计，双方任一存活队员跨过门洞中线即计入，同回合同一门只计一次，两扇门可以都用。首次进入目标区按进攻方进入以目标为中心、宽 356 高 316 的矩形计时，只包含实际进入的回合。首次相遇按首次出现锁定对象记时。回合时长不含整备和结算。</p>
+</details>
+<footer>
+  <span>测量记录</span>
+  <div><a href="重构前采样.json">重构前采样</a><a href="重构后采样.json">重构后采样</a><a href="独立复核.json">独立复核</a><a href="室内测量.json">室内净宽与停留</a><a href="人物尺寸.json">人物尺寸</a><a href="离线观战.json">离线观战</a></div>
+</footer>
+</main>
+<script>
+'use strict';
+const scenes={
+  "open": [
+    "2400 × 1920",
+    "2400 × 1920",
+    "可走 +6.62%",
+    "场地外沿未动。商铺向海岸延伸，仓库贴近钟楼，两翼外墙间的空地转成可进入的室内。"
+  ],
+  "roof": [
+    "正上方",
+    "正上方",
+    "尺寸不变",
+    "玻璃采光顶对齐商铺西廊，钟楼和仓库独立开合。按 H 切换常显室内，或让屋顶随人物出入自动隐藏。"
+  ],
+  "mid": [
+    "1,480",
+    "1,612.12",
+    "步行 +8.93%",
+    "花园南移，钟楼北移，喷泉落在南庭。上方是 A、B 两个中心间的最短步行路程，连廊挡住了旧版直通路线。"
+  ],
+  "action": [
+    "固定分路",
+    "按路程分配",
+    "14.92 秒",
+    "同一场比赛种子、同一时刻。设置中勾选「显示队员前进路线」，再跟随进攻队员，可以查看开局分路。"
+  ],
+  "a": [
+    "1 个北门",
+    "2 个北门",
+    "商铺出口",
+    "八角陶砖铺出集市广场。沿西廊穿过玻璃拱廊可到露台，也能经集市厅进入果摊一侧。"
+  ],
+  "b": [
+    "室外绕行",
+    "室内直连",
+    "钟楼东门",
+    "钟楼东门和仓库西门对齐。备货厅连向船坞，东侧另有沿海栈道，地面双轨和黄线标出工业区。"
+  ],
+  "market": [
+    "416 × 456",
+    "512 × 520",
+    "可走 +53.59%",
+    "集市厅宽 340，西廊宽 154，南前厅进深 160。摊位退到墙边，前厅可直达主厅或走临海拱廊。"
+  ],
+  "depot": [
+    "416 × 456",
+    "512 × 520",
+    "可走 +45.59%",
+    "备货厅宽 344，东廊宽 150，南前厅进深 164。东门通向沿海栈道，西门直接通往钟楼。"
+  ],
+  "garden": [
+    "392 × 468",
+    "392 × 468",
+    "可走 +1.27%",
+    "花园南移，水池向北错开，环形地砖随池心移动。南门和东门进入后可以从不同方向绕过水池。"
+  ],
+  "tower": [
+    "392 × 468",
+    "392 × 508",
+    "可走 +9.91%",
+    "钟芯向东移，西侧通道加宽。北门通向船坞上街，南门连接喷泉广场。"
+  ]
+};
+const el=id=>document.getElementById(id);
+const slider=document.querySelector('input');
+function split(value) {
+  const n=Number(value);
+  document.querySelector('.stage').style.setProperty('--split',n+'%');
+  el('handle').hidden=n===0 || n===100;
+  slider.value=n;
+  slider.setAttribute('aria-valuetext','左侧重构前 '+n+'%，右侧重构后 '+(100-n)+'%');
+  for (const button of document.querySelectorAll('[data-split]')) {
+    button.setAttribute('aria-pressed',Number(button.dataset.split)===(n===100||n===0?n:50));
+  }
+}
+function show(button) {
+  const id=button.dataset.scene, label=button.textContent;
+  const [before,after,gain,note]=scenes[id];
+  for (const b of document.querySelectorAll('[data-scene]')) b.setAttribute('aria-pressed',b===button);
+  for (const [img,prefix,version] of [[el('old'),'旧','重构前'],[el('current'),'新','重构后']]) {
+    img.src=prefix+'-'+id+'.jpg';
+    img.alt=version+'的'+label;
+  }
+  el('title').textContent=label;
+  el('gain').textContent=gain;
+  el('dimension').innerHTML='<span>'+before+'</span> → '+after;
+  el('note').textContent=note;
+  el('links').firstElementChild.href=el('old').src;
+  el('links').lastElementChild.href=el('current').src;
+}
+for (const b of document.querySelectorAll('[data-scene]')) b.onclick=()=>show(b);
+for (const b of document.querySelectorAll('[data-split]')) b.onclick=()=>split(b.dataset.split);
+slider.oninput=()=>split(slider.value);
+split(50);
+show(document.querySelector('[data-scene]'));
+</script>
+</body>
+</html>
