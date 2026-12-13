@@ -293,7 +293,7 @@
       state.openRooms = !field.openRooms;
       setRoofs(state.openRooms);
       save();
-      notify(state.openRooms ? '六处室内已展开' : '屋顶随队员进出自动隐藏');
+      notify(state.openRooms ? Port.rooms.length+' 处室内已展开' : '屋顶随队员进出自动隐藏');
     } else if (key === 'play') {
       if (m.phase === 'done' && paused) newMatch();
       else paused = !paused;

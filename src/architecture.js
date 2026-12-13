@@ -17,41 +17,19 @@
     fill(c,x+1.8,y+2.4,w,h,'#231a4161');
   }
 
-  // 屋顶只有顶面，没有朝向屏幕下方的立面。圆顶占正方形，其余区域用对称的侧翼补齐。
-  function roof(c,art,[x,y,w,h,tiles]) {
-    c.save();
-    fill(c,x,y,w,h,'#343349');
-    frame(c,x+2,y+2,w-4,h-4,'#f6dfbd',2.4);
-    const a=x+3, b=y+3, width=w-6, height=h-6;
-    const block=(id,l,t,s,d)=>art.draw(c,'canopies',id,l,t,s,d);
-    const main=tiles[Math.floor(tiles.length/2)];
-    if (main===4 || main===3) {
-      const d=Math.min(width,height);
-      const dx=(width-d)/2,dy=(height-d)/2;
-      if (dx) {
-        for (const l of [a,a+dx+d]) block(tiles.length===1 ? 5:tiles[0],l,b,dx,height);
-      }
-      if (dy) {
-        for (const t of [b,b+dy+d]) {
-          fill(c,a,t,width,dy,'#eed9b4');
-          for (let j=0;j<6;j++) {
-            const l=a+j*width/6;
-            frame(c,l+1,t+1,width/6-2,dy-2,'#b98956',1.6);
-            art.draw(c,'interiors',7,l+width/12-8,t+(dy-16)/2,16);
-          }
-        }
-      }
-      block(main,a+dx,b+dy,d,d);
-    } else {
-      for (let i=0;i<tiles.length;i++) {
-        const dx=width>height ? width/tiles.length:width;
-        const dy=width>height ? height:height/tiles.length;
-        block(tiles[i],a+(width>height?i*dx:0),b+(width>height?0:i*dy),dx,dy);
-      }
+  // 底座与碰撞范围对齐，长柜台拆成多个接近方形的陈列位。图集中每件物体独立等比居中。
+  function fixture(c,art,key,[x,y,w,h,id],industrial) {
+    const vertical=h>w, length=Math.max(w,h), depth=Math.min(w,h);
+    const count=Math.round(length/depth);
+    const base=industrial?'#374561':'#815639', edge=industrial?'#91afc3':'#deb678';
+    fill(c,x,y,w,h,base);
+    frame(c,x+.6,y+.6,w-1.2,h-1.2,'#2f2c42',1.2);
+    frame(c,x+1.6,y+1.6,w-3.2,h-3.2,edge,1.2);
+    const dx=w/(vertical?1:count),dy=h/(vertical?count:1);
+    for (let i=0;i<count;i++) {
+      const a=x+(vertical?0:i*dx), b=y+(vertical?i*dy:0);
+      art.draw(c,key,id,a,b,dx,dy);
     }
-    // 瓦面在全景中略收暗，保持队员颜色突出。
-    fill(c,a,b,width,height,'#25284619');
-    c.restore();
   }
   const themes={
     hall:['#473b6585','#ffebc0','#8081a6'],freight:['#23355777','#ffdb8e','#718c9f'],
@@ -198,7 +176,7 @@
       c.restore();
       if (room.id==='market' && zone===room.zones[0]) {
         // 拱廊里的条形玻璃窗只有采光，不遮挡通向广场的视线。
-        for (let row=0;row<6;row++) {
+        for (let row=0;row*29+22<d;row++) {
           const cy=t+15+row*29;
           fill(c,l+7,cy-7,s-14,14,'#ffea9a42');
           for (const cx of [l+14,l+s-14]) {
@@ -217,7 +195,7 @@
       }
       if (room.id==='depot' && zone===room.zones[0]) {
         // 吊装长廊的嵌轨是地面标记，横向通向备货厅和理货前厅。
-        for (let i=0;i<18;i++) {
+        for (let i=0;i*15+17<d;i++) {
           const v=t+13+i*15;
           fill(c,l+18,v,s-36,4,'#3a526a69');
           line(c,l+19,v,l+s-19,v,'#ecf2ef70');
@@ -290,8 +268,8 @@
         const a=i*PI/8;
         for (const r of [57,61]) disc(c,cx+r*Math.sin(a),cy+r*Math.cos(a),2.5,'#48847aab','#ffecae95');
       }
-      for (let i=0;i<6;i++) line(c,x+8,y+20+i*36,x+w-8,y+60+i*36,'#29334b35',4);
-      for (let i=0;i<5;i++) line(c,x+10+i*37,y+9,x+45+i*37,y+h-9,'#23454d30',3);
+      for (let i=0;i*36+60<h;i++) line(c,x+8,y+20+i*36,x+w-8,y+60+i*36,'#29334b35',4);
+      for (let i=0;i*37+45<w;i++) line(c,x+10+i*37,y+9,x+45+i*37,y+h-9,'#23454d30',3);
     } else if (room.id==='freight') {
       // 横向输送带贯穿分拣长厅，东侧快运口另设窄的引导线。
       const [l,t,s,d]=room.zones[1].box, v=t+d/2;
@@ -344,9 +322,8 @@
     for (const entry of room.passages) threshold(c,entry,light);
     windows(c,room);
     for (const item of room.items) {
-      const [a,b,s,d,id]=item;
       cast(c,item,5);
-      art.draw(c,'interiors',id,a-1,b-1,s+2,d+2);
+      fixture(c,art,'interiors',item,industrial);
     }
     for (const [a,b] of [[x+12,y+12],[x+w-12,y+h-12],[x+w-12,y+12],[x+12,y+h-12]]) {
       lamps(c,a,b,50,light);
@@ -359,7 +336,7 @@
   function parasol(c,x,y,w,h) {
     c.save();
     c.translate(x+w/2,y+h/2);
-    const r=w*.49;
+    const r=Math.min(w,h)*.49;
     fill(c,-w/2,-h/2,w,h,'#875238');
     frame(c,1-w/2,1-h/2,w-2,h-2,'#e5ab66',2.6);
     disc(c,2,3,r,'#35294387');
@@ -377,16 +354,14 @@
   function paint(c,art,pave) {
     for (const block of Port.blocks) cast(c,block,13);
     for (const room of Port.rooms) for (const part of room.parts) cast(c,part,13);
-    for (const block of Port.blocks) roof(c,art,block);
+    for (const block of Port.blocks) RoofKit.draw(c,art,block);
     for (const [x,y,w,h,id] of Port.props) {
       cast(c,[x,y,w,h],7);
       if (id==='parasol') {
         parasol(c,x,y,w,h);
         continue;
       }
-      fill(c,x,y,w,h,'#454156');
-      frame(c,x,y,w,h,'#343344',1.6);
-      art.draw(c,'props',id,x-2,y-2,w+4,h+4);
+      fixture(c,art,'props',[x,y,w,h,id],id===6 || id===7);
     }
     for (const room of Port.rooms) interior(c,art,room,pave);
   }
@@ -396,6 +371,19 @@
       this.art=art;
       this.images=[];
       this.alpha=[];
+      this.labels=Port.rooms.map(room=>{
+        const [x,y,w,h]=room.box;
+        const bottom=['hall','market','tower','charts','signal'].includes(room.id);
+        // 在实墙外侧选连续段挂名牌，避开内墙、门洞和靠墙摆件。
+        const size=room.title.length*11+15;
+        const edge=bottom ? y+h-Port.thickness:y;
+        const spans=room.segments.filter(([,b,s])=>b===edge && s>Port.thickness);
+        const [a,,s]=spans.sort((u,v)=>v[2]-u[2])[0] || [x,0,w];
+        const gap=s>=size+4?1:9;
+        const ly=bottom ? y+h+gap:y-gap;
+        const lx=a+s/2;
+        return {lx,ly,size};
+      });
     }
     build(ratio) {
       this.images=Port.rooms.map(room=>{
@@ -404,13 +392,21 @@
         const c=canvas.getContext('2d');
         c.scale(ratio,ratio);
         if (room.zones) {
-          // 屋脊跟随真实房间，折角处的室外地砖在开合过程中始终可见。
+          // 内墙上方安装连续的金属压条，避免门槛从两块屋面之间露出。退台仍保持敞开。
+          for (const [side,edge,from,to] of room.dividers) {
+            const flat='NS'.includes(side), span=to-from;
+            const l=(flat?from:edge)-x-8,t=(flat?edge:from)-y-8;
+            const a=flat?span:Port.thickness,b=flat?Port.thickness:span;
+            fill(c,l-.5,t-.5,a+1,b+1,'#302f46');
+            fill(c,l+1,t+1,a-2,b-2,room.floor===1||room.id==='freight'?'#748fa9':'#b37b51');
+            line(c,l+2,t+2,l+(flat?a-2:2),t+(flat?2:b-2),'#fff3bd',1.2);
+          }
           for (const zone of room.zones) {
             const [l,t,s,d]=zone.box;
-            roof(c,this.art,[l-x-9,t-y-9,s+2,d+2,[zone.roof]]);
+            RoofKit.draw(c,this.art,[l-x-8,t-y-8,s,d,zone.roof]);
           }
         } else {
-          roof(c,this.art,[0,0,w-16,h-16,room.roof]);
+          RoofKit.draw(c,this.art,[0,0,w-16,h-16,room.roof]);
         }
         return canvas;
       });
@@ -439,13 +435,10 @@
           c.drawImage(this.images[index],x+8,y+8,w-16,h-16);
           c.restore();
         }
-        const bottom=['hall','market','tower','charts','signal'].includes(room.id);
-        const ly=bottom ? y+h-5:y+5;
-        const lx=x+(room.id==='freight'?190:room.id==='hall'?177:room.id==='tower'?36:['charts','signal','fish','works'].includes(room.id)?w/2:w-41);
+        const {lx,ly,size}=this.labels[index];
         c.save();
         c.textAlign='center';
         c.font='bold 11px "Microsoft YaHei UI",sans-serif';
-        const size=room.title.length*11+15;
         fill(c,lx-size/2,ly-8,size,16,'#172337ec');
         line(c,lx-size/2,ly-8,lx+size/2,ly-8,open||occupied.has(room)?'#6ef3dc':'#ecd5a0',1.3);
         c.fillStyle='#fff6d9';

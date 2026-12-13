@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
-for (const name of ['port','navigation','league','match','paint','fall','motion','actors','field','architecture']) require('../src/'+name);
+for (const name of ['port','navigation','league','match','paint','fall','motion','actors','field','roofs','architecture']) require('../src/'+name);
 
 test('保留原始队员头像图集',()=>{
   const original='4364a23c1579476f4891cb216c4739d9e5cef50e30e910c94bb75033e7b3c182';

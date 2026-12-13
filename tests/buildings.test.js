@@ -1,0 +1,81 @@
+'use strict';
+
+const test=require('node:test');
+const assert=require('node:assert/strict');
+for (const name of ['port','navigation','paint','roofs','architecture']) require('../src/'+name);
+
+test('同一模组再次拼装只平移，家具、分区和门洞不共享可变数据',()=>{
+  const shifted=([x,y,...rest])=>[x+67,y-93,...rest];
+  for (const room of Port.rooms) {
+    const [x,y]=room.box;
+    const other=BuildingKit.place(room.id,x+67,y-93);
+    assert.deepEqual(other.box,shifted(room.box));
+    if (room.yard) assert.deepEqual(other.yard,shifted(room.yard));
+    for (const key of ['items','segments','parts']) {
+      assert.deepEqual(other[key],room[key].map(shifted),room.title);
+    }
+    for (const key of ['entries','passages','zones']) {
+      assert.deepEqual(other[key],room[key]?.map(part=>({...part,box:shifted(part.box)})),room.title);
+    }
+    other.items[0][2]=0;
+    assert.deepEqual(BuildingKit.place(room.id,x,y),room);
+  }
+});
+
+test('室内扩建保留十座可进入建筑，逐屋计算扣除墙体和家具的可走面积',()=>{
+  const previous={市政厅:71451,货运站:71485,滨海商铺:56329,船坞仓库:50053,玻璃花园:35283,
+    钟楼大厅:38717,海图馆:36590,信号站:38355,鱼市行栈:31379,机修车间:32788};
+  assert.equal(Port.rooms.length,Object.keys(previous).length);
+  for (const room of Port.rooms) {
+    const [l,t,w,h]=room.box;
+    let free=0;
+    for (let x=l+.5;x<l+w;x++) for (let y=t+.5;y<t+h;y++) {
+      const p=Port.point(x,y);
+      if (Port.roomAt(p)===room && Nav.free(p.x,p.y)) free++;
+    }
+    assert.ok(free>previous[room.title]*1.25,room.title+' '+free);
+  }
+});
+
+test('所有屋面、花箱和窄长陈列位只做等比采样，图集边界内取材',t=>{
+  const art=new Paint.Art([]);
+  for (const key of ['canopies','interiors','props']) art.images[key]={key,naturalWidth:1254};
+  const counts={canopies:0,interiors:0,props:0};
+  const noop=()=>{}, gradient=()=>({addColorStop:noop});
+  // 记录场地绘图路径的实际采样调用，排除屏幕像素取整和角色动画的影响。
+  const c=new Proxy({
+    createLinearGradient:gradient,createRadialGradient:gradient,
+    scale(x,y){assert.equal(Math.abs(x),Math.abs(y))},
+    drawImage(image,x,y,w,h,u,v,s,d) {
+      assert.ok(x>=0 && x+w<=1254 && y>=0 && y+h<=1254);
+      assert.ok(w>0 && h>0 && s>0 && d>0 && Number.isFinite(u+v));
+      assert.ok(Math.abs(s/w-d/h)<1e-9,image.key+' '+[w,h,s,d]);
+      counts[image.key]++;
+    }
+  },{get:(obj,key)=>obj[key]??noop});
+  Architecture.paint(c,art,noop);
+  const styles=new Set();
+  for (const room of Port.rooms) {
+    for (const {roof,box:[x,y,w,h]} of room.zones || [room]) {
+      assert.ok(!styles.has(roof),roof);
+      styles.add(roof);
+      RoofKit.draw(c,art,[x,y,w,h,roof]);
+    }
+  }
+  assert.equal(styles.size,20);
+  for (const [key,n] of Object.entries(counts)) assert.ok(n>0,key);
+  for (const key of Object.keys(counts)) {
+    for (const [s,d] of [[96,21],[19,97]]) art.draw(c,key,0,0,0,s,d);
+  }
+  t.diagnostic(JSON.stringify(counts));
+});
+
+test('建筑名牌贴在外墙并避开门洞和盆栽',()=>{
+  const roofs=new Architecture.Roofs();
+  for (const [index,room] of Port.rooms.entries()) {
+    const {lx,ly,size}=roofs.labels[index];
+    for (const [x,y,w,h] of [...room.items,...room.entries.map(e=>e.box)]) {
+      assert.ok(ly+8<=y || ly-8>=y+h || lx+size/2<=x || lx-size/2>=x+w,room.title);
+    }
+  }
+});

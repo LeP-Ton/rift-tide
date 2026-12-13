@@ -174,6 +174,12 @@
       c.save();
       c.translate(x+w/2,y+h/2);
       if (angle) c.rotate(angle);
+      // 物件的矩形是可用位置。图集中非正方形的单格也保留原始宽高比。
+      if (key==='props' || key==='interiors' || key==='canopies') {
+        const k=Math.min(w/sw,h/sh);
+        w=sw*k;
+        h=sh*k;
+      }
       c.drawImage(img,xs[id%xs.length],ys[row],sw,sh,-w/2,-h/2,w,h);
       c.restore();
     }
