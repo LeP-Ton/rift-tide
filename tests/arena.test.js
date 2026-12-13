@@ -124,10 +124,10 @@ test('传输倒计时结束、守住目标、完成断开和接入后进攻队�
   }
 });
 
-test('双方均可穿过六处建筑的外门和内门，墙体和家具不可穿过',()=>{
+test('双方均可穿过十处建筑的外门和内门，墙体和家具不可穿过',()=>{
   const center=([x,y,w,h])=>Port.point(x+w/2,y+h/2);
-  assert.equal(Port.rooms.length,6);
-  assert.equal(Port.rooms.reduce((sum,room)=>sum+room.entries.length,0),27);
+  assert.equal(Port.rooms.length,10);
+  assert.equal(Port.rooms.reduce((sum,room)=>sum+room.entries.length,0),44);
   assert.equal(Port.rooms.reduce((sum,room)=>sum+room.passages.length,0),10);
   for (const room of Port.rooms) {
     for (const box of [...room.items,...room.segments]) {
@@ -168,9 +168,10 @@ test('扩大世界后所有预设路径点可行走，随机偏移只计算一�
 });
 
 test('扩建后的出生纵深、分区名称、两翼走廊与中场环道',()=>{
-  assert.deepEqual([Port.width,Port.height],[2400,1920]);
+  assert.deepEqual([Port.width,Port.height],[3200,1920]);
   const depth=Array.from({length:5}).reduce((sum,_,i)=>sum+Nav.dist(Port.spawn(true,i),Port.spawn(false,i))/5,0);
-  assert.ok(depth>Nav.dist(...Port.sites));
+  assert.ok(depth>1500);
+  assert.equal(Port.sites[1].x-Port.sites[0].x,1836);
   for (const room of Port.rooms) {
     for (const zone of room.zones||[]) {
       const [x,y,w,h]=zone.box;
@@ -181,10 +182,10 @@ test('扩建后的出生纵深、分区名称、两翼走廊与中场环道',()=
     }
   }
   // 直径 100 个世界单位的净空仅作空间验收，不改变模拟里的半径。
-  for (const x of [59,1072]) assert.ok(Nav.clear(Port.point(x,510),Port.point(x,648),50));
-  for (const [x,y] of [[452,546],[757,414]]) {
+  for (const x of [259,1272]) assert.ok(Nav.clear(Port.point(x,510),Port.point(x,648),50));
+  for (const [x,y] of [[652,546],[957,414]]) {
     for (const side of [-1,1]) {
-      const cx=x+side*(x===757 ? 51:58);
+      const cx=x+side*(x===957 ? 51:58);
       assert.ok(Nav.clear(Port.point(cx,y-54),Port.point(cx,y+54),50));
     }
   }
@@ -204,7 +205,7 @@ test('两翼主厅、侧廊及前厅净宽达标，钟楼和仓库的门相通',
   const east=room('tower').entries.find(e=>e.side==='E').box;
   const west=room('depot').entries.find(e=>e.side==='W').box;
   assert.deepEqual([east[0]+east[2],east[1],east[3]], [west[0],west[1],west[3]]);
-  assert.ok(Nav.clear(Port.point(785,496),Port.point(905,496),50));
+  assert.ok(Nav.clear(Port.point(985,496),Port.point(1105,496),50));
 });
 
 test('重构区域的露台位于室外，分区和门槛与实际墙体一致',()=>{
@@ -241,10 +242,10 @@ test('出生阵形各有纵深，站位与区域之间互不镜像并保留通�
       assert.ok(points.every(q=>q===p || Nav.dist(p,q)>110));
     }
   }
-  assert.deepEqual(Port.sites.map(p=>[p.x,p.y]),[[416,638],[1896,652]]);
+  assert.deepEqual(Port.sites.map(p=>[p.x,p.y]),[[668,638],[2504,652]]);
 });
 
-test('开局分守沿用各自出生侧，两套位置依次轮换且不提前读取目标区',()=>{
+test('开局分守沿用各自出生侧，两翼位置依次轮换且不提前读取目标区',()=>{
   const game=new Arena.Match(League.fresh(),2,2400);
   const sites=new Set();
   for (let i=0;i<6;i++) {
@@ -258,6 +259,30 @@ test('开局分守沿用各自出生侧，两套位置依次轮换且不提前�
     while (game.round===i+1) game.step();
   }
   assert.equal(sites.size,2);
+});
+
+test('出生区两侧的四座边厅被实际使用，进攻和防守均会走出旧边界',()=>{
+  const visits=new Set(), edges=new Set(), farDoors=new Set();
+  for (const seed of [1630860450,715091,4724]) {
+    const game=new Arena.Match(League.fresh(),2,seed);
+    while (game.phase!=='done') {
+      game.step();
+      if (game.phase!=='live' || game.tick%5) continue;
+      for (const u of game.units) {
+        if (!u.hp) continue;
+        visits.add(Port.roomAt(u)?.id);
+        const x=u.x/Port.scale,y=u.y/Port.scale;
+        if (u.team!==game.attack) {
+          if (x<152 && y<194) farDoors.add('海图馆西门');
+          if (x>1496 && y<186) farDoors.add('信号站东门');
+        }
+        if (x<200 || x>1400) edges.add((game.attack===u.team?'攻':'守')+(x<200?'西':'东'));
+      }
+    }
+  }
+  for (const id of ['charts','signal','fish','works']) assert.ok(visits.has(id),id);
+  assert.deepEqual(edges,new Set(['攻西','攻东','守西','守东']));
+  assert.deepEqual(farDoors,new Set(['海图馆西门','信号站东门']));
 });
 
 test('同队分路会轮换，不同路径共用同一入口时最多安排两人',()=>{

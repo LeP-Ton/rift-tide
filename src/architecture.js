@@ -56,6 +56,8 @@
   const themes={
     hall:['#473b6585','#ffebc0','#8081a6'],freight:['#23355777','#ffdb8e','#718c9f'],
     market:['#5d37465c','#ffe492','#c28459'],depot:['#0d285a80','#a4ecff','#7596ae'],
+    charts:['#44324773','#ffda95','#ba8c59'],signal:['#10314780','#8bf1de','#527893'],
+    fish:['#643d3660','#fff0c3','#b86646'],works:['#142e4e80','#ffdb8e','#667f9d'],
     garden:['#17695e5c','#cdffe8','#5d9c85'],tower:['#41376b7a','#ffeaaf','#535989']
   };
   function lamps(c,x,y,r,tint) {
@@ -114,6 +116,59 @@
       c.restore();
     }
   }
+  // 四处侧厅各有一个平面地标。纹样不占用通道，所有能挡住队员的陈设都由场地几何提供。
+  function annex(c,room,cx,cy,light) {
+    const [x,y,w,h]=room.box;
+    c.save();
+    if (room.id==='charts') {
+      c.translate(cx,cy-5);
+      for (const r of [47,43,30]) disc(c,0,0,r,r===47?'#164e61b0':null,'#ffe9a8',1.6);
+      for (let i=0;i<32;i++) {
+        c.rotate(PI/16);
+        line(c,0,43,0,i%4===0?36:40,'#ffe1a6',1.3);
+      }
+      for (let i=0;i<8;i++) {
+        const r=i%2 ? 27:39;
+        poly(c,[[-7,7],[0,r],[7,7],[0,0]],'#fce2a6');
+        poly(c,[[0,0],[0,r],[7,7]],i%2?'#4e9d99':'#d97247');
+        c.rotate(PI/4);
+      }
+      disc(c,0,0,6,'#254365',light,2);
+    } else if (room.id==='signal') {
+      for (const a of [x+84,x+w-79]) {
+        disc(c,a,cy,39,'#113a5d8f','#74bedb',2);
+        line(c,a-42,cy,a+42,cy,'#c6e2f690');
+        line(c,a,cy-42,a,cy+42,'#c6e2f690');
+        for (const r of [10,21,32]) disc(c,a,cy,r,null,'#98eee7a1',1.4);
+        poly(c,[[a,cy],[a+8,cy-37],[a+35,cy-14]],'#78e6c252','#82e0cb',1.2);
+        disc(c,a+18,cy-19,3,light);
+      }
+    } else if (room.id==='fish') {
+      fill(c,x+23,cy-30,w-46,60,'#20797987');
+      frame(c,x+24,cy-30,w-48,60,'#ffebaa',1.8);
+      for (let j=0;j<7;j++) {
+        const l=x+45+j*33, v=cy+(j%2?6:-6);
+        poly(c,[[l-8,v],[l-14,v-7],[l-14,v+7]],light);
+        poly(c,[[l-10,v],[l,v-6],[l+10,v],[l,v+6]],j%2?'#ffac72':light);
+        disc(c,l+5,v,1.5,'#385966');
+      }
+    } else {
+      for (const dy of [-28,28]) {
+        const top=cy+dy;
+        fill(c,x+25,top-5,w-50,10,'#27395891');
+        for (let l=x+26;l<x+w-33;l+=13) line(c,l,top+4,l+6,top-4,'#fac56c',4);
+      }
+      for (const l of [x+63,cx,x+w-63]) {
+        disc(c,l,cy,20,'#254266','#91abc8',2);
+        for (let i=0;i<8;i++) {
+          const t=i*PI/4;
+          disc(c,l+13*Math.cos(t),cy+13*Math.sin(t),3.2,'#f3c875');
+        }
+        disc(c,l,cy,8,null,'#ffe7ad',2);
+      }
+    }
+    c.restore();
+  }
   function flooring(c,art,room,pave,shade,light,accent) {
     const [x,y,w,h]=room.box;
     // 内庭移位后，环形铺地仍以池心或钟芯为圆心。
@@ -121,7 +176,7 @@
       : room.id==='tower' ? room.items.find(item=>item[4]===5) : null;
     const [a,b,s,d]=focus || room.zones?.[1].box || room.box;
     const cx=a+s/2, cy=b+d/2;
-    const industrial=room.id==='freight'||room.id==='depot';
+    const industrial=room.id==='freight'||room.floor===1;
     pave(c,art,room.floor,x,y,x+w,y+h,room.floor===1?112:95,shade);
     // 铺地和脚步声使用同一份分区。两翼的侧廊和前厅各有独立的收边。
     for (const zone of room.zones || []) {
@@ -203,7 +258,9 @@
       frame(c,x+14,y+14,w-28,h-28,accent,3);
       frame(c,x+17,y+17,w-34,h-34,light+'8f');
     }
-    if (room.id==='hall' || room.id==='tower') {
+    if (room.id==='charts' || room.id==='signal' || room.id==='fish' || room.id==='works') {
+      annex(c,room,cx,cy,light);
+    } else if (room.id==='hall' || room.id==='tower') {
       const tower=room.id==='tower', r=tower?66:52;
       fill(c,cx-34,y,68,h,'#334572a9');
       for (const i of [29,32]) frame(c,cx-i,y,i*2,h,'#fde4a0',1.2);
@@ -272,7 +329,7 @@
   function interior(c,art,room,pave) {
     const [x,y,w,h]=room.box;
     const [shade,light,accent]=themes[room.id];
-    const industrial=room.id==='freight'||room.id==='depot';
+    const industrial=room.id==='freight'||room.floor===1;
     c.save();
     c.beginPath();
     for (const part of room.parts) c.rect(...part);
@@ -382,9 +439,9 @@
           c.drawImage(this.images[index],x+8,y+8,w-16,h-16);
           c.restore();
         }
-        const bottom=room.id==='hall' || room.id==='market' || room.id==='tower';
+        const bottom=['hall','market','tower','charts','signal'].includes(room.id);
         const ly=bottom ? y+h-5:y+5;
-        const lx=x+(room.id==='freight'?190:room.id==='hall'?177:room.id==='tower'?36:w-41);
+        const lx=x+(room.id==='freight'?190:room.id==='hall'?177:room.id==='tower'?36:['charts','signal','fish','works'].includes(room.id)?w/2:w-41);
         c.save();
         c.textAlign='center';
         c.font='bold 11px "Microsoft YaHei UI",sans-serif';

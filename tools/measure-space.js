@@ -2,7 +2,7 @@
 
 // 以 1440 × 900 的桌面全景为准。绘制框包含图集留白，不能用作寻路碰撞直径。
 for (const name of ['port','navigation','league','match','paint','actors','field']) require('../src/'+name);
-const view=Object.assign(Object.create(Field.prototype),Field.framing(1440,900,234.71875),{zoom:1});
+const view=Object.assign(Object.create(Field.prototype),Field.framing(1440,900,151.765625),{zoom:1});
 const widths=Actors.torsoWidths;
 const frame=view.size*widths.reduce((a,b)=>a+b)/widths.length;
 const round=n=>Number(n.toFixed(2));

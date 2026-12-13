@@ -3,8 +3,9 @@
 (() => {
   const { tau, line, poly, disc, surface } = Paint;
   const { sin, cos, PI } = Math;
+  const span=Port.width/Port.scale, seaW=span+2*Port.marginX/Port.scale;
   const depth=Port.height/Port.scale, seaH=depth+2*Port.marginY/Port.scale;
-  const W=(Port.width+2*Port.marginX)/Port.scale/4, H=seaH/2;
+  const W=seaW/4, H=seaH/2;
   // 固定种子只用于石板、海浪等装饰。相邻分块独立绘制时纹样保持连续。
   function texture(seed) {
     return () => ((seed = Math.imul(seed,1664525) + 1013904223 >>> 0) / 4294967296);
@@ -26,7 +27,7 @@
     line(c,x,y+h,x+w,y+h,'#655f7957',1.5);
   }
   function sea(c,x,y,w,h) {
-    const blue = c.createLinearGradient(-264,0,1470,0);
+    const blue = c.createLinearGradient(-264,0,span+270,0);
     blue.addColorStop(0,'#2b6588');
     blue.addColorStop(.14,'#4bbcc1');
     blue.addColorStop(.86,'#48b7bb');
@@ -34,15 +35,15 @@
     box(c,x,y,w,h,blue);
   }
   function water(c) {
-    sea(c,-280,-130,1760,seaH);
+    sea(c,-280,-130,seaW,seaH);
     const rand = texture(375);
     for (let i=0; i<2400; i++) {
-      const x = rand()*1760-280, y = rand()*seaH-130, d = rand()*49+5;
-      if (x>0 && x<1200 && y>0 && y<depth) continue;
+      const x = rand()*seaW-280, y = rand()*seaH-130, d = rand()*49+5;
+      if (x>0 && x<span && y>0 && y<depth) continue;
       poly(c,[[x,y],[x+d*.7,y-d*.16],[x+d,y-d*.06],[x+d*.35,y+d*.06]],
         i%4 ? '#9ef8dc32' : '#2e608d30');
     }
-    for (const [x,y,w,h] of [[-74,-58,1348,depth+116],[-53,-40,1306,depth+80]]) {
+    for (const [x,y,w,h] of [[-74,-58,span+148,depth+116],[-53,-40,span+106,depth+80]]) {
       c.beginPath();
       c.roundRect(x,y,w,h,74);
       c.strokeStyle = '#c9ffff65';
@@ -51,7 +52,7 @@
     }
     // 外沿防波堤和南侧栈桥
     for (const y of [-39,depth+8]) {
-      for (let x=-37;x<1240;x+=42) {
+      for (let x=-37;x<span+40;x+=42) {
         c.beginPath();
         c.roundRect(x,y-10,52,43,11);
         c.fillStyle='#757776';
@@ -61,15 +62,15 @@
         c.stroke();
       }
     }
-    box(c,-32,-32,1264,depth+64,'#454e66');
-    border(c,-33,-31,1266,depth+62,'#213753',5);
-    for (let i=-29;i<1220;i+=42) {
+    box(c,-32,-32,span+64,depth+64,'#454e66');
+    border(c,-33,-31,span+66,depth+62,'#213753',5);
+    for (let i=-29;i<span+20;i+=42) {
       for (const y of [-26,depth]) stone(c,i,y,41,25,'#bdb6a6');
     }
     for (let i=0;i<depth;i+=40) {
-      for (const x of [-27,1200]) stone(c,x,i,26,39,'#b8b6b3');
+      for (const x of [-27,span]) stone(c,x,i,26,39,'#b8b6b3');
     }
-    for (const x of [-218,1195]) {
+    for (const x of [-218,span-5]) {
       box(c,x,190,226,54,'#374360');
       for (let i=0;i<22;i++) stone(c,x+i*10+3,190,10,48,i%3 ? '#b78564':'#d4a677');
       for (let i=0;i<5;i++) for (const y of [190,238]) disc(c,x+8+i*52,y,6,'#a07455','#3b435a',2);
@@ -250,59 +251,105 @@
     }
     c.restore();
   }
+  // 外街的铺地引向四座边厅的门洞，通行区域只加平面拼花和轨道。
+  function waterfront(c,art) {
+    pave(c,art,2,12,196,170,767,84,'#efc69290');
+    pave(c,art,3,12,520,101,788,76,'#ac786071');
+    pave(c,art,1,1416,186,1590,790,109,'#2d527876');
+    for (const [x,y,w,h] of [[60,58,92,140],[432,0,68,199],[436,789,68,171],[68,787,78,135]]) {
+      pave(c,art,0,x,y,x+w,y+h,70,'#9cb8aa85');
+      for (const l of [x+6,x+w-6]) line(c,l,y,l,y+h,'#fff0c889',2);
+    }
+    for (const x of [24,152]) {
+      for (let y=217;y<757;y+=20) {
+        poly(c,[[x-6,y],[x,y-6],[x+6,y],[x,y+6]],y%40<20?'#44898cb0':'#be5d469d','#fff2bb',1.3);
+      }
+    }
+    for (const y of [128,867]) {
+      for (let i=0;i<5;i++) line(c,433,y+i*5,502,y+i*5,i%2?'#31635d64':'#fff1c49c',2);
+    }
+    for (const [x,y,r] of [[113,321,46],[148,565,35],[164,722,31]]) {
+      ornament(c,x,y,r,10);
+    }
+    // 东岸以带编号的泊位区分三段栈道，通往仓库侧门的轨道横向接入。
+    for (const [x,y,w,h] of [[1102,0,68,184],[1496,64,61,121],[1105,791,61,169],[1466,792,66,130]]) {
+      pave(c,art,1,x,y,x+w,y+h,66,'#5e86a681');
+    }
+    for (const x of [1438,1465,1547,1574]) {
+      for (let y=188;y<776;y+=12) box(c,x-4,y,10,3,'#26425f65');
+      line(c,x,186,x,792,'#394460a1',3.5);
+      line(c,x+1,186,x+1,792,'#f2e2c98c',1.3);
+    }
+    for (const y of [553,586]) {
+      line(c,1326,y,1578,y,'#263c5e99',5);
+      line(c,1326,y,1578,y,'#fae9ae96',1.4);
+    }
+    for (const [x,y,n] of [[1533,333,'03'],[1502,738,'04']]) {
+      border(c,x-35,y-33,70,66,'#fff1b3aa',2);
+      for (const dy of [-26,26]) for (let j=0;j<9;j++) {
+        const l=x-29+j*7;
+        line(c,l,y+dy+3,l+4,y+dy-3,'#ffcd5dc9',3);
+      }
+      c.fillStyle='#fff4bfb3';
+      c.font='bold 36px Bahnschrift,Arial,sans-serif';
+      c.textAlign='center';
+      c.fillText(n,x,y+13);
+    }
+  }
   function ground(c,art) {
     water(c);
-    pave(c,art,2,0,0,1200,depth,198,'#b5b9bd86');
-    pave(c,art,0,0,0,335,Port.dockY,151,'#ddc7aa89');
-    pave(c,art,1,865,0,1200,Port.dockY,210,'#a5b7b767');
-    pave(c,art,2,300,0,900,212,166,'#cfbb965d');
-    pave(c,art,3,0,Port.dockY,1200,depth,176,'#aa978473');
+    pave(c,art,2,0,0,span,depth,198,'#b5b9bd86');
+    pave(c,art,0,0,0,535,Port.dockY,151,'#ddc7aa89');
+    pave(c,art,1,1065,0,span,Port.dockY,210,'#a5b7b767');
+    pave(c,art,2,500,0,1100,212,166,'#cfbb965d');
+    pave(c,art,3,0,Port.dockY,span,depth,176,'#aa978473');
+    waterfront(c,art);
     for (const [x,y,w,h] of Port.quays) {
       box(c,x,y,w,h,'#47495e');
       for (let t=y;t<y+h;t+=31) stone(c,x+1,t,w-2,30,'#ad9c8c');
       for (const i of [4,w-4]) line(c,x+i,y,x+i,y+h,'#f2d5a9',1.6);
     }
-    for (const x of [332,846]) {
-      for (let i=0;i<16;i++) stone(c,x,35*i+210,10,34,x<600?'#ba9679':'#80909c');
+    for (const x of [532,1046]) {
+      for (let i=0;i<16;i++) stone(c,x,35*i+210,10,34,x<800?'#ba9679':'#80909c');
     }
-    for (const y of [202,Port.dockY]) for (let i=0;i<30;i++) stone(c,40*i,y,39,10,'#c3b6a4');
-    for (const x of [917,970,1133,1163]) {
+    for (const y of [202,Port.dockY]) for (let i=0;i<span/40;i++) stone(c,40*i,y,39,10,'#c3b6a4');
+    for (const x of [1117,1170,1333,1363]) {
       for (const dx of [0,8]) {
         box(c,x+dx,188,3,582,'#64748a6b');
         box(c,x+dx+2,188,1.5,582,'#fdedc47a');
       }
     }
-    for (const x of [31,305,860,1140]) for (const y of [302,538,734]) {
+    for (const x of [76,505,1060,1339,1534]) for (const y of [302,538,734]) {
       box(c,x,y,28,10,'#777888');
       for (let i=1;i<9;i++) line(c,x+i*3,y,x+i*3,y+10,'#c2bcaf',1.7);
       line(c,x,y+10,x+28,y+10,'#f2efce');
     }
-    for (const x of [261,939]) {
+    for (const x of [461,1139]) {
       for (let y=789;y<depth;y+=15) disc(c,x,y,2.2,'#785c53','#ddbe94');
     }
     for (const y of [222,752]) {
-      for (let i=0;i<22;i++) line(c,904+i*9,y,909+i*9,y-9,i%2?'#ffce60c9':'#515c71a1',5);
+      for (let i=0;i<22;i++) line(c,1104+i*9,y,1109+i*9,y-9,i%2?'#ffce60c9':'#515c71a1',5);
     }
     for (const y of [211,734]) {
-      for (const t of [0,3,19,22]) line(c,103,y+t,299,y+t,'#aa75595e',1.5);
+      for (const t of [0,3,19,22]) line(c,253,y+t,449,y+t,'#aa75595e',1.5);
       for (let i=0;i<13;i++) {
-        const x=111+i*15;
+        const x=261+i*15;
         poly(c,[[x-5,y+11],[x,y+6],[x+5,y+11],[x,y+16]],i%2?'#d98051a1':'#63899bbb');
       }
     }
     // 北段沿着连廊转向花园，南段让钟楼的石径汇入喷泉广场。
-    for (const [x,y,w,h] of [[510,204,116,212],[340,373,170,48],[572,416,55,340]]) {
+    for (const [x,y,w,h] of [[710,204,116,212],[540,373,170,48],[772,416,55,340]]) {
       pave(c,art,2,x,y,x+w,y+h,64,'#d6c1a653');
     }
-    for (const x of [518,619]) {
+    for (const x of [718,819]) {
       line(c,x,208,x,368,'#987f6f6e',3);
       line(c,x+3,208,x+3,368,'#fff5d6ad',1.4);
     }
     for (const y of [377,416]) {
-      line(c,340,y,573,y,'#93694683',2);
-      for (let x=352;x<566;x+=22) disc(c,x,y,2.5,'#ffefca','#987f6f');
+      line(c,540,y,773,y,'#93694683',2);
+      for (let x=552;x<766;x+=22) disc(c,x,y,2.5,'#ffefca','#987f6f');
     }
-    for (const x of [578,622]) {
+    for (const x of [778,822]) {
       line(c,x,418,x,744,'#64607980',2);
       line(c,x+2,418,x+2,744,'#fff5d6ad',1.4);
       for (let y=424;y<740;y+=24) disc(c,x+1,y,2.4,'#fff0b3','#936946');
@@ -311,25 +358,26 @@
       if (room.id==='garden' || room.id==='tower') court(c,art,room);
       if (room.yard) yard(c,art,room);
     }
-    ornament(c,566,289,44,12);
+    ornament(c,766,289,44,12);
     ornament(c,...Port.fountain,77,24);
     const rand=texture(413);
     for (let i=0;i<1220;i++) {
-      const x = rand()*1200, y = rand()*depth;
+      const x = rand()*span, y = rand()*depth;
       line(c,x,y,x+rand()*6,y-1, i%3?'#5c51651a':'#ffffe33d',1+rand()*2);
     }
     for (const site of Port.sites) stencil(c,site);
   }
 
-  const palms = [[42,130,116],[185,38,106],[234,163,92],[34,239,83],
-    [28,836,115],[140,933,100],[217,807,82],[980,32,95],[1170,222,88],[1123,839,118],
-    [991,910,95],[1215,507,68],[-26,605,75],[-7,22,110],[1225,906,100]];
-  const boats = [[-123,331,66,.22],[-166,709,76,-.36],[1330,365,75,-.18],[1398,686,56,.35],[97,depth+80,54,1.5],[1049,depth+83,53,-1.55]];
-  const fans = [[1172,892,14],[1150,211,10],[1084,42,12]];
+  const palms = [[35,127,97],[137,27,77],[73,411,80],[19,482,82],
+    [25,835,104],[118,950,78],[1574,88,75],[1547,916,92],[1608,667,74],
+    [1617,282,85],[-26,605,75],[-7,22,110],[1625,905,100]];
+  const boats = [[-123,331,66,.22],[-166,709,76,-.36],[span+130,365,75,-.18],[span+198,686,56,.35],
+    [237,depth+80,54,1.5],[1350,depth+83,53,-1.55]];
+  const fans = [[1570,866,14],[1509,526,10],[1580,34,12]];
   function garden(c,art) {
     const rand = texture(882);
     const prop = (key,x,y,size,angle=0) => art.draw(c,'props',key,x-size/2,y-size/2,size,size,angle);
-    for (const x of [-49,1246]) {
+    for (const x of [-49,span+46]) {
       for (let i=0;i<19;i++) {
         if (i===4) continue;
         const y=i*55+rand()*23;
@@ -339,8 +387,8 @@
       }
     }
     for (const y of [-25,depth+20]) for (let i=0;i<19;i++) {
-      const x=rand()*1200;
-      if (x>312 && x<888) continue;
+      const x=rand()*span;
+      if (x>118 && x<span-112) continue;
       prop(1,x,y,rand()*65+42,rand()*6);
       prop(3,x+16,y-7,rand()*36+25);
       if (i%2) prop(2,x-11,y+14,rand()*42+32,rand()*5);
@@ -349,9 +397,9 @@
       disc(c,x,y,size*.23,'#52436369');
       prop(3,x+1,y+5,size*.48);
     }
-    for (const [x,y,r] of [[68,185,49],[29,232,40],[143,21,50],[218,106,42],[24,881,34],[87,812,45],
-      [193,930,47],[226,848,46],[363,338,41],[493,299,35],[448,224,29],[1181,185,26],
-      [363,686,26],[548,686,24],[641,561,24],[823,561,22]]) {
+    for (const [x,y,r] of [[45,30,37],[14,113,40],[68,405,33],[30,494,32],[86,938,32],
+      [39,833,37],[563,338,41],[693,299,35],[648,224,29],[1566,33,28],
+      [563,686,26],[748,686,24],[841,561,24],[1023,561,22]]) {
       prop(1,x,y,r,rand()*6);
       prop(2,x+8,y+6,r*.85,rand()*6);
       for (let i=0;i<12;i++) {
@@ -359,12 +407,12 @@
         line(c,x+dx,y+dy,x+dx+2,y+dy-2,i%3?'#c83576b8':'#f9a7ac',2);
       }
     }
-    for (const [x,y] of [[95,72],[80,180],[198,893]]) prop(10,x,y,49);
-    prop(4,42,816,43);
-    prop(5,92,829,42);
-    prop(6,1107,65,38);
-    prop(7,1147,65,39);
-    prop(14,1008,104,102);
+    for (const [x,y] of [[95,30],[28,138],[23,880]]) prop(10,x,y,49);
+    prop(4,32,806,34);
+    prop(5,92,941,34);
+    prop(6,1517,36,32);
+    prop(7,1547,35,32);
+    prop(14,1538,470,87);
   }
 
   function decorate(c,art) {
@@ -372,11 +420,11 @@
     Architecture.paint(c,art,pave);
     garden(c,art);
     // 统一日照色温，降低布景与队伍高亮色的竞争。
-    const light = c.createLinearGradient(180,0,1080,depth);
+    const light = c.createLinearGradient(180,0,span-120,depth);
     light.addColorStop(0,'#fff0c217');
     light.addColorStop(.45,'#79729810');
     light.addColorStop(1,'#393e711e');
-    box(c,-280,-130,1760,seaH,light);
+    box(c,-280,-130,seaW,seaH,light);
   }
 
   function shore(c,art,t) {
@@ -399,7 +447,7 @@
     }
     for (let i=0;i<116;i++) {
       const d = (i*6.31+t*.63)%1;
-      const x = i%2 ? 1297+i*79%171 : -265+i*61%173;
+      const x = i%2 ? span+97+i*79%171 : -265+i*61%173;
       const y = i*241%seaH-130 + d*7;
       c.globalAlpha=sin(d*PI)*.68;
       line(c,x,y,x+22*d,y-d*4,'#edffff',1.6);
@@ -440,8 +488,8 @@
       disc(c,0,0,r*.23,'#ffe196','#635269');
       c.restore();
     }
-    pennants(c,67,180,229,153,t);
-    pennants(c,37,793,210,851,t+1);
+    pennants(c,38,132,144,77,t);
+    pennants(c,37,806,138,868,t+1);
     const [fx,fy]=Port.fountain;
     c.save();
     for (let i=0;i<3;i++) {
@@ -462,7 +510,7 @@
     }
     // 漫射云影掠过场景，但不会改变队员、特效或姓名条的明暗。
     for (let i=0;i<3;i++) {
-      const x=(t*14+i*673)%2050-430, y=230+sin(i*8+t*.084)*251+i*169;
+      const x=(t*14+i*811)%(span+850)-430, y=230+sin(i*8+t*.084)*251+i*169;
       const g=c.createRadialGradient(x,y,24,x,y,344);
       g.addColorStop(0,'#34357725');
       g.addColorStop(1,'#34357700');
@@ -497,14 +545,14 @@
       const pixelX = x=>Math.round(ox+x*scale), pixelY = y=>Math.round(oy+y*scale);
       // 竖屏、超宽屏或镜头靠边时沿用同一片海水，避免场景边界露出黑条。
       const w=c.canvas.width, h=c.canvas.height;
-      if (pixelX(-280)>0 || pixelX(1480)<w || pixelY(-130)>0 || pixelY(depth+130)<h) {
+      if (pixelX(-280)>0 || pixelX(span+280)<w || pixelY(-130)>0 || pixelY(depth+130)<h) {
         c.save();
         c.setTransform(scale,0,0,scale,ox,oy);
         sea(c,-ox/scale,-oy/scale,w/scale,h/scale);
         const rand=texture(468);
         for (let i=0;i<420;i++) {
           const x=(rand()*w-ox)/scale, y=(rand()*h-oy)/scale;
-          if (x>=-280 && x<=1480 && y>=-130 && y<=depth+130) continue;
+          if (x>=-280 && x<=span+280 && y>=-130 && y<=depth+130) continue;
           const d=rand()*54+4;
           poly(c,[[x,y],[x+d*.7,y-d*.16],[x+d,y-d*.06],[x+d*.35,y+d*.06]],'#befffc2c');
         }

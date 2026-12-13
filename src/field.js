@@ -21,12 +21,19 @@
       this.resize();
     }
     static framing(width,height,edge) {
+      // 名单收窄释放的宽度只给地图。人物仍按上一版名单的占宽计算。
+      let referenceEdge=edge;
+      if (width>870 && height>545) {
+        const px=n=>Math.floor(n*64)/64;
+        referenceEdge=width<=1150 || height<=700 ? 12+px(clamp(.15*width,132,179))
+          : px(clamp(.019*width,12,40))+px(clamp(.144*width,160,246));
+      }
       // 缩放场景时保持两侧可通行的海滨小径可见，纵向为比分和播放栏留出余量。
-      const fitTo=(w,h)=>Math.max(.09,Math.min((width-2*edge)/w,height/h)/Port.scale);
+      const fitTo=(w,h,inset)=>Math.max(.09,Math.min((width-2*inset)/w,height/h)/Port.scale);
       return {
-        fit:fitTo(Port.width/Port.scale-36,Port.height/Port.scale+118),
+        fit:fitTo(Port.width/Port.scale+14,Port.height/Port.scale+118,edge),
         // 人物沿用扩建前的全景基准，包括窄屏和超宽屏的缩放上下限。
-        actorFit:fitTo(1070,918)
+        actorFit:fitTo(1070,918,referenceEdge)
       };
     }
     resize() {
@@ -55,7 +62,8 @@
     bound() {
       const half = 1 - 1/this.zoom;
       // 放大后允许镜头移入装饰区，边线队员才不会被两侧名单盖住。
-      this.cx = clamp(this.cx,Port.width/2-1630*half,Port.width/2+1630*half);
+      const dx=(Port.width/2+430)*half;
+      this.cx = clamp(this.cx,Port.width/2-dx,Port.width/2+dx);
       this.cy = clamp(this.cy,Port.height/2-(Port.height/2+170)*half,Port.height/2+(Port.height/2+170)*half);
     }
     wheel(x,y,factor) {

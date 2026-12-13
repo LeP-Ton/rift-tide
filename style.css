@@ -223,6 +223,19 @@ input[type=checkbox] { accent-color: var(--cyan); width: 17px; height: 17px; cur
   .rank svg { width: 35px }
   .rank { gap: 6px; padding: 0 }
 }
+/* 保留头像的方形比例和数值，把名单之间的横向空间留给两条新岸线。 */
+@media (min-width: 871px) and (min-height: 546px) {
+  :root { --edge: clamp(8px, .84vw, 22px); --roster: clamp(134px, 9.7vw, 214px); --row: min(8.45vh, calc(var(--roster) * .39)) }
+  .roster .caption { font-size: 13px; gap: 4px }
+  .caption span { font-size: 13px }
+  .pilot { gap: 4px }
+  .info { margin-right: 5px; gap: 2px }
+  .red .info { margin-left: 5px }
+  .identity b { font-size: clamp(13px, .92vw, 18px) }
+  .identity em { letter-spacing: 0 }
+  .vital { font-size: clamp(12px, .87vw, 15px) }
+  .vital small { gap: 1px; font-size: 11px }
+}
 @media (max-width: 870px), (max-height: 545px) {
   :root { --edge: 7px; --roster: 60px; --row: clamp(33px,8vh,63px); --foot: 54px }
   .scoreboard { --size: 48px }

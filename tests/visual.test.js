@@ -19,9 +19,9 @@ test('全景、跟随和窄屏都能按显示位置选择队员及姓名',()=>{
   const motion=new Motion();
   while (m.time<10.67) {
     m.step();
-    motion.update(m,.64/Field.framing(1440,900,234.71875).fit);
+    motion.update(m,.64/Field.framing(1440,900,151.765625).fit);
   }
-  for (const [w,h,edge,zoom] of [[1440,900,234.71875,1],[1440,900,234.71875,2.65],[390,844,0,1]]) {
+  for (const [w,h,edge,zoom] of [[1440,900,151.765625,1],[1440,900,151.765625,2.65],[390,844,0,1]]) {
     const {fit,actorFit}=Field.framing(w,h,edge);
     Object.assign(field,{w,h,fit,actorFit,zoom,cx:Port.width/2,cy:Port.height/2});
     motion.update(m,field.size);
@@ -37,7 +37,7 @@ test('全景、跟随和窄屏都能按显示位置选择队员及姓名',()=>{
 
 test('使用首版五个种子分别运行带显示和无显示的新版地图，显示避让不穿墙、不改结算',t=>{
   const history=require('../reports/20261212204606-观战/浏览器.json').samples.at(-1).archive.recent;
-  const {fit}=Field.framing(1440,900,234.71875), k=.64/fit;
+  const {fit}=Field.framing(1440,900,151.765625), k=.64/fit;
   let profile=League.fresh(), steps=0, rounds=0, samples=0, labelOverlap=0;
   const before=[0,0], after=[0,0], abilities=new Set();
   for (const record of history) {
@@ -97,16 +97,16 @@ test('各屋顶独立淡出、恢复，常显室内和跟随倒地队员均能�
     roofs.draw(c,m,poses,t,open,focus);
     return c.count;
   };
-  assert.equal(show(0,[]),6);
+  assert.equal(show(0,[]),Port.rooms.length);
   show(.15,[p]);
   assert.equal(roofs.alpha[1],.5);
-  assert.equal(show(.3,[p]),5);
+  assert.equal(show(.3,[p]),Port.rooms.length-1);
   assert.equal(show(.45,[p],true),0);
   p.unit.hp=0;
   p.fallen=.46;
-  assert.equal(show(4,[p]),5);
-  assert.equal(show(7,[p],false,0),5);
-  assert.equal(show(7.32,[p]),6);
+  assert.equal(show(4,[p]),Port.rooms.length-1);
+  assert.equal(show(7,[p],false,0),Port.rooms.length-1);
+  assert.equal(show(7.32,[p]),Port.rooms.length);
   assert.equal(roofs.alpha[1],1);
   let time=8;
   for (const room of Port.rooms.filter(r=>r.yard)) {
@@ -114,9 +114,9 @@ test('各屋顶独立淡出、恢复，常显室内和跟随倒地队员均能�
       const q=Port.point(x+w/2,y+h/2);
       return {id:1,...q,unit:{...q,hp:100}};
     };
-    assert.equal(show(++time,[pose(room.yard)]),6,room.title);
-    assert.equal(show(++time,[pose(room.zones[1].box)]),5,room.title);
-    assert.equal(show(++time,[pose(room.yard)]),6,room.title);
+    assert.equal(show(++time,[pose(room.yard)]),Port.rooms.length,room.title);
+    assert.equal(show(++time,[pose(room.zones[1].box)]),Port.rooms.length-1,room.title);
+    assert.equal(show(++time,[pose(room.yard)]),Port.rooms.length,room.title);
   }
 });
 
@@ -153,12 +153,14 @@ test('逐帧检查十种姿势，膝踝投影不超过骨长，交接时双脚�
 
 test('垂直全景、跟随与最大放大时的角色像素尺寸沿用扩建前的基准',()=>{
   const field=Object.create(Field.prototype);
-  const screens=[[390,844,0],[1024,768,165.59],[1280,720,208.63],[1366,768,222.65],
-    [1440,900,234.71875],[1920,1080,282.47],[2560,1440,286]];
-  for (const [w,h,edge] of screens) {
-    const before=Math.max(.09,Math.min((w-2*edge)/2140,h/1836));
+  const screens=[[390,844,0,0],[1024,768,142.59375,165.59375],[1280,720,144.75,208.625],
+    [1366,768,145.46875,222.640625],[1440,900,151.765625,234.71875],
+    [1920,1080,202.359375,282.46875],[2560,1440,235.5,286]];
+  for (const [w,h,edge,oldEdge] of screens) {
+    const before=Math.max(.09,Math.min((w-2*oldEdge)/2140,h/1836));
     Object.assign(field,Field.framing(w,h,edge));
     assert.ok(Port.height*field.fit<h);
+    assert.ok(Port.width*field.fit<=w-2*edge);
     for (const zoom of [1,2.65,4.5]) {
       field.zoom=zoom;
       const old=before*League.clamp(.64/before,1,1.84)/Math.pow(zoom,.22);

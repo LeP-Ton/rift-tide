@@ -37,11 +37,11 @@
   }
   const routes = {};
   for (const site of Port.sites) {
-    routes[site.name] = lanes[site.name].map(({title,group,exit,points}) => {
+    routes[site.name] = lanes[site.name].map(({title,group,exit,points,coast}) => {
       const via = points.map(([x,y]) => fromPlan(x,y));
       const tail = distanceVia(via[0], [...via.slice(1), site]);
       const lengths = Array.from({length:5}, (_,i) => distanceVia(Port.spawn(true,i), [via[0]]) + tail);
-      return {title,group,exit,via,lengths};
+      return {title,group,exit,via,lengths,coast};
     });
   }
 
@@ -126,7 +126,10 @@
           if (occupied >= 2) continue;
           // 分开估计入口和出口的等待。同一支队伍再次访问本区时优先换路。
           const waiting = occupied * 1.5 + (exits.get(option.exit) || 0) * 1.8;
-          const cost = option.lengths[u.slot] / u.speed + waiting
+          // 靠近外街的非携带队员可分担绕行，入口已有人时恢复完整路程代价。
+          const nearCoast = name==='A' ? u.slot<=1 : u.slot>=3;
+          const detour = option.coast && nearCoast && !carrying && !occupied;
+          const cost = option.lengths[u.slot] / u.speed * (detour ? .65 : 1) + waiting
             + (previous.includes(option) ? 6 : 0) + (u.lastApproach === option ? 3 : 0)
             + this.rng() * (carrying ? 3 : 7);
           if (cost < min) {

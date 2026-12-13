@@ -8,9 +8,12 @@ const count=Number(process.argv[2] || 200);
 const offset=Number(process.argv[3] || 0);
 assert.ok(Number.isInteger(count) && count>0 && Number.isInteger(offset) && offset>=0);
 const section=()=>({回合:0,进攻获胜:0,穿过前厅内门:0,穿过侧廊内门:0,两门都用:0,进入目标区:0});
+// 只记录实际走出原边界的存活队员，按回合去重，不依赖开局的选路名称。
+const wingEvents=['西侧扩建带','东侧扩建带','任一扩建带','西北角','东北角','西南角','东南角'];
 const stats={
   比赛数:count,样本起始编号:offset,回合数:0,进攻获胜:0,完成接入:0,交战总秒数:0,
   区域:{A:section(),B:section()},
+  扩建带到访:Object.fromEntries(wingEvents.map(k=>[k,{任一方:0,进攻方:0,防守方:0}])),
   进入房间的回合数:Object.fromEntries(Port.rooms.map(room=>[room.title,0])),
   各房间可走采样数:Object.fromEntries(Port.rooms.map(room=>[room.title,0])),
   结束原因:{},分路次数:{},预设末段:{A:{},B:{}},
@@ -97,6 +100,18 @@ for (let i=offset;i<offset+count;i++) {
       }
       if (game.tick%5) continue;
       assert.ok(Nav.free(u.x,u.y,10));
+      const side=u.x<400?'西':u.x>Port.width-400?'东':'';
+      if (side) {
+        const countVisit=key=>{
+          const team=u.team===game.attack?'进攻方':'防守方';
+          const record=stats.扩建带到访[key];
+          if (!seen.has(key)) {seen.add(key);record.任一方++}
+          if (!seen.has(key+team)) {seen.add(key+team);record[team]++}
+        };
+        countVisit(side+'侧扩建带');
+        countVisit('任一扩建带');
+        if (u.y<500 || u.y>Port.height-400) countVisit(side+(u.y<500?'北角':'南角'));
+      }
       const room=Port.roomAt(u);
       if (room && !visited.has(room)) {
         visited.add(room);

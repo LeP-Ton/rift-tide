@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晴湾港 · 东西扩图 · 裂潮行动</title>
+<style>
+:root{color-scheme:dark;--ink:#f3f6f7;--sea:#4af1d4;--sand:#ffcc89;--line:#2a414f;--muted:#a6bdc9}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 20% -20%,#143b42,transparent 56%),#08131c;color:var(--ink);font:15px/1.65 "Microsoft YaHei UI","PingFang SC",sans-serif}
+main{max-width:1320px;margin:auto;padding:0 38px 40px}
+header,.brand,.tools,.tabs,footer{display:flex;align-items:center}
+header,footer,.tools{justify-content:space-between;gap:12px}
+header{height:72px;border-bottom:1px solid var(--line)}
+.brand{font-size:20px;font-weight:900;letter-spacing:2px;gap:10px;font-style:italic}
+.brand svg{width:34px;fill:var(--sea)}
+.brand span{color:var(--muted);font-size:12px;letter-spacing:2px;border-left:1px solid var(--line);padding-left:16px;margin-left:6px;font-weight:500;font-style:normal}
+a{color:var(--sea);text-underline-offset:4px}
+.play{background:var(--sea);color:#05201f;text-decoration:none;font-weight:800;padding:7px 19px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.play:hover{background:#bcfff6}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(25px,3vw,38px);letter-spacing:1px;line-height:1.25}
+.intro{margin:28px 0 22px;display:flex;gap:30px;align-items:center;justify-content:space-between}
+.intro p{font-size:14px;color:var(--muted);margin-top:7px}
+.stats{display:flex;gap:35px}
+.stats span{font-size:13px;color:var(--muted)}
+.stats strong{display:block;font:700 27px/1.3 Bahnschrift,Arial,sans-serif;color:var(--ink)}
+.stats span:nth-child(2) strong{color:var(--sea)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 306px;border:1px solid var(--line);background:#0d1d28}
+figure{border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;background:#09151f}
+.stage{position:relative;aspect-ratio:8/5;overflow:hidden;isolation:isolate;--split:50%;background:#0a1c27}
+.stage img,.stage input{width:100%;height:100%;inset:0;position:absolute;display:block;user-select:none}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.stage input{opacity:0;margin:0;cursor:ew-resize;touch-action:pan-y}
+.stage:focus-within{outline:2px solid var(--sea);outline-offset:-2px}
+#handle{position:absolute;top:0;height:100%;left:var(--split);width:2px;background:white;box-shadow:0 0 6px #000b;transform:translateX(-1px)}
+#handle b{position:absolute;display:grid;place-content:center;left:50%;top:50%;transform:translate(-50%,-50%);background:#f6fffd;color:#0f3441;box-shadow:0 2px 12px #07161e99;width:34px;height:34px;border-radius:50%;font-size:19px}
+.tools{padding:13px 17px;border-top:1px solid var(--line)}
+button{font:inherit;color:inherit;background:#102633;cursor:pointer;border:1px solid #35505d;padding:8px 6px;font-size:14px}
+button:focus-visible,a:focus-visible{outline:2px solid white;outline-offset:2px}
+button:hover{border-color:var(--sea);color:white}
+button[aria-pressed=true]{background:#12473f;color:#8fffe9;border-color:var(--sea);font-weight:bold}
+.tabs{gap:5px}
+.tabs button{font-size:13px;min-width:62px;padding:5px 10px}
+.tabs button:first-child[aria-pressed=true]{color:var(--sand);border-color:#d69d57;background:#443322}
+.tools span{font-size:13px;color:var(--muted)}
+aside{padding:20px;display:flex;flex-direction:column;gap:14px}
+h2{font-size:19px;letter-spacing:1px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;align-items:stretch}
+nav button{grid-column:span 2}
+nav button{padding:10px 4px}
+.compare{margin:25px 0 30px}
+.compare p,.charts p{color:#aac1cc;margin:6px 0 12px;font-size:14px}
+.compare table{width:100%;border-collapse:collapse;color:var(--ink);font-variant-numeric:tabular-nums}
+.compare th,.compare td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line)}
+.compare th:first-child,.compare td:first-child{text-align:left}
+.compare th{background:#162836;font-weight:500}
+.compare td:last-child{color:var(--sea)}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:35px}
+.track{display:grid;grid-template-columns:6em 1fr 4.2em;align-items:center;gap:8px;font-size:14px;margin-top:8px}
+.track span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.track i{height:8px;background:#243849}
+.track b{height:100%;display:block;background:var(--sea)}
+.charts article:first-child b{background:var(--sand)}
+#detail{padding-top:15px;border-top:1px solid var(--line)}
+#detail h2{display:flex;justify-content:space-between;align-items:center}
+#gain{color:var(--sea);font-size:15px;letter-spacing:0}
+#dimension{font:600 18px/1.6 Bahnschrift,Arial,sans-serif;margin-top:6px}
+#dimension span{color:var(--sand)}
+#note{font-size:14px;color:#c3d4db;margin:7px 0 10px}
+#links{display:flex;gap:16px;font-size:13px;margin-top:auto}
+#links a:first-child{color:var(--sand)}
+details{margin:20px 0;color:#c0d3dd;border-bottom:1px solid var(--line);padding:0 0 16px}
+summary{cursor:pointer;font-weight:700;color:var(--ink)}
+details p{margin-top:12px;max-width:84ch}
+footer{font-size:13px;color:var(--muted);flex-wrap:wrap}
+footer div{display:flex;flex-wrap:wrap;gap:12px}
+@media(max-width:1050px){
+  .layout{grid-template-columns:1fr}figure{border-right:none}aside{border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr}aside>h2{grid-column:1/-1}
+  nav{grid-area:2/1/4/2}
+  #detail{border:0;padding:0}.intro{flex-wrap:wrap;gap:16px}main{padding:0 22px 30px}
+}
+@media(max-width:640px){
+  header{height:60px}.brand{font-size:18px}.brand span{display:none}.play{font-size:13px}
+  main{padding:0 13px 25px}.intro{margin:18px 0 14px;gap:12px}.intro p{font-size:13px}.stats{width:100%;justify-content:space-between;gap:0}.stats strong{font-size:20px}.stats span{font-size:12px}
+  .tools{padding:9px 6px;justify-content:center}.tools span{display:none}aside{display:block;padding:13px}aside>h2{display:none}
+  #detail{margin:12px 0 5px;padding-top:10px;border-top:1px solid var(--line)}#detail h2{font-size:17px}
+  nav button{font-size:13px;padding:8px 2px}.charts{grid-template-columns:1fr;gap:20px}.compare th,.compare td{padding:8px 5px;font-size:13px}
+  .tabs{width:100%}.tabs button{flex:1}#handle b{width:26px;height:26px;font-size:15px}details{font-size:14px}
+}
+.compare strong{color:var(--sea)}
+.compare .paired{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.compare h3{font-size:16px;margin:10px 0}
+@media(max-width:850px){.compare .paired{grid-template-columns:1fr;gap:12px}}
+.heat{border-block:1px solid var(--line);padding:20px 0;margin-top:28px}
+.heat .switches{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0}
+.heat .switches div{display:flex;gap:5px}
+.switches button{padding:6px 18px}
+.heat canvas{width:100%;display:block;cursor:crosshair;border:1px solid var(--line)}
+.key{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:13px;color:#c8dbe0}
+.key b{font-weight:normal;display:inline-flex;gap:5px;align-items:center}
+.key b:before{content:'';width:10px;height:10px;background:var(--swatch)}
+#reading{display:block;color:var(--sea);margin:10px 0;font-size:14px;font-variant-numeric:tabular-nums}
+.heat .chart{max-width:960px;margin:auto}
+@media(max-width:670px){.switches button{padding:6px;font-size:13px}.key{gap:7px;font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M4 36 14 9l30-4-20 16 2-7-8 2zM44 12 34 39 4 43l20-16-2 7 8-2z"/></svg>裂潮行动<span>地图更新　/　2026.12.13</span></div>
+  <a class="play" href="../../index.html">进入观战　↗</a>
+</header>
+<div class="intro">
+  <div><h1>晴湾港 · 东西扩图</h1><p>拖动白线对照两版晴湾港。切换四角近景，或向下查看队员实际走过的路线。</p></div>
+  <div class="stats">
+    <span>场地范围<strong>3200 × 1920</strong></span>
+    <span>可走面积增长<strong>54.60%</strong></span>
+    <span>边路到访回合<strong>99.19%</strong></span>
+  </div>
+</div>
+<div class="layout">
+  <figure>
+    <div class="stage">
+      <img id="current" src="新-open.jpg" alt="扩图后的室内全景">
+      <img id="old" src="旧-open.jpg" alt="扩图前的室内全景">
+      <div id="handle" aria-hidden="true"><b>‹ ›</b></div>
+      <input aria-label="扩图前画面占比" type="range" min="0" max="100" value="50">
+    </div>
+    <figcaption class="tools">
+      <div class="tabs"><button data-split="100">扩图前</button><button data-split="50">左右对照</button><button data-split="0">扩图后</button></div>
+      <span>左侧为扩图前　·　右侧为扩图后</span>
+    </figcaption>
+  </figure>
+  <aside>
+    <h2>选择视角</h2>
+    <nav aria-label="地图及实机画面">
+      <button data-scene="open">室内全景</button><button data-scene="roof">自动屋顶</button>
+      <button data-scene="charts">西北海图馆</button><button data-scene="signal">东北信号站</button>
+      <button data-scene="fish">西南鱼市</button><button data-scene="works">东南车间</button>
+      <button data-scene="west">西侧街道</button><button data-scene="east">东侧泊位</button>
+      <button data-scene="walk">开局分流</button><button data-scene="passage">接近目标</button>
+    </nav>
+    <div aria-live="polite" id="detail">
+      <h2><span id="title"></span><span id="gain"></span></h2>
+      <p id="dimension"></p><p id="note"></p>
+    </div>
+    <div id="links"><a href="旧-open.jpg">扩图前原图 ↗</a><a href="新-open.jpg">扩图后原图 ↗</a></div>
+  </aside>
+</div>
+<section class="compare heat" id="heat">
+  <h2>新旧地图通行热图</h2>
+  <p>两版按相同的世界比例绘制，白色虚线标出原有东西边界。各取首组前 100 场，统计存活队员实际走过的格子。队员到访的格子从 1,230 增至 1,879，增长 52.8%。点击或移动指针可以查看每格的到访率。</p>
+  <div class="chart">
+    <div class="switches">
+      <div><button data-version="0">扩图前</button><button data-version="1">扩图后</button></div>
+      <div><button data-team="任一方">双方</button><button data-team="进攻方">进攻方</button><button data-team="防守方">防守方</button></div>
+    </div>
+    <canvas id="traffic" width="1440" height="864" aria-label="以海岸线为参照的队员通行热图，虚线外为新增空间"></canvas>
+    <output id="reading"></output>
+    <div class="key">到访回合占比<b style="--swatch:#3192ea">低于 1%</b><b style="--swatch:#30dbdb">1% 起</b><b style="--swatch:#a9ef8b">5% 起</b><b style="--swatch:#ffbd4d">10% 起</b><b style="--swatch:#ff5e43">20% 及以上</b></div>
+  </div>
+</section>
+<section class="compare">
+  <h2>出生区两侧有多少人走过</h2>
+  <p>新版 15,111 个回合中，有 <strong>14,989 个回合</strong>至少一人进入东西两侧新增区域。单看进攻方，11,786 个回合走出了原边界。防守队员交替经过北侧两座边厅，轮换南门与远端侧门，进攻队员根据出生位、携带任务和入口拥挤程度选择是否绕行。</p>
+  <div class="paired">
+  <div><h3>新增区域的到访回合占比</h3><table>
+<thead><tr><th scope="col">范围</th><th scope="col">进攻方</th><th scope="col">防守方</th><th scope="col">任一方</th></tr></thead>
+<tbody>
+<tr><td>西侧 400 单位</td><td>36.66%</td><td>49.09%</td><td>67.84%</td></tr>
+<tr><td>东侧 400 单位</td><td>41.33%</td><td>47.06%</td><td>68.82%</td></tr>
+<tr><td>任一侧</td><td>78.00%</td><td>96.15%</td><td>99.19%</td></tr>
+</tbody>
+</table>
+    <p>同一回合可能先后走过两侧，也可能双方都经过同一侧。合计按回合去重。</p></div>
+  <div><h3>四座新建筑的实际到访</h3><table>
+<thead><tr><th scope="col">位置</th><th scope="col">建筑</th><th scope="col">回合数</th><th scope="col">占比</th></tr></thead>
+<tbody>
+<tr><td>西北</td><td>海图馆</td><td>7,565</td><td>50.06%</td></tr>
+<tr><td>东北</td><td>信号站</td><td>7,546</td><td>49.94%</td></tr>
+<tr><td>西南</td><td>鱼市行栈</td><td>5,540</td><td>36.66%</td></tr>
+<tr><td>东南</td><td>机修车间</td><td>6,753</td><td>44.69%</td></tr>
+</tbody>
+</table>
+    <p>建筑横跨新旧边界。进到房间和走出旧边界分别统计。</p></div>
+  </div>
+  <div class="paired">
+  <div><h3>场地和室内空间</h3><table>
+<thead><tr><th scope="col">指标</th><th scope="col">扩图前</th><th scope="col">扩图后</th></tr></thead>
+<tbody>
+<tr><td>全图宽度</td><td>2,400</td><td>3,200</td></tr>
+<tr><td>可站立采样点</td><td>691,005</td><td>1,068,280</td></tr>
+<tr><td>室内采样点</td><td>322,418</td><td>462,430</td></tr>
+<tr><td>目标间步行距离</td><td>1,612.12</td><td>1,942.01</td></tr>
+<tr><td>可进入的建筑</td><td>6</td><td>10</td></tr>
+<tr><td>外门 / 内门</td><td>27 / 10</td><td>44 / 10</td></tr>
+</tbody>
+</table></div>
+  <div><h3>路程与节奏</h3>
+    <p>地图宽度增加三分之一，同时开放旧出生区旁边的封闭街块。按相同间隔采样，<strong>全图可走面积增加约 54.60%</strong>，室内可走面积增加约 43.43%。中路的玻璃花园、钟楼和喷泉保持原有相对位置。</p>
+    <p>两区向外移后，最短步行路程增加约 20.46%。三组的首次到达目标区中位时间从 17.56～17.58 秒变为 19.00～19.16 秒。回合时长中位数从 26.4～26.6 秒变为 29.7～29.9 秒。</p>
+    <p>视角保持垂直。1440 × 900 窗口下，场地显示宽度从 1,001 像素增至 1,127 像素。人物上身绘制框平均宽度仍为 24.58 像素。</p></div>
+  </div>
+</section>
+<section class="compare">
+  <h2>两区进攻胜率接近，整体略偏进攻方</h2>
+  <p>本版模拟 1,500 场，按同一组种子对照<a href="../20261213144120-晴湾港非对称街区/index.html">上一版的 1,500 场记录</a>。新版 A 区进攻方赢下 3,871 / 7,551 回合，B 区赢下 3,879 / 7,560 回合。进攻方的总胜率为 51.29%。各组的两区差距为 0.41 至 0.80 个百分点，第一组 A 区更高，其余两组 B 区更高，合并后差距缩小。</p>
+  <div class="paired"><div><h3>三组合计 · 每版 1,500 场</h3><table>
+<thead><tr><th scope="col">指标</th><th scope="col">扩图前</th><th scope="col">扩图后</th></tr></thead>
+<tbody>
+<tr><td>总回合数</td><td>15,180</td><td>15,111</td></tr>
+<tr><td>A 区进攻胜率</td><td>48.30%</td><td>51.26%</td></tr>
+<tr><td>B 区进攻胜率</td><td>50.82%</td><td>51.31%</td></tr>
+<tr><td>两区相差（百分点）</td><td>2.52</td><td>0.04</td></tr>
+<tr><td>整体进攻胜率</td><td>49.57%</td><td>51.29%</td></tr>
+<tr><td>完成接入</td><td>30.82%</td><td>33.74%</td></tr>
+</tbody>
+</table></div>
+    <div><h3>独立验证 · 每版 500 场</h3><table>
+<thead><tr><th scope="col">指标</th><th scope="col">扩图前</th><th scope="col">扩图后</th></tr></thead>
+<tbody>
+<tr><td>总回合数</td><td>5,074</td><td>5,014</td></tr>
+<tr><td>A 区进攻胜率</td><td>48.63%</td><td>51.17%</td></tr>
+<tr><td>B 区进攻胜率</td><td>51.93%</td><td>51.58%</td></tr>
+<tr><td>两区相差（百分点）</td><td>3.30</td><td>0.41</td></tr>
+<tr><td>整体进攻胜率</td><td>50.32%</td><td>51.38%</td></tr>
+<tr><td>完成接入</td><td>30.84%</td><td>33.23%</td></tr>
+</tbody>
+</table></div></div>
+  <details><summary>查看其他两组与五档表现</summary>
+    <div class="paired"><div><h3>首组 · 每版 500 场</h3><table>
+<thead><tr><th scope="col">指标</th><th scope="col">扩图前</th><th scope="col">扩图后</th></tr></thead>
+<tbody>
+<tr><td>总回合数</td><td>5,051</td><td>5,093</td></tr>
+<tr><td>A 区进攻胜率</td><td>48.18%</td><td>52.00%</td></tr>
+<tr><td>B 区进攻胜率</td><td>51.21%</td><td>51.20%</td></tr>
+<tr><td>两区相差（百分点）</td><td>3.04</td><td>0.80</td></tr>
+<tr><td>整体进攻胜率</td><td>49.71%</td><td>51.60%</td></tr>
+<tr><td>完成接入</td><td>31.30%</td><td>34.42%</td></tr>
+</tbody>
+</table></div>
+    <div><h3>复核组 · 每版 500 场</h3><table>
+<thead><tr><th scope="col">指标</th><th scope="col">扩图前</th><th scope="col">扩图后</th></tr></thead>
+<tbody>
+<tr><td>总回合数</td><td>5,055</td><td>5,004</td></tr>
+<tr><td>A 区进攻胜率</td><td>48.09%</td><td>50.60%</td></tr>
+<tr><td>B 区进攻胜率</td><td>49.26%</td><td>51.15%</td></tr>
+<tr><td>两区相差（百分点）</td><td>1.17</td><td>0.55</td></tr>
+<tr><td>整体进攻胜率</td><td>48.66%</td><td>50.88%</td></tr>
+<tr><td>完成接入</td><td>30.33%</td><td>33.55%</td></tr>
+</tbody>
+</table></div>
+    <div><h3>扩图前</h3><table>
+<thead><tr><th scope="col">玩家档位</th><th scope="col">A 区</th><th scope="col">B 区</th><th scope="col">相差（百分点）</th></tr></thead>
+<tbody>
+<tr><td>新锐</td><td>42.99%</td><td>45.97%</td><td>2.97</td></tr>
+<tr><td>熟练</td><td>45.75%</td><td>50.48%</td><td>4.73</td></tr>
+<tr><td>精英</td><td>47.63%</td><td>49.65%</td><td>2.02</td></tr>
+<tr><td>专家</td><td>51.33%</td><td>52.39%</td><td>1.06</td></tr>
+<tr><td>大师</td><td>53.94%</td><td>55.76%</td><td>1.82</td></tr>
+</tbody>
+</table></div>
+    <div><h3>扩图后</h3><table>
+<thead><tr><th scope="col">玩家档位</th><th scope="col">A 区</th><th scope="col">B 区</th><th scope="col">相差（百分点）</th></tr></thead>
+<tbody>
+<tr><td>新锐</td><td>43.69%</td><td>47.34%</td><td>3.65</td></tr>
+<tr><td>熟练</td><td>49.08%</td><td>48.20%</td><td>0.87</td></tr>
+<tr><td>精英</td><td>51.81%</td><td>52.34%</td><td>0.54</td></tr>
+<tr><td>专家</td><td>53.95%</td><td>51.62%</td><td>2.34</td></tr>
+<tr><td>大师</td><td>58.04%</td><td>57.22%</td><td>0.81</td></tr>
+</tbody>
+</table></div></div>
+    <p>每版每档各 300 场。新版新锐档两区差距最大，为 3.65 个百分点。差距先用原始胜负数据计算，再取绝对值并四舍五入。</p>
+  </details>
+</section>
+<div class="charts">
+<article><h2>A 区 · 滨海集市</h2><p>2,550 回合，共 167 种五人组合</p><div class="track"><span>集市街</span><i><b style="width:68.4%"></b></i><span>68.4%</span></div>
+<div class="track"><span>花园北门</span><i><b style="width:65.8%"></b></i><span>65.8%</span></div>
+<div class="track"><span>花市门廊</span><i><b style="width:64.5%"></b></i><span>64.5%</span></div>
+<div class="track"><span>前厅直达</span><i><b style="width:53.1%"></b></i><span>53.1%</span></div>
+<div class="track"><span>渔市西街</span><i><b style="width:49.5%"></b></i><span>49.5%</span></div>
+<div class="track"><span>钟楼西街</span><i><b style="width:48.0%"></b></i><span>48.0%</span></div>
+<div class="track"><span>集市横廊</span><i><b style="width:47.2%"></b></i><span>47.2%</span></div>
+<div class="track"><span>海滨拱廊</span><i><b style="width:46.2%"></b></i><span>46.2%</span></div>
+<div class="track"><span>西廊穿行</span><i><b style="width:32.4%"></b></i><span>32.4%</span></div>
+<div class="track"><span>海堤侧门</span><i><b style="width:24.9%"></b></i><span>24.9%</span></div></article>
+<article><h2>B 区 · 工业船坞</h2><p>2,543 回合，共 151 种五人组合</p><div class="track"><span>钟楼连廊</span><i><b style="width:74.2%"></b></i><span>74.2%</span></div>
+<div class="track"><span>前厅直达</span><i><b style="width:68.5%"></b></i><span>68.5%</span></div>
+<div class="track"><span>喷泉街</span><i><b style="width:63.9%"></b></i><span>63.9%</span></div>
+<div class="track"><span>花园北街</span><i><b style="width:60.5%"></b></i><span>60.5%</span></div>
+<div class="track"><span>车间北廊</span><i><b style="width:57.2%"></b></i><span>57.2%</span></div>
+<div class="track"><span>沿海栈道</span><i><b style="width:49.2%"></b></i><span>49.2%</span></div>
+<div class="track"><span>钟楼北门</span><i><b style="width:47.1%"></b></i><span>47.1%</span></div>
+<div class="track"><span>东廊穿行</span><i><b style="width:39.7%"></b></i><span>39.7%</span></div>
+<div class="track"><span>东堤环道</span><i><b style="width:25.6%"></b></i><span>25.6%</span></div>
+<div class="track"><span>仓库东门</span><i><b style="width:14.1%"></b></i><span>14.1%</span></div></article>
+</div>
+<section class="compare">
+<p>上图统计新版首组 500 场各路线被选用的回合占比。五名队员每回合各选一条不同路线，单区合计约 500%。选定后可能中途改道，实际经过位置见通行热图。</p>
+<details><summary>地图测量、抽样和浏览器验证方式</summary>
+<p>基线为 0efada1。两版三组起始编号均为 0、12000 和 24000，每组连续 500 场。每场使用独立档案，种子取 715091 加编号乘 37813，按编号循环五个实力档位。按目标区合并回合胜负。调试所用样本另取编号，不进入三组汇总。</p>
+<p>在固定步长的交战及接入阶段每 0.2 秒记录一次存活队员的实际位置，按回合去重。热图只取两版首组的前 100 场，每格为 40 × 40 个世界单位。蓝色格至少有一次到访，未着色处在该样本中未观测到到访。可走面积另按间距 2、半径 12 在地图上均匀采样。房间停留用新版首组前 50 场中完整离开的记录。</p>
+<p>截图使用种子 1630860450，1440 × 900 窗口，开局 3.5 秒拍摄全景和各处近景。两次移动画面取 8.42 和 18.20 秒。全景按各自范围取景，近景使用相同缩放档位。七种窗口、三档倍率、十名队员共 210 组上身绘制框测量，最大差值为 0.0001 像素，绘制框包含图集留白。</p>
+<p>在隔离的浏览器中另用离线版加速推进 1,200.40 秒游戏时间，完成 34 个回合，覆盖十栋室内，未记录页面异常。该观战检查不计入胜率。</p>
+</details></section>
+<footer>
+  <span>测量记录</span>
+  <div><a href="首组.json">首组模拟</a><a href="复核.json">复核模拟</a><a href="独立验证.json">独立验证</a><a href="室内测量.json">室内测量</a><a href="画布测量.json">画布测量</a><a href="离线观战.json">离线观战</a></div>
+</footer>
+</main>
+<script src="到访数据.js"></script>
+<script>
+'use strict';
+const scenes={
+  "open": [
+    "2,400 × 1,920",
+    "3,200 × 1,920",
+    "正上方",
+    "以中路为中心，东西两岸各向外增加 400 个世界单位。人物绘制宽度沿用原来的基准。"
+  ],
+  "roof": [
+    "6 栋室内",
+    "10 栋室内",
+    "自动屋顶",
+    "新建的四座边厅各自开合。队员进入哪一座，就能看到那一座的室内。按 H 可常显全部室内。"
+  ],
+  "charts": [
+    "封闭街块",
+    "海图馆",
+    "西北角",
+    "市政厅西门外的海图馆有四个出入口。地板上的罗盘是地标，南边有两扇门通往集市。"
+  ],
+  "signal": [
+    "封闭街块",
+    "信号站",
+    "东北角",
+    "从市政厅东侧进入信号站，可经过仪表台两边的通道，分别走到船坞和东堤。"
+  ],
+  "fish": [
+    "封闭街块",
+    "鱼市行栈",
+    "西南角",
+    "货运站西门正对鱼市行栈。一路经北门转往商铺，另一路经行栈西门到海堤。"
+  ],
+  "works": [
+    "封闭街块",
+    "机修车间",
+    "东南角",
+    "货运站东侧接机修车间。走北廊经过仓库外侧，向东则可绕到远端的 04 号泊位。"
+  ],
+  "west": [
+    "8 条路线",
+    "10 条路线",
+    "集市一侧",
+    "西岸增加渔市西街、海堤侧门两条路线。商铺新开的西门连接外街与临海拱廊。"
+  ],
+  "east": [
+    "8 条路线",
+    "10 条路线",
+    "船坞一侧",
+    "车间北廊沿仓库通往船坞，东堤环道从泊位外侧绕开货箱。"
+  ],
+  "walk": [
+    "相同种子",
+    "相同时刻",
+    "8.42 秒",
+    "对比两队离开出生区后的分流。新街区让靠近两侧的队员可以从侧门出发。"
+  ],
+  "passage": [
+    "相同种子",
+    "相同时刻",
+    "18.20 秒",
+    "队员正从不同方向靠近目标区。外路更长，首次进入目标区和回合结束也有所推迟。"
+  ]
+};
+const el=id=>document.getElementById(id);
+const slider=document.querySelector('input');
+function split(value) {
+  const n=Number(value);
+  document.querySelector('.stage').style.setProperty('--split',n+'%');
+  el('handle').hidden=n===0 || n===100;
+  slider.value=n;
+  slider.setAttribute('aria-valuetext','左侧扩图前 '+n+'%，右侧扩图后 '+(100-n)+'%');
+  for (const button of document.querySelectorAll('[data-split]')) {
+    button.setAttribute('aria-pressed',Number(button.dataset.split)===(n===100||n===0?n:50));
+  }
+}
+function show(button) {
+  const id=button.dataset.scene, label=button.textContent;
+  const [before,after,gain,note]=scenes[id];
+  for (const b of document.querySelectorAll('[data-scene]')) b.setAttribute('aria-pressed',b===button);
+  for (const [img,prefix,version] of [[el('old'),'旧','扩图前'],[el('current'),'新','扩图后']]) {
+    img.src=prefix+'-'+id+'.jpg';
+    img.alt=version+'的'+label;
+  }
+  el('title').textContent=label;
+  el('gain').textContent=gain;
+  el('dimension').innerHTML='<span>'+before+'</span> → '+after;
+  el('note').textContent=note;
+  el('links').firstElementChild.href=el('old').src;
+  el('links').lastElementChild.href=el('current').src;
+}
+for (const b of document.querySelectorAll('[data-scene]')) b.onclick=()=>show(b);
+for (const b of document.querySelectorAll('[data-split]')) b.onclick=()=>split(b.dataset.split);
+slider.oninput=()=>split(slider.value);
+split(50);
+show(document.querySelector('[data-scene]'));
+// 让两版复用相同的世界比例，旧图的左右留白与新增的 400 单位一一对应。
+const plot=el('traffic'), c=plot.getContext('2d');
+const bases=['旧','新'].map(prefix=>{const img=new Image();img.src=prefix+'-open.jpg';return img});
+let version=1, team='任一方';
+function refresh() {
+  const base=bases[version], stats=visits[version];
+  if (!base.naturalWidth) return;
+  const {列数:cols,行数:rows,全景比例:fit,回合数:rounds}=stats;
+  const w=cols*stats.每格边长*fit,h=rows*stats.每格边长*fit;
+  const size=plot.height/rows, left=(plot.width-cols*size)/2;
+  c.fillStyle='#0b1b26';
+  c.fillRect(0,0,plot.width,plot.height);
+  c.globalAlpha=.58;
+  c.drawImage(base,(base.width-w)/2,(base.height-h)/2,w,h,left,0,cols*size,plot.height);
+  c.globalAlpha=1;
+  const colors=['#3192ea8c','#30dbdbac','#a9ef8bd4','#ffbd4dec','#ff5e43ee'];
+  stats[team].forEach((n,i)=>{
+    if(!n) return;
+    const rate=n/rounds;
+    c.fillStyle=colors[rate<.01?0:rate<.05?1:rate<.1?2:rate<.2?3:4];
+    c.fillRect(left+i%cols*size,Math.floor(i/cols)*size,size,size);
+  });
+  c.setLineDash([10,7]);
+  c.strokeStyle='white';
+  c.lineWidth=2;
+  for (const x of [10*size,plot.width-10*size]) {
+    c.beginPath();c.moveTo(x,0);c.lineTo(x,plot.height);c.stroke();
+  }
+  for (const button of document.querySelectorAll('#heat button')) {
+    const pressed=button.dataset.team ? button.dataset.team===team : Number(button.dataset.version)===version;
+    button.setAttribute('aria-pressed',pressed);
+  }
+  el('reading').textContent=(version?'扩图后':'扩图前')+' · '+team+' · '+rounds.toLocaleString('en-US')+' 回合，共到过 '+stats[team].filter(Boolean).length.toLocaleString('en-US')+' 格';
+}
+function inspectCell(e) {
+  const rect=plot.getBoundingClientRect(),data=visits[version];
+  const x=Math.floor((e.clientX-rect.left)*80/rect.width)-(80-data.列数)/2;
+  const y=Math.floor((e.clientY-rect.top)*data.行数/rect.height);
+  if (x<0 || y<0 || y>=data.行数 || x>=data.列数) {
+    el('reading').textContent='旧版地图边界之外';
+    return;
+  }
+  const n=data[team][y*data.列数+x];
+  el('reading').textContent='第 '+(x+1)+' 列，第 '+(y+1)+' 行 · '+team+'经过 '+n+' 回合（'+(100*n/data.回合数).toFixed(1)+'%）';
+}
+for (const img of bases) img.onload=refresh;
+for (const button of document.querySelectorAll('#heat button')) button.onclick=()=>{
+  if (button.dataset.team) team=button.dataset.team;
+  else version=Number(button.dataset.version);
+  refresh();
+};
+plot.addEventListener('pointermove',inspectCell);
+plot.addEventListener('click',inspectCell);
+plot.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse') refresh()});
+refresh();
+</script>
+</body>
+</html>

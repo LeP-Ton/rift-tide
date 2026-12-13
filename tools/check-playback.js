@@ -66,7 +66,7 @@ async function check(page) {
       if (viewTest.scene.roofs.alpha.some(a=>a>0&&a<1)) fade++;
       if (pass%24===0) await new Promise(r=>setTimeout(r,1));
     }
-    if (steps*Arena.DT<1200 || rooms.size!==6 || grades.size!==3 ||
+    if (steps*Arena.DT<1200 || rooms.size!==Port.rooms.length || grades.size!==3 ||
         !roomAudio['室外'] || !roomAudio['货运站'] || !landing || !raises || !fade) {
       throw Error('未覆盖预期场景');
     }

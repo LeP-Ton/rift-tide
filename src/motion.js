@@ -66,7 +66,8 @@
   }
 
   function separate(live,k) {
-    const normal=Math.min(60,43*k), limit=Math.min(35,normal*.84);
+    // 横向扩图后全景像素密度降低，留出足够的肩宽，但不增加单人最大偏移。
+    const normal=Math.min(67,43*k), limit=Math.min(35,normal*.84);
     for (let pass=0;pass<8;pass++) {
       let any=false;
       for (let i=0;i<live.length;i++) for (let j=i+1;j<live.length;j++) {
@@ -93,7 +94,7 @@
       }
       if (!any) return;
     }
-    const span=Math.min(56,36*k);
+    const span=Math.min(65,36*k);
     for (const p of live) makeSpace(p,live,limit,span);
     for (let i=0;i<live.length;i++) for (let j=0;j<i;j++) {
       if (Nav.dist(live[i],live[j])<span-1) separatePair(live[i],live[j],live,limit,span);
