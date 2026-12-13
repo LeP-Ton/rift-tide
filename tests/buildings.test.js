@@ -2,7 +2,7 @@
 
 const test=require('node:test');
 const assert=require('node:assert/strict');
-for (const name of ['port','navigation','paint','plants','props','fixtures','roofs','architecture']) require('../src/'+name);
+for (const name of ['port','navigation','paint','roofs','fixtures','architecture']) require('../src/'+name);
 
 test('同一模组再次拼装只平移，家具、分区和门洞不共享可变数据',()=>{
   const shifted=([x,y,...rest])=>[x+67,y-93,...rest];
@@ -37,26 +37,59 @@ test('室内扩建保留十座可进入建筑，逐屋计算扣除墙体和家�
   }
 });
 
-test('室内外陈设只按平面几何绘制，所有屋面只等比采样裸材',()=>{
-  const art=new Paint.Art([]);
-  const allowed=[[564,240,125,159],[43,855,74,133],[952,877,120,36],[746,1108,57,116]];
-  art.images.canopies={naturalWidth:1254};
-  let samples=0;
-  const noop=()=>{}, gradient=()=>({addColorStop:noop});
-  // 记录静态场景的采样及缩放。旧道具贴图和整个屋面都不应出现在这条绘制路径中。
+test('室内物品由等比顶面组成，不读斜视贴图或改变碰撞框',()=>{
+  const items=Port.rooms.flatMap(r=>r.items);
+  const previous=structuredClone(items);
+  const noop=()=>{},gradient=()=>({addColorStop:noop});
+  const forbidden=()=>assert.fail('室内物品只能使用平面旋转和平移、等比缩放及圆形开口');
+  let clips=0,depth=0;
   const c=new Proxy({
     createLinearGradient:gradient,createRadialGradient:gradient,
+    save(){depth++},
+    restore(){assert.ok(--depth>=0)},
     scale(x,y){assert.ok(x>0 && x===y)},
-    arc(x,y,r){assert.ok(Number.isFinite(x+y+r) && r>=0)},
-    ellipse(){assert.fail('圆形道具不能因投影成为椭圆')},
+    arc(x,y,r){assert.ok(Number.isFinite(x+y+r) && r>0)},
+    clip(){clips++},
+    transform:forbidden,setTransform:forbidden,drawImage:forbidden,ellipse:forbidden
+  },{get:(obj,key)=>obj[key]??noop});
+  assert.equal(items.length,57);
+  assert.equal(new Set(items.map(item=>item[4])).size,14);
+  for (const item of items) {
+    const before=clips;
+    Fixtures.draw(c,item);
+    assert.equal(depth,0);
+    assert.ok(clips>before,'物品应裁切在自身平面范围内');
+  }
+  assert.deepEqual(items,previous);
+});
+
+test('室内仅保留两处地板嵌花，屋面和室外道具沿用原图集',t=>{
+  const art=new Paint.Art([]);
+  for (const key of ['canopies','interiors','props']) art.images[key]={key,naturalWidth:1254};
+  const counts={canopies:0,interiors:0,props:0};
+  const inlays=[];
+  const noop=()=>{}, gradient=()=>({addColorStop:noop});
+  // 记录场地绘图路径的实际采样调用，排除屏幕像素取整和角色动画的影响。
+  const c=new Proxy({
+    createLinearGradient:gradient,createRadialGradient:gradient,
+    scale(x,y){assert.equal(Math.abs(x),Math.abs(y))},
     drawImage(image,x,y,w,h,u,v,s,d) {
-      assert.equal(image,art.images.canopies);
-      assert.ok(allowed.some(p=>p.every((a,i)=>a===[x,y,w,h][i])));
-      assert.ok(Number.isFinite(u+v) && Math.abs(s/w-d/h)<1e-9);
-      samples++;
+      assert.ok(x>=0 && x+w<=1254 && y>=0 && y+h<=1254);
+      assert.ok(w>0 && h>0 && s>0 && d>0 && Number.isFinite(u+v));
+      assert.ok(Math.abs(s/w-d/h)<1e-9,image.key+' '+[w,h,s,d]);
+      if (image.key==='interiors') inlays.push([x,y]);
+      counts[image.key]++;
     }
   },{get:(obj,key)=>obj[key]??noop});
-  Architecture.paint(c,art,noop);
+  const draw=Fixtures.draw,seen=[];
+  try {
+    Fixtures.draw=(ctx,item)=>{seen.push(item);draw(ctx,item)};
+    Architecture.paint(c,art,noop);
+  } finally {
+    Fixtures.draw=draw;
+  }
+  assert.deepEqual(seen,Port.rooms.flatMap(r=>r.items));
+  assert.deepEqual(inlays,[[631,317],[945,317]]);
   const styles=new Set();
   for (const room of Port.rooms) {
     for (const {roof,box:[x,y,w,h]} of room.zones || [room]) {
@@ -66,7 +99,11 @@ test('室内外陈设只按平面几何绘制，所有屋面只等比采样裸�
     }
   }
   assert.equal(styles.size,20);
-  assert.ok(samples>0);
+  for (const [key,n] of Object.entries(counts)) assert.ok(n>0,key);
+  for (const key of Object.keys(counts)) {
+    for (const [s,d] of [[96,21],[19,97]]) art.draw(c,key,0,0,0,s,d);
+  }
+  t.diagnostic(JSON.stringify(counts));
 });
 
 test('建筑名牌贴在外墙并避开门洞和盆栽',()=>{

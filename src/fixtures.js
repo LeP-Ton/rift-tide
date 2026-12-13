@@ -2,8 +2,8 @@
 
 (() => {
   const {disc,line,poly,tau}=Paint;
-  const {rect,rounded,shade,bolts,panel,wood}=Props;
-  const gold='#edbd71', ink='#263142';
+  const ink='#263142',gold='#edbd71';
+  const greens=['#154237','#286a3c','#468949','#8cae45','#b6d454'];
   const fabrics=[
     ['#226882','#7fc1c4','#e9caa0'],
     ['#a64643','#db7255','#ffdba5'],
@@ -13,191 +13,326 @@
   const fruitColors=[
     ['#fff49a','#f3bc42','#9b5d21'],
     ['#ffcf83','#ed9733','#a5502e'],
-    ['#ffac79','#d5503a','#85382b'],
-    ['#bfd973','#71934d','#335d3e']
+    ['#ffac79','#d5503a','#85382b']
   ];
 
-  function fabric(c,x,y,w,h,colors,rand,pattern) {
-    const [base,stripe,thread]=colors;
-    rounded(c,x,y,w,h,1.8,shade(c,x,y,w,h,[stripe,base,base]),'#402e37',.85);
-    for (const t of (pattern%2?[.22,.64,.87]:[.14,.40,.85])) {
-      const u=x+t*w;
-      rect(c,u,y+.8,t===.40?w*.17:1.4,h-1.6,stripe);
-      line(c,u+1.1,y+1,u+1.1,y+h-1,thread,.9);
+  const palettes={
+    brown:['#eabb78','#a76b42','#794731','#ffe0a1'],
+    iron:['#92a8bd','#566b85','#283952','#c4d6e3'],
+    cobalt:['#527ca4','#314e77','#203354','#88bfdf']
+  };
+
+  function rounded(c,x,y,w,h,r,fill,stroke,width=1) {
+    c.beginPath();
+    c.roundRect(x,y,w,h,r);
+    if (fill) {
+      c.fillStyle=fill;
+      c.fill();
     }
-    for (let i=0;i<Math.round(w*h*.26);i++) {
-      const u=x+1+rand()*(w-2),v=y+1+rand()*(h-2);
-      line(c,u,v,Math.min(x+w-1,u+.4+rand()),v+rand()*.46,i%3?'#fff4d933':'#33284049',.48);
-    }
-    for (const d of [h*.27,h*.72]) {
-      line(c,x+1.6,y+d,x+w-1.6,y+d+.65,'#3725374f',1.35);
-      line(c,x+1.6,y+d+.95,x+w-1.6,y+d+1.4,'#ffeece73',.62);
-    }
-    for (const v of [y+2.4,y+h-2.4]) {
-      line(c,x+1.8,v,x+w-1.8,v,'#402e375c',.6);
-      for (let u=x+2;u<x+w-2;u+=3) line(c,u,v,u+1.3,v,thread,.65);
+    if (stroke) {
+      c.strokeStyle=stroke;
+      c.lineWidth=width;
+      c.stroke();
     }
   }
 
+  function shade(c,x,y,w,h,stops) {
+    const g=c.createLinearGradient(x,y,x+w,y+h);
+    stops.forEach((color,i)=>g.addColorStop(i/(stops.length-1),color));
+    return g;
+  }
+
+  function bolts(c,x,y,w,h,r=1.5,tint='#e2e6d9') {
+    for (const u of [x,x+w]) for (const v of [y,y+h]) {
+      disc(c,u,v,r,tint,ink,.65);
+      line(c,u-r*.44,v+r*.34,u+r*.44,v-r*.34,'#34445b',.55);
+    }
+  }
+
+  function panel(c,x,y,w,h,palette='iron') {
+    const [light,mid,low,tint]=palettes[palette];
+    rounded(c,x+.8,y+.8,w-1.6,h-1.6,3,low,ink,1.35);
+    rounded(c,x+2,y+2,w-4,h-4,2,shade(c,x,y,w,h,[light,mid,low]),tint,.8);
+    rounded(c,x+4,y+4,w-8,h-8,1,null,low,.65);
+  }
+
+  function wood(c,x,y,w,h,rand) {
+    panel(c,x,y,w,h,'brown');
+    const colors=['#aa734a','#be8657','#a66b43','#b97c4e'];
+    const count=Math.max(2,Math.round((h-8)/9));
+    const d=(h-8)/count;
+    for (let i=0;i<count;i++) {
+      const v=y+4+i*d;
+      c.fillStyle=colors[i%colors.length];
+      c.fillRect(x+4,v,w-8,d-.65);
+      line(c,x+4,v+1,x+w-4,v+1,'#ffe1a66a',.7);
+      for (let j=0;j<4;j++) {
+        const l=x+5+rand()*(w-15), t=v+2+rand()*(d-3);
+        const length=Math.min(7+rand()*17,x+w-4-l);
+        line(c,l,t,l+length,t+rand()-.5,j%2?'#f9ca9157':'#6f4c395e',.6);
+      }
+    }
+    bolts(c,x+3.8,y+3.8,w-7.6,h-7.6,1.25,'#eac38c');
+  }
+
+  // 根、叶脉和叶尖都在地面平面上。靠体积着色区分叶片的层次。
+  function leaf(c,x,y,length,width,angle,dark,light) {
+    c.save();
+    c.translate(x,y);
+    c.rotate(angle);
+    const g=c.createLinearGradient(-width,0,width,0);
+    g.addColorStop(0,dark);
+    g.addColorStop(.42,light);
+    g.addColorStop(.54,light);
+    g.addColorStop(1,dark);
+    c.beginPath();
+    c.moveTo(0,1);
+    c.bezierCurveTo(-width,-length*.24,-width*.93,-length*.75,0,-length);
+    c.bezierCurveTo(width*.97,-length*.75,width,-length*.26,0,1);
+    c.fillStyle=g;
+    c.fill();
+    c.strokeStyle='#133f3570';
+    c.lineWidth=.55;
+    c.stroke();
+    line(c,0,0,0,-length*.91,'#d8eb8e70',.65);
+    if (length>12) {
+      for (const f of [.24,.38,.54,.69,.83]) {
+        const y=-length*f, vein=width*Math.sin(Math.PI*f);
+        line(c,-vein*.66,y-length*.10,0,y+.6,'#e0ed9b58',.51);
+        line(c,vein*.62,y-length*.10,0,y+.6,'#d8eb8e5e',.51);
+      }
+      line(c,-width*.34,-length*.29,-width*.45,-length*.52,'#fdffcb44',.6);
+    }
+    c.restore();
+  }
+
+  function blossom(c,x,y,r,angle,color,light) {
+    c.save();
+    c.translate(x,y);
+    c.rotate(angle);
+    const g=c.createRadialGradient(0,0,0,0,0,r);
+    g.addColorStop(0,color);
+    g.addColorStop(.67,light);
+    g.addColorStop(1,color);
+    for (let i=0;i<5;i++) {
+      c.beginPath();
+      c.moveTo(0,1);
+      c.quadraticCurveTo(-r*.71,-r*.58,-r*.16,-r*.92);
+      c.quadraticCurveTo(r*.45,-r*1.14,r*.40,-r*.44);
+      c.quadraticCurveTo(r*.35,-r*.27,0,1);
+      c.fillStyle=g;
+      c.fill();
+      c.strokeStyle='#70344895';
+      c.lineWidth=.5;
+      c.stroke();
+      line(c,0,-r*.18,-r*.12,-r*.58,'#ffecce75',.45);
+      c.rotate(tau/5);
+    }
+    disc(c,0,0,r*.22,'#ffc275','#925339',.65);
+    disc(c,-r*.08,-r*.06,r*.08,'#fff1c8');
+    c.restore();
+  }
+
+  function fabric(c,x,y,w,h,colors,rand,pattern) {
+    const [base,stripe,thread]=colors;
+    rounded(c,x,y,w,h,1.1,shade(c,x,y,w,h,[base,stripe,base]),'#3f2a30',.95);
+    // 纹样和锁边都在同一块矩形里，四边没有垂下的布帘。
+    for (const u of [x+2.2,x+w-2.2]) {
+      line(c,u,y+1,u,y+h-1,thread,1.1);
+      for (let v=y+2;v<y+h-1;v+=2.5) line(c,u-.6,v,u+.6,v,base,.52);
+    }
+    const mid=x+w/2;
+    if (pattern%2) {
+      for (let v=y+7;v<y+h-4;v+=10) {
+        const dx=Math.min(w*.28,4.7);
+        poly(c,[[mid-dx,v],[mid,v-4],[mid+dx,v],[mid,v+4]],base,thread,.8);
+        disc(c,mid,v,1.2,thread);
+      }
+    } else {
+      for (const d of [-.21,0,.21]) {
+        const u=mid+w*d;
+        line(c,u,y+.6,u,y+h-.6,d?base:thread,d?2:1.5);
+      }
+      for (let v=y+8;v<y+h-4;v+=9) {
+        line(c,x+1,v,x+w-1,v,thread,1.2);
+        line(c,x+1,v+1.3,x+w-1,v+1.3,'#502a2757',.65);
+      }
+    }
+    for (let i=0;i<w*h*.15;i++) {
+      const u=x+.7+rand()*(w-2.2),v=y+.7+rand()*(h-1.8);
+      line(c,u,v,u+.75,v,i%3?'#fff4d945':'#33284060',.54);
+    }
+    for (const v of [y+1.4,y+h-1.4]) line(c,x+1,v,x+w-1,v,thread,.72);
+  }
+
   function basket(c,x,y,r,skein=false) {
-    disc(c,x,y,r,'#c48949','#634730',1);
-    disc(c,x,y,r-2,'#9b683b','#F7D695',1.05);
-    for (let a=.40;a<.9;a+=.17) disc(c,x,y,r*a,null,'#e0ad6c',.75);
-    for (let i=0;i<20;i++) {
-      const a=i*tau/20, u=Math.cos(a),v=Math.sin(a);
+    disc(c,x,y,r,'#c48949','#523329',1);
+    disc(c,x,y,r-1.9,'#825031','#f5ce85',.95);
+    for (let d=1;d<r-2;d+=1.75) disc(c,x,y,d,null,'#e4ac62',.92);
+    for (let i=0;i<24;i++) {
+      const a=i*tau/24, u=Math.cos(a),v=Math.sin(a);
       line(c,x+(r-2)*u,y+(r-2)*v,x+(r-.5)*u,y+(r-.5)*v,'#7f563b',.85);
     }
-    if (skein) {
-      for (const [u,v,col] of [[-.28,.13,'#749f98'],[.22,-.27,'#f3d49a'],[.29,.26,'#b7575a']]) {
-        const s=r*.32,a=x+u*r,b=y+v*r;
-        disc(c,a,b,s,col,'#4d3935',.8);
-        disc(c,a,b,s*.64,null,'#fff2c0a3',.62);
-        disc(c,a,b,s*.35,null,'#fff2c0a3',.55);
-      }
+    if (!skein) return;
+    for (const [u,v,col] of [[-.35,.14,'#439da1'],[.05,-.35,'#f4c878'],[.32,.25,'#d44d56']]) {
+      const s=r*.34,a=x+u*r,b=y+v*r;
+      disc(c,a,b,s,col,'#462a2e',.9);
+      disc(c,a,b,s*.69,null,'#fff2c0a3',.65);
+      disc(c,a,b,s*.27,'#543134','#ffdf9a',.55);
     }
   }
 
   function textiles(c,w,h,rand) {
     wood(c,0,0,w,h,rand);
-    const length=w*.66-7;
-    const n=Math.max(2,Math.round(length/24));
+    // 每个摊位只放一组编篮，宽度变化时增减成匹的折叠布。
+    const r=Math.min(h*.214,w*.158),x=w-r-5, span=w-2*r-14;
+    const n=Math.max(2,Math.round(span/21)), step=span/n;
     const start=Math.floor(rand()*4);
     for (let i=0;i<n;i++) {
-      const a=5+i*length/n, b=7+rand()*5;
-      fabric(c,a,b,length/n-2,h-b-(i%2?12:7),fabrics[(i+start)%4],rand,i+start);
+      const u=5+i*step, v=i%2?8:5;
+      fabric(c,u,v,step-1.6,h-13,fabrics[(start+i)%4],rand,i+start);
     }
-    const x=w*.825,r=Math.min(h*.22,w*.135);
     basket(c,x,h*.27,r);
     basket(c,x,h*.73,r,true);
   }
 
-  function fruit(c,x,y,r,palette,type,rand) {
-    const [light,mid,dark]=palette;
+  function fruit(c,x,y,r,type,rand) {
+    const [light,mid,dark]=fruitColors[type];
     const angle=rand()*tau;
-    c.save();
-    c.translate(x,y);
-    c.rotate(angle);
-    const g=c.createRadialGradient(-r*.29,-r*.38,0,0,0,r*1.12);
+    const g=c.createRadialGradient(x-r*.29,y-r*.38,0,x,y,r*1.06);
     g.addColorStop(0,light);
-    g.addColorStop(.51,mid);
+    g.addColorStop(.56,mid);
     g.addColorStop(1,dark);
-    if (type===0) {
-      c.beginPath();
-      c.moveTo(0,-1.16*r);
-      c.bezierCurveTo(-r,-r*.84,-r,.60*r,0,1.12*r);
-      c.bezierCurveTo(r,.60*r,r,-r*.84,0,-1.16*r);
-      c.fillStyle=g;
-      c.fill();
-      c.lineWidth=.45;
-      c.strokeStyle=dark;
-      c.stroke();
-    } else disc(c,0,0,r,g,dark,.65);
-    for (let i=0;i<10;i++) {
-      const a=rand()*tau, p=r*Math.sqrt(rand())*.72;
-      disc(c,Math.cos(a)*p,Math.sin(a)*p,.18+rand()*.34,i%3?'#ffedb14f':'#6b452a66');
-    }
+    disc(c,x,y,r,g,dark,.42);
+    disc(c,x-r*.31,y-r*.42,r*.155,'#fff9d596');
+    // 从正上方看见果蒂和叶脉。只有果蒂方向变化，果子的投影保持圆形。
     if (type===2) {
       for (let i=0;i<5;i++) {
-        const a=i*tau/5;
-        line(c,0,0,r*.39*Math.cos(a),r*.39*Math.sin(a),'#50783e',.94);
+        const a=angle+i*tau/5;
+        line(c,x,y,x+r*.5*Math.cos(a),y+r*.5*Math.sin(a),'#345932',.92);
       }
-      disc(c,0,0,r*.12,'#b0ac51');
-    } else {
-      disc(c,0,-r*.54,r*.105,dark);
-      if (rand()<.24) Plants.leaf(c,0,-r*.64,r*.81,r*.22,.9,'#396840','#76964f');
+    } else if (rand()<.28) {
+      leaf(c,x,y,r*.91,r*.29,angle,'#30603a','#a2be57');
+    }
+    disc(c,x,y,r*.125,type===2 ? '#9fb349':dark);
+  }
+
+  function tray(c,x,y,w,h,type,rand) {
+    const greens=type===3;
+    rounded(c,x,y,w,h,1,greens?'#243c33':'#55322b','#e8c082',1.1);
+    c.save();
+    c.beginPath();
+    c.rect(x+.6,y+.6,w-1.2,h-1.2);
+    c.clip();
+    const cols=Math.max(2,Math.round(w/(greens?7.5:10.7)));
+    const rows=Math.max(2,Math.round(h/10.8));
+    const dx=(w-2)/cols, dy=(h-2)/rows, d=Math.min(dx,dy);
+    for (let row=0;row<rows;row++) {
+      for (let col=0;col<cols;col++) {
+        const u=x+1+(col+.5+(row%2 ? .085:-.085)+(rand()-.5)*.17)*dx;
+        const v=y+1+(row+.5+(rand()-.5)*.19)*dy;
+        if (greens) {
+          const turn=rand()*tau;
+          for (let i=0;i<6;i++) {
+            leaf(c,u,v,d*(.65+rand()*.27),d*.36,turn+i*tau/6,'#255330',i%2?'#bace60':'#79ae42');
+          }
+          disc(c,u,v,d*.16,'#d7dd73');
+        } else {
+          fruit(c,u,v,d*(.47+rand()*.09),type,rand);
+        }
+      }
     }
     c.restore();
   }
 
-  function tray(c,x,y,w,h,type,rand) {
-    const dark=type===3?'#243c33':'#553931';
-    rounded(c,x,y,w,h,2,dark,'#e2b879',1.3);
-    const n=Math.max(2,Math.round((w-4)/11)), m=Math.max(2,Math.round((h-4)/11));
-    const a=(w-4)/n,b=(h-4)/m;
-    for (let row=0;row<m;row++) {
-      for (let col=0;col<n;col++) {
-        const u=x+2+(col+.5+(rand()-.5)*.54)*a;
-        const v=y+2+(row+.5+(rand()-.5)*.46)*b;
-        if (type===3) {
-          const d=Math.min(a,b);
-          Plants.leaf(c,u,v+d*.47,d*.95,d*.31,(rand()-.5)*.9,'#3b713b','#96b951');
-          Plants.leaf(c,u,v+d*.37,d*.78,d*.29,(rand()-.5)*1.4,'#326c47','#7aa653');
-        } else {
-          fruit(c,u,v,Math.min(a,b)*(.31+rand()*.22),fruitColors[type],type,rand);
-        }
-      }
-    }
-  }
-
   function produce(c,w,h,rand) {
     wood(c,0,0,w,h,rand);
-    tray(c,4,4,w-8,h*.44,rand()<.6?0:1,rand);
-    const y=h*.44+7;
-    tray(c,4,y,w*.49-4,h-y-4,2,rand);
-    tray(c,w*.49+2,y,w*.51-6,h-y-4,3,rand);
-  }
-
-  function soil(c,x,y,w,h,rand) {
-    rounded(c,x,y,w,h,2,'#44362c','#8f6144',1);
-    for (let i=0;i<90;i++) {
-      const a=x+2+rand()*(w-4), b=y+2+rand()*(h-4);
-      disc(c,a,b,.32+rand()*.44,i%3?'#ac7c533a':'#d49b657f');
+    const mid=h/2;
+    tray(c,4,4,w-8,mid-5.3,rand()<.6?0:1,rand);
+    tray(c,4,mid+1.3,w/2-5.3,mid-5.3,2,rand);
+    tray(c,w/2+1.3,mid+1.3,w/2-5.3,mid-5.3,3,rand);
+    for (const [u,v] of [[2,2],[w-2,2],[w-2,h-2],[2,h-2]]) {
+      rounded(c,u-1.8,v-1.8,3.6,3.6,.4,'#bf8350','#54372b',.6);
+      disc(c,u,v,.79,'#fcd483','#543b33',.45);
     }
   }
 
-  function planter(c,w,h,rand,flowers) {
-    const rim=flowers?['#d79d71','#ba6f49','#e4a780']:['#e9e3c2','#b0a38c','#e9d8b3'];
-    rounded(c,.8,.8,w-1.6,h-1.6,4,shade(c,0,0,w,h,rim),'#523d3c',1.45);
-    rounded(c,3.2,3.2,w-6.4,h-6.4,2.3,null,'#ffe0b5',1.15);
-    soil(c,7,7,w-14,h-14,rand);
-    const n=Math.max(1,Math.round(w/h)), d=w/n;
-    for (let i=0;i<n;i++) {
-      Plants.foliage(c,d*(i+.5),h/2,Math.min(d*.53,h*.53),flowers?'flowers':'leaves',rand);
+  // 盆缘和土面为同心圆。花叶沿各个方向生长，不给盆的南侧额外画外壁。
+  function pot(c,x,y,r,rand,mode) {
+    const flowers=mode==='flowers',fruiting=mode==='citrus';
+    const spin=rand()*tau, angle=Math.PI*(3-Math.sqrt(5));
+    const rim=flowers||fruiting?'#cb794d':'#e6d5b0';
+    disc(c,x,y,r,rim,'#543834',1.35);
+    disc(c,x,y,r*.94,null,'#ffdb90',.95);
+    disc(c,x,y,r*.84,'#46302b','#754737',1.1);
+    for (let i=0;i<24;i++) {
+      const a=i*tau/24;
+      disc(c,x+r*.896*Math.cos(a),y+r*.896*Math.sin(a),.48,'#fff4bc');
     }
-    for (const u of [5,w-5]) for (const v of [5,h-5]) disc(c,u,v,1.4,'#fff1c1ab');
-  }
-
-  function citrus(c,w,h,rand) {
-    rounded(c,1,1,w-2,h-2,3,'#dad0ad','#786752',1.2);
-    for (const y of [3,h-3]) line(c,2,y,w-2,y,'#fce8b8',.8);
-    for (const i of [1,3]) for (const j of [1,3]) {
-      const x=w*i/4,y=h*j/4,r=Math.min(w,h)*.206;
-      // 四只花盆是同心圆，盆沿在一圈内的厚度一致。
-      disc(c,x,y,r,'#be7853','#563b36',1.5);
-      disc(c,x,y,r-2.4,'#54402f','#efba84',.9);
-      Plants.foliage(c,x,y,r*.98,'citrus',rand);
+    const count=fruiting?12:flowers?45:21;
+    for (let i=0;i<count;i++) {
+      const a=spin+i*angle, f=1-i/count, distance=r*f*(.24+rand()*.2);
+      const length=r*(.29+rand()*.26+.24*f);
+      const k=1+Math.floor(rand()*(f>.68?3:4));
+      leaf(c,x+Math.sin(a)*distance,y-Math.cos(a)*distance,length,
+        length*(flowers ? .34:.44),a,greens[k-1],greens[k]);
     }
-  }
-
-  function water(c,w,h,rand,round) {
-    const x=w/2,y=h/2,r=Math.min(w,h)/2-1.8;
-    if (round) {
-      disc(c,x,y,r,'#ddd7bc','#64574c',1.5);
-      for (let i=0;i<16;i++) {
-        const a=i*tau/16, u=Math.cos(a),v=Math.sin(a);
-        line(c,x+(r-7)*u,y+(r-7)*v,x+r*u,y+r*v,'#9e8a76',.85);
+    if (flowers) {
+      const tones=[['#8e1e58','#d84a78'],['#b32568','#fa69a2'],['#db467c','#ffb39b']];
+      for (let i=0;i<14;i++) {
+        const a=spin+i*angle,d=r*(.11+.58*Math.sqrt(i/14));
+        const u=x+Math.sin(a)*d,v=y-Math.cos(a)*d;
+        const size=r*(.112+rand()*.104);
+        blossom(c,u,v,size,a,...tones[Math.floor(rand()*tones.length)]);
+        if (i%3===0) blossom(c,u+size,v-size*.6,size*.56,a,...tones[1]);
       }
-      disc(c,x,y,r-4,null,'#fff0d2',.95);
+    } else if (fruiting) {
+      for (let i=0;i<4;i++) {
+        const a=spin+i*tau/4;
+        const u=x+Math.cos(a)*r*.44,v=y+Math.sin(a)*r*.44;
+        disc(c,u,v,r*.17,'#f59824','#82461e',.65);
+        disc(c,u-r*.05,v-r*.05,r*.07,'#ffe585');
+      }
+      blossom(c,x,y,r*.26,spin,'#dbcf92','#fff5dc');
+    }
+  }
+
+  function planter(c,w,h,rand,mode) {
+    // 方形铺砖占满碰撞范围，四角的嵌花等距分布，保留圆盆的轮廓。
+    rounded(c,1,1,w-2,h-2,3,'#d6c39b','#46363c',1.45);
+    rounded(c,3,3,w-6,h-6,1.8,null,'#fff2cc',1.1);
+    if (mode==='citrus') {
+      for (const i of [1,3]) for (const j of [1,3]) {
+        pot(c,w*i/4,h*j/4,Math.min(w,h)*.218,rand,mode);
+      }
     } else {
-      rounded(c,1,1,w-2,h-2,3.5,'#e1d1ae','#64574c',1.45);
-      rounded(c,3,3,w-6,h-6,2,null,'#f7e5c3',1.05);
-      for (let u=14;u<w-10;u+=17) {
-        for (const v of [1.7,h-8.3]) line(c,u,v,u+.9,v+6.6,'#8e7e64',.72);
+      for (const u of [6,w-6]) for (const v of [6,h-6]) {
+        poly(c,[[u-3,v],[u,v-3],[u+3,v],[u,v+3]],'#1f7872','#94613e',.65);
       }
-      for (let v=14;v<h-10;v+=17) {
-        for (const u of [1.7,w-8.3]) line(c,u,v,u+6.6,v+.9,'#8e7e64',.72);
-      }
-      for (const a of [3,w-10]) for (const b of [3,h-10]) {
-        rounded(c,a,b,7,7,1,'#f6e7ba','#987b64',.9);
-        poly(c,[[a+1,b+3.5],[a+3.5,b+1],[a+6,b+3.5],[a+3.5,b+6]],'#427787');
-      }
+      pot(c,w/2,h/2,Math.min(w,h)*.455,rand,mode);
+    }
+  }
+
+  function pond(c,w,h,rand) {
+    const x=w/2,y=h/2,r=Math.min(w,h)/2-1.8;
+    rounded(c,1,1,w-2,h-2,3.5,'#e1d1ae','#64574c',1.45);
+    rounded(c,3,3,w-6,h-6,2,null,'#f7e5c3',1.05);
+    for (let u=14;u<w-10;u+=17) {
+      for (const v of [1.7,h-8.3]) line(c,u,v,u+.9,v+6.6,'#8e7e64',.72);
+    }
+    for (let v=14;v<h-10;v+=17) {
+      for (const u of [1.7,w-8.3]) line(c,u,v,u+6.6,v+.9,'#8e7e64',.72);
+    }
+    for (const a of [3,w-10]) for (const b of [3,h-10]) {
+      rounded(c,a,b,7,7,1,'#f6e7ba','#987b64',.9);
+      poly(c,[[a+1,b+3.5],[a+3.5,b+1],[a+6,b+3.5],[a+3.5,b+6]],'#427787');
     }
     c.save();
     c.beginPath();
-    if (round) c.arc(x,y,r-7,0,tau);
-    else c.rect(8,8,w-16,h-16);
+    c.rect(8,8,w-16,h-16);
     c.clip();
-    rect(c,0,0,w,h,shade(c,0,0,w,h,['#247484','#79b5a6','#1f8897','#25596d']));
+    c.fillStyle=shade(c,0,0,w,h,['#247484','#79b5a6','#1f8897','#25596d']);
+    c.fillRect(0,0,w,h);
     for (let i=0;i<65;i++) {
       const u=rand()*w,v=rand()*h,l=2+rand()*6;
       c.beginPath();
@@ -216,13 +351,11 @@
       c.lineWidth=.55+rand()*.58;
       c.stroke();
     }
-    if (!round) {
-      for (const [u,v,a,bloom] of [[.25,.26,1,true],[.23,.67,5,false],[.71,.30,2,false],[.75,.73,3,true]]) {
-        const s=r*.14,p=w*u,q=h*v;
-        disc(c,p,q,s,'#80ab56','#335d53',.65);
-        poly(c,[[p,q],[p+s*Math.cos(a),q+s*Math.sin(a)],[p+s*Math.cos(a+.4),q+s*Math.sin(a+.4)]],'#378c8b');
-        if (bloom) Plants.blossom(c,p+s*.68,q-s*.72,s*.82,a,'#ca708d','#fbd4c6');
-      }
+    for (const [u,v,a,bloom] of [[.25,.26,1,true],[.23,.67,5,false],[.71,.30,2,false],[.75,.73,3,true]]) {
+      const s=r*.14,p=w*u,q=h*v;
+      disc(c,p,q,s,'#80ab56','#335d53',.65);
+      poly(c,[[p,q],[p+s*Math.cos(a),q+s*Math.sin(a)],[p+s*Math.cos(a+.4),q+s*Math.sin(a+.4)]],'#378c8b');
+      if (bloom) blossom(c,p+s*.68,q-s*.72,s*.82,a,'#ca708d','#fbd4c6');
     }
     for (const f of [.36,.52,.7]) disc(c,x,y,r*f,null,'#d2ffe875',.74);
     disc(c,x,y,r*.24,'#d0c6a5','#396977',1.1);
@@ -230,6 +363,7 @@
     disc(c,x,y,r*.065,'#4dbebf','#ece4bd',.85);
     c.restore();
   }
+
   function chart(c,x,y,w,h,rand) {
     rounded(c,x,y,w,h,1.2,'#e8d5a5','#7a634a',.92);
     for (let i=1;i<5;i++) {
@@ -383,48 +517,84 @@
     line(c,x-r*.31,y+r*.4,x-r*.16,y+r*.12,'#f9efd4',.9);
   }
 
-  function mosaic(c,x,y,r,flower) {
-    disc(c,x,y,r,'#ead6ae','#314f70',1.4);
-    for (const a of [r-3,r-6]) disc(c,x,y,a,null,'#a67e51',1.05);
+  function fan(c,x,y,r) {
+    const band='#ecb75f';
+    disc(c,x,y,r,band,ink,1.5);
+    disc(c,x,y,r-2,'#17283a','#55687a',1);
     c.save();
     c.translate(x,y);
-    for (let i=0;i<36;i++) {
-      rect(c,-1.1,-r+3.7,2.2,2.5,i%3?'#256b85':'#675d43');
-      c.rotate(tau/36);
-    }
-    for (let i=0;i<12;i++) {
-      const a=r*(flower?.68:.79);
+    for (let i=0;i<7;i++) {
       c.beginPath();
-      c.moveTo(0,-r*.19);
-      c.bezierCurveTo(-a*.37,-r*.38,-a*.08,-a*.79,0,-a);
-      c.bezierCurveTo(a*.13,-a*.63,a*.48,-a*.36,0,-r*.19);
-      c.fillStyle=shade(c,-a*.35,-a,a*.65,a,[i%2?'#70c0d5':'#448fad','#12375d']);
+      c.moveTo(1,-r*.12);
+      c.bezierCurveTo(r*.14,-r*.52,r*.52,-r*.98,r*.58,-r*.64);
+      c.bezierCurveTo(r*.70,-r*.47,r*.58,-r*.16,r*.14,r*.16);
+      c.closePath();
+      c.fillStyle=shade(c,0,-r*.65,r*.65,r*.72,[band,'#637c96','#314760']);
       c.fill();
-      c.strokeStyle='#ba955e';
-      c.lineWidth=.9;
+      c.strokeStyle='#233147';
+      c.lineWidth=.7;
       c.stroke();
-      c.rotate(tau/12);
+      c.rotate(tau/7);
     }
-    for (let r0=r*.27;r0<r*.83;r0+=2.8) disc(c,0,0,r0,null,'#d8c29b66',.46);
-    disc(c,0,0,r*.22,gold,'#775d4b',1);
-    disc(c,0,0,r*.14,null,'#ffebaf',1);
+    for (const f of [.57,.73,.88]) disc(c,0,0,r*f,null,'#a4b3bb82',.65);
+    disc(c,0,0,r*.21,band,ink,1);
+    disc(c,0,0,r*.09,'#5f737d');
     c.restore();
   }
 
-  const horizontal={textiles,produce,desk,archive,tools,console:consolePanel,pallet};
-  const fixed={
-    leafPlanter:(c,w,h,rand)=>planter(c,w,h,rand,false),
-    flowerBox:(c,w,h,rand)=>planter(c,w,h,rand,true),
-    citrus,pond:(c,w,h,rand)=>water(c,w,h,rand,false),
-    fountain:(c,w,h,rand)=>water(c,w,h,rand,true),
-    clock,column
-  };
-
-  function draw(c,[x,y,w,h,kind]) {
-    const render=horizontal[kind] || fixed[kind];
-    if (render) Props.place(c,x,y,w,h,render,0,Boolean(horizontal[kind]));
-    else Props.draw(c,kind,x,y,w,h);
+  function turbine(c,w,h) {
+    panel(c,0,0,w,h,'cobalt');
+    const r=Math.min(23,w*.24);
+    fan(c,w/2,h/2,r);
+    for (const x of [8,w-8]) {
+      line(c,x,12,x,h-12,ink,6.5);
+      line(c,x,12,x,h-12,'#da7845',4.5);
+      line(c,x-1,13,x-1,h-13,'#ffd292',.9);
+      for (const y of [12,h/2,h-12]) rounded(c,x-3.6,y-2,7.2,4,1,'#b58a62',ink,.8);
+    }
+    bolts(c,5,5,w-10,h-10);
   }
 
-  globalThis.Fixtures={draw,mosaic};
+  // 沿用房间里物品的编号。6、7 是地板嵌花，仍由建筑层绘制。
+  const tops={
+    0:produce,1:textiles,2:desk,3:archive,4:column,5:clock,
+    8:(c,w,h,rand)=>planter(c,w,h,rand,'leaves'),
+    9:(c,w,h,rand)=>planter(c,w,h,rand,'flowers'),
+    10:(c,w,h,rand)=>planter(c,w,h,rand,'citrus'),
+    11:pond,12:tools,13:consolePanel,14:pallet,15:turbine
+  };
+
+  const alongCounter=new Set([produce,textiles,desk,archive,tools,consolePanel,pallet]);
+
+  function draw(c,[x,y,w,h,id]) {
+    const render=tops[id];
+    if (!render) throw Error('缺少室内物品顶面 '+id);
+    // 短边固定为 64 份。窄长台面可在平面内转向，横纵方向始终保持同一倍率。
+    const turn=h>w && alongCounter.has(render);
+    const k=Math.min(w,h)/64;
+    const a=(turn?h:w)/k, b=(turn?w:h)/k;
+    // 静态细节只跟随物品位置，重绘不会消耗对局随机数。
+    let seed=Math.imul(x,3677)+y*7817+id;
+    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    c.save();
+    // 贴地阴影与顶面同心。靠墙的物品由室内轮廓裁切，避免影子漏到街道。
+    for (const r of [2,1]) {
+      c.beginPath();
+      if (render===column) c.arc(x+w/2,y+h/2,Math.min(w,h)/2+r,0,tau);
+      else c.roundRect(x-r,y-r,w+2*r,h+2*r,r+1);
+      c.fillStyle='#211e3520';
+      c.fill();
+    }
+    c.translate(x+w/2,y+h/2);
+    if (turn) c.rotate(Math.PI/2);
+    c.scale(k,k);
+    c.translate(-a/2,-b/2);
+    c.beginPath();
+    c.rect(0,0,a,b);
+    c.clip();
+    render(c,a,b,rand);
+    c.restore();
+  }
+
+  globalThis.Fixtures={draw};
 })();
