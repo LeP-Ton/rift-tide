@@ -1,0 +1,39 @@
+.agentdocs/workflow/REQ-20261222180137-中继攻防与试玩修复/20261222180152-战术调整与回归.md
+  s_6aad77ebfae30b::t_38dd9b8eec1f49 3-5
+src/league.js
+  s_6aad77ebfae30b::t_5891a19e9ab47a 43-53,62,65,71
+.agentdocs/index.md
+  s_6aad77ebfae30b::t_2c30fd3b8bf319 3-6
+src/match.js
+  s_6aad77ebfae30b::t_abdd4643855002 7-12,44-55,200-201,218-220,310-324,340,343-344,347,349,355-363,365-366,369-371,385-386,388,391,394,411,424,427
+README.md
+  s_6aad77ebfae30b::t_036cfdb2a4c34b 13,29,50-51,63,82-83,88
+style.css
+  s_6aad77ebfae30b::t_1260b864608ed5 156,187,284-285,288-289,291-295
+.agentdocs/workflow/REQ-20261222180137-中继攻防与试玩修复/README.md
+  s_6aad77ebfae30b::t_0be4bdb8ff6ac9 6
+tools/check-tabs.js
+  s_6aad77ebfae30b::t_c383c4a774e0d3 70-72,81-82
+src/app.js
+  s_6aad77ebfae30b::t_e978b9c449aa7b 16-17,19,21,26,28-35,37-63,66-77,81,151-153,244,246-247,253-254,257,280-282,289-290,318-321,326-327,350
+tests/tactics.test.js
+  s_6aad77ebfae30b::t_4211b8a0806c0f 105,109-110,114-125
+tools/check-ui.js
+  s_6aad77ebfae30b::t_0102b72a9bdd5c 18-23,87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2590975d6108c146b419db41507d8304b3ba9b6d",
+  "prompts": {},
+  "sessions": {
+    "s_6aad77ebfae30b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d22-7e11-75a1-94a4-702cf1ad4346",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "liaopengtaolpt_v <liaopengtaolpt_v@didiglobal.com>"
+    }
+  }
+}
