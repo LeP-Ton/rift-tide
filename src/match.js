@@ -4,6 +4,12 @@
   const { clamp } = League;
   const { dist, path, clear, free } = Nav;
   const DT = 1 / 25;
+  const CONNECT = 2.6, DISCONNECT = 3.6;
+  // 从目标同侧到远侧依次分配近点、交叉掩护和增援位。坐标沿用平面图网格。
+  const guard = {
+    A: [[297,316],[361,314],[273,347],[319,442],[385,359]],
+    B: [[1282,315],[1245,363],[1328,419],[1161,440],[1140,312]]
+  };
   const names = ['汐影', '岩脊', '星瞳', '鸣风', '幽弦', '绯狐', '破岳', '霜序', '炽阳', '黑曜'];
   const teams = ['苍潮', '赤焰'];
   const skills = [
@@ -34,6 +40,18 @@
       }
     }
     return length;
+  }
+  // 墙另一侧的队员可能直线最近，却要绕完整栋建筑。仅在任务转交时计算一次。
+  function firstToReach(units, goal) {
+    let best, earliest = Infinity;
+    for (const u of units) {
+      const eta = distanceVia(u, [goal]) / u.speed;
+      if (eta < earliest) {
+        best = u;
+        earliest = eta;
+      }
+    }
+    return best;
   }
   const routes = {};
   for (const site of Port.sites) {
@@ -157,6 +175,8 @@
       this.site = Port.sites[Number(this.rng() < 0.5)];
       this.carrier = this.attack * 5 + Math.floor(this.rng() * 5);
       this.dropped = this.link = null;
+      this.runner = null;
+      this.withdrawing = false;
       // 首次中继脉冲会广播目标区。防守队开局分守，接收信号后才开始支援。
       this.alarmAt = 8.1 + this.rng() * 2.4;
       this.fields = [];
@@ -177,7 +197,8 @@
           lane, slot, approach:null, ...Port.spawn(attacking,slot),
           angle: attacking ? -Math.PI / 2 : Math.PI / 2, speed: 94 + this.rng() * 16 + 8 * u.ability,
           target: null, hp: 100, cooldown: 0, lock: 0, ready: true, evade: 0, marked: 0,
-          rotation: false, hurt: -10, hits: new Set(), wait: 0.1 + this.rng() * 0.6
+          rotation: false, task: attacking ? '分路推进' : '开局分守',
+          hurt: -10, hits: new Set(), wait: 0.1 + this.rng() * 0.6
         });
         if (!attacking) this.plan(u, [this.scatter(fromPlan(...defense[slot]), 39)]);
       }
@@ -194,7 +215,9 @@
         if (d > 340 + 86 * u.ability || !clear(u, other)) continue;
         if (d > 45 && this.fields.some(f => obscured(u, other, f))) continue;
         // 已锁定的目标有少量优先级，避免相邻两名对手导致反复重置反应计时。
-        const cost = d + other.hp * 0.23 - (other === u.target ? 90 : 0) - (other.marked > 0 ? 32 : 0);
+        // 只对视野内的操作员提高优先级，墙后和云幕后的目标仍不可锁定。
+        const priority = this.action?.id === other.id ? 180 : 0;
+        const cost = d + other.hp * 0.23 - (other === u.target ? 90 : 0) - (other.marked > 0 ? 32 : 0) - priority;
         if (cost < best) {
           best = cost;
           enemy = other;
@@ -284,6 +307,21 @@
       }
     }
 
+    rotate(u) {
+      // 广播后由同侧队员先落位，远端留人防绕后，接入读条时立即增援。
+      const side = this.site.name;
+      const post = side === 'A' ? u.slot : 4 - u.slot;
+      // 和四组出生阵形错开轮换，每三轮有一轮留远端哨。减员或接入时提前回防。
+      const reserve = post === 4 && (this.seed + this.round) % 3 === 0;
+      if (reserve && !this.action && this.age < 18 && this.alive[u.team] >= 4) {
+        u.task = '留守侧翼';
+        return;
+      }
+      u.rotation = true;
+      u.task = post >= 3 ? '支援目标区' : '近点架枪';
+      this.plan(u, [this.scatter(fromPlan(...guard[side][post]), 24)]);
+    }
+
     advance(u) {
       const defending = u.team !== this.attack;
       const doing = this.action?.id === u.id;
@@ -299,28 +337,38 @@
         this.useSkill(u);
       }
       if (doing) return;
-      if (defending && this.age > this.alarmAt && !u.rotation) {
-        u.rotation = true;
-        this.plan(u, [this.scatter(fromPlan(...hold[this.site.name][u.lane]), 35)]);
-      }
+      if (defending && this.age >= this.alarmAt && !u.rotation) this.rotate(u);
       if (u.target && (!clear(u, u.target) || (dist(u, u.target) > 45 && this.fields.some(f => obscured(u, u.target, f))))) u.target = null;
       if (u.target) this.duel(u);
-      if (!u.goals.length && !u.target && this.phase === 'live' && (this.age > 14 || !defending)) {
+      if (!u.goals.length && !u.target && this.phase === 'live' && (!defending || (this.age > 14 && u.rotation))) {
+        u.task = defending ? '巡守目标区' : '接应携带者';
         this.plan(u, [this.scatter(this.site, 110)]);
       }
-      const rushing = u.id === this.carrier && dist(u, this.site) < 110;
-      if (!u.target || rushing || (u.evade > 0.6 && dist(u, u.target) > 215) || (this.link && defending && this.clock < 7)) {
+      const rushing = u.id === this.carrier && (dist(u, this.site) < 110 || this.clock < 8);
+      const retake = this.link && defending && this.clock >= DISCONNECT &&
+        ((u === this.runner && this.clock < 7) || (this.clock < 5 && !this.action));
+      if (!u.target || rushing || retake || (u.evade > 0.6 && dist(u, u.target) > 215)) {
         this.move(u, u.speed * DT * (u.evade > 0 ? 1.48 : 1));
       }
     }
 
+    assignRunner() {
+      const guards = this.units.filter(u => u.hp && u.team !== this.attack);
+      this.runner = firstToReach(guards, this.link);
+      if (this.runner) {
+        this.runner.task = '前往断开';
+        this.plan(this.runner, [this.link]);
+      }
+    }
+
     objective() {
-      const attackers = this.units.filter(u => u.hp > 0 && u.team === this.attack);
-      if (this.dropped && attackers.length) {
-        // 只派最近的一人接回中继器，其他队员仍按原来的分工行动。
+      if (this.dropped) {
+        const attackers = this.units.filter(u => u.hp > 0 && u.team === this.attack);
         let next = attackers.find(u => u.goals[0] === this.dropped);
         if (!next) {
-          next = attackers.sort((a, b) => dist(a, this.dropped) - dist(b, this.dropped))[0];
+          next = firstToReach(attackers, this.dropped);
+          if (!next) return;
+          next.task = '回收中继器';
           this.plan(next, [this.dropped, copy(this.site)]);
         }
         if (dist(next, this.dropped) <= 14 && clear(next, this.dropped)) {
@@ -334,18 +382,33 @@
       if (!this.action) {
         if (!this.link) {
           const carrier = this.units[this.carrier];
-          if (carrier && dist(carrier, this.site) <= 43 && clear(carrier,this.site) && (!carrier.target || this.clock < 5 || dist(carrier, this.site) < 10)) {
-            this.action = { id: carrier.id, spent: 0, duration: 2.6 };
+          if (carrier && this.clock >= CONNECT && dist(carrier, this.site) <= 43 && clear(carrier,this.site) && (!carrier.target || this.clock < 5 || dist(carrier, this.site) < 10)) {
+            this.action = { id: carrier.id, spent: 0, duration: CONNECT };
           }
-        } else {
-          const u = this.units.find(v => v.team !== this.attack && v.hp > 0 && dist(v, this.link) <= 32 && clear(v, this.link) && (!v.target || this.clock < 6));
-          if (u) this.action = { id: u.id, spent: 0, duration: 3.6 };
+        } else if (this.clock >= DISCONNECT) {
+          if (!this.runner?.hp) this.assignRunner();
+          const ready = v => v.team !== this.attack && v.hp > 0 && dist(v, this.link) <= 32 &&
+            clear(v, this.link) && (!v.target || this.clock < 5);
+          const u = this.runner && ready(this.runner) ? this.runner : this.units.find(ready);
+          if (u) {
+            if (this.runner && this.runner !== u) this.runner.task = '掩护断开';
+            this.runner = u;
+            this.action = { id: u.id, spent: 0, duration: DISCONNECT };
+          }
+        } else if (!this.withdrawing) {
+          // 已开始的读条仍可完成。只有无人操作且剩余时间不足时，才撤离保枪。
+          this.withdrawing = true;
+          for (const u of this.units) {
+            if (!u.hp || u.team === this.attack) continue;
+            u.task = '撤离保枪';
+            this.plan(u, [Port.spawn(false,u.slot)]);
+          }
         }
       }
       if (!this.action) return;
       const op = this.action;
       op.spent += DT;
-      if (op.spent < op.duration) return;
+      if (op.spent + 1e-9 < op.duration) return;
       this.action = null;
       if (this.link) return this.finish(1 - this.attack, '中继已断开');
       this.phase = 'linked';
@@ -356,9 +419,15 @@
       for (const u of this.units) {
         u.rotation = true;
         if (u.hp <= 0) continue;
-        if (u.team === this.attack) this.plan(u, [this.scatter(fromPlan(...hold[this.site.name][u.lane]), 22)]);
-        else this.plan(u, [this.scatter(this.link, 14)]);
+        if (u.team === this.attack) {
+          u.task = '掩护传输';
+          this.plan(u, [this.scatter(this.link, 235)]);
+        } else {
+          u.task = '掩护断开';
+          this.plan(u, [this.scatter(this.link, 70)]);
+        }
       }
+      this.assignRunner();
     }
 
     finish(team, reason) {

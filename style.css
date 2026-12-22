@@ -153,6 +153,7 @@ kbd { font: 12px var(--num); border: 1px solid #ffffff38; color: #b8ced4; paddin
 #banner { top: 38%; min-width: 325px; text-align: center; padding: 20px 50px; background: linear-gradient(90deg,transparent, #0a1721ef 15%,#0a1721f7 85%,transparent); pointer-events: none; text-shadow: 0 2px 4px #000 }
 #banner b { display: block; font-size: 31px; color: var(--team); font-style: italic; font-weight: 900; letter-spacing: 5px }
 #banner span { display: block; margin-top: 5px; letter-spacing: 3px }
+#banner small { display: block; margin-top: 7px; color: #d8e8ef; font-size: 13px }
 dialog { padding: 0; background: linear-gradient(145deg,#142936 0,#0b151f 55%); color: var(--light); width: min(810px,94vw); max-height: 91vh; border: 1px solid #6c859678; border-radius: 8px; box-shadow: 0 24px 100px #010911c4; scrollbar-width: thin }
 dialog::backdrop { background: #020a11a6; backdrop-filter: blur(6px) }
 dialog.settings { width: min(565px,94vw) }
@@ -183,6 +184,7 @@ h3 { font-size: 16px; margin: 16px 0 8px; letter-spacing: 1px }
 h3 small { margin-left: 12px; font-weight: normal }
 .history { max-height: 29vh }
 .history thead { position: sticky; top: 0; background: #0a1923 }
+.history .breakdown td { text-align: left; color: #bad1db; font-size: 12px; padding-top: 2px; border-top: 0 }
 .empty { padding: 26px 0; background: #30475426; text-align: center }
 .settings h3:first-child { margin-top: 0 }
 .options { gap: 6px; padding: 6px 0 }
@@ -279,17 +281,22 @@ input[type=checkbox] { accent-color: var(--cyan); width: 17px; height: 17px; cur
   #left { top: 18% }
   #right { top: 81% }
   .pilot { width: 12vw; height: 12vw; margin: 2px 0 }
-  .actions { position: absolute; right: 0; bottom: 68px }
+  /* 战绩固定在播放栏右侧，跟随栏整行留给路线、点数和即时任务。 */
+  .actions { position: absolute; right: 6px; bottom: 15px }
   .stats-button { font-size: 0; gap: 0 }
   .stats-button svg { display: block }
-  .control { padding: 5px }
+  .control { padding: 5px; left: calc(50% - 20px) }
+  .speeds button { width: min(32px, calc((100vw - 174px) / 5)) }
   #feed { top: 23% }
-  #spotlight { font-size: 11px; gap: 7px }
+  #spotlight { font-size: 11px; width: 96vw; flex-wrap: wrap; justify-content: center; padding: 4px; gap: 4px }
+  #notice { bottom: calc(var(--foot) + 70px); white-space: nowrap }
+  #banner { width: 100%; min-width: 0; padding: 16px 8px }
+  #banner span { letter-spacing: 1px; font-size: 14px }
+  #banner small { font-size: 12px }
   #view { top: 24% }
   .metrics { font-size: 10px }
 }
 @media (max-width: 455px) {
   .tools { top: 48px }
   .tools [data-action=rooms] { top: 48px }
-  #spotlight { width: 96vw; flex-wrap: wrap; justify-content: center; padding: 4px; gap: 4px }
 }

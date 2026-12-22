@@ -13,26 +13,72 @@
   const difficulty = u => League.levels[League.levelOf(u.value)];
   const portrait = id => '<span class="portrait" style="--pos:'+ (id%5*25)+'% '+(id<5?0:100)+'%"></span>';
   const storeKey = 'rift-tide:league-v1';
-  let state = { profiles: League.levels.map(League.fresh), skill: 2, labels: true, routes: false, continuous: true };
+  const defaults = () => ({ profiles: League.levels.map(League.fresh), skill: 2, labels: true, routes: false, continuous: true });
+  let state = defaults();
   let persistent = true;
-  try {
+  function readStore() {
     const saved = JSON.parse(localStorage.getItem(storeKey));
+    if (!saved) return defaults();
     if (saved && Number.isInteger(saved.skill) && saved.skill >= 0 && saved.skill < 5 &&
         saved.profiles?.length === 5 && saved.profiles.every(p => Number.isFinite(p.rating) &&
           Number.isInteger(p.games) && Number.isInteger(p.wins) && Array.isArray(p.recent) &&
           p.recent.every(r => ['left','right','center','rating','change','form','kills','deaths','assists'].every(k => Number.isFinite(r[k]))))) {
-      state = saved;
+      return saved;
     }
-  } catch { persistent = false; }
-  function save() {
-    try { localStorage.setItem(storeKey, JSON.stringify(state)); }
-    catch { persistent = false; }
+    throw Error('本地档案格式不兼容');
+  }
+  try { state = readStore(); } catch { persistent = false; }
+  // 只合并战绩，不能让另一页切档改变正在进行的比赛或重演所用的起始档案。
+  function syncProfiles(profiles) {
+    profiles.forEach((p,i) => {
+      if (p.games >= state.profiles[i].games) state.profiles[i] = p;
+    });
+  }
+  window.addEventListener('storage', e => {
+    if (e.key !== storeKey || !persistent) return;
+    try { syncProfiles(readStore().profiles); } catch { persistent = false; }
+  });
+  function save(changes, game = null) {
+    const skill = state.skill;
+    if (!persistent) return;
+    // 在跨页锁内读取最新版本。旧标签只写实际改动，结算以最新累计场数重新计算。
+    function commit() {
+      const latest = readStore();
+      Object.assign(latest, changes);
+      if (game) {
+        const p = latest.profiles[skill];
+        latest.profiles[skill] = League.settle(p, game);
+        if (game === m) result = lastResult(latest.profiles[skill]);
+      }
+      localStorage.setItem(storeKey, JSON.stringify(latest));
+      syncProfiles(latest.profiles);
+    }
+    function failed() {
+      persistent = false;
+      notify('存档不可用，本页进度仅在当前窗口保留');
+    }
+    try {
+      if (navigator.locks) navigator.locks.request(storeKey, commit).catch(failed);
+      else commit();
+    } catch { failed(); }
   }
   const profile = () => state.profiles[state.skill];
+  const lastResult = p => ({record:p.recent.at(-1), index:p.games-1});
+  function explainPoints(record, index) {
+    const {base,performance,multiplier,raw,delta} = League.points(record.won, record.form, index);
+    const items = ['胜负 '+signed(base), '个人表现 '+signed(+performance.toFixed(2))];
+    if (multiplier !== 1) items.push('定级 ×'+multiplier);
+    const original = record.scoring !== 2;
+    if (original) items.push('旧规则');
+    else if (raw !== delta) items.push('胜负保底 '+signed(delta));
+    const expected = original ? raw : delta;
+    if (record.change !== expected) items.push('分数边界 '+signed(record.change-expected));
+    return items.join(' · ');
+  }
   const field = new Field(byId('field'));
   const panel = byId('panel');
   let mode = '', speed = 1, paused = false, audio = null, acoustics, sound = false, noticeTimer;
-  let m, startingProfile, lastEvent, autoAt = 0, bank = 0, lastFrame = 0;
+  let m, startingProfile, result, lastEvent, autoAt = 0, bank = 0, lastFrame = 0;
   let uiKey = '', feedKey = '', lastUI = 0;
   const pilotNodes = [];
   const phaseText = { buy: '整备阶段', live: '交战阶段', linked: '中继已接入', round: '回合结束', done: '比赛结束' };
@@ -102,8 +148,9 @@
     update();
   }
   function endMatch() {
-    state.profiles[state.skill] = League.settle(startingProfile, m);
-    save();
+    state.profiles[state.skill] = League.settle(profile(), m);
+    result = lastResult(profile());
+    save({}, m);
     field.reset();
     autoAt = performance.now()+7500;
     paused = !state.continuous;
@@ -194,18 +241,20 @@
     if (!banner.hidden) {
       const r = m.rounds.at(-1);
       banner.className = teamClass(r.team);
-      const after = done ? '天梯 '+signed(profile().recent.at(-1).change)+' 分 · '+
+      const after = done ? '天梯 '+signed(result.record.change)+' 分 · '+
         (paused ? '点下一场继续' : Math.max(0,Math.ceil((autoAt-performance.now())/1000))+' 秒后再匹配') : r.reason;
-      banner.innerHTML = '<b>'+Arena.teams[r.team]+(done ? '赢得比赛' : '回合胜利')+'</b><span>'+after+'</span>';
+      banner.innerHTML = '<b>'+Arena.teams[r.team]+(done ? '赢得比赛' : '回合胜利')+'</b><span>'+after+'</span>'+
+        (done ? '<small>'+explainPoints(result.record,result.index)+'</small>' : '');
     }
     const card = byId('spotlight'), u = m.units[field.follow];
     card.hidden = !u;
     if (u) {
       card.className = teamClass(u.team);
-      const assignment = u.approach ? '开局 · '+u.approach : u.rotation ? '转向目标区' : '开局分守';
+      const assignment = m.action?.id===u.id ? (m.link ? '正在断开' : '正在接入') :
+        m.carrier===u.id ? '携带中继器' : u.task;
       card.innerHTML = '<b>'+u.name+'</b><span>'+difficulty(u)+' · '+u.value+'</span>'+icon('skill'+u.role)+
           '<b>'+Arena.skills[u.role][0]+'</b><span>'+(!u.hp?'已出局':u.ready?'可用':'已使用')+'</span>'+Arena.gear[u.grade]+' · '+Port.place(u)+' · ¥'+u.credits+
-          (field.routes ? '<span>'+assignment+'</span>' : '');
+          (field.routes && u.hp ? '<span>'+(u.approach ? '开局 · '+u.approach+'　' : '')+assignment+'</span>' : '');
     }
     byId('view').hidden = field.zoom === 1;
   }
@@ -228,15 +277,17 @@
   }
   function ladder() {
     const p = profile(), e = League.evaluate(p), n = p.recent.length;
-    const history = p.recent.slice().reverse().map(r=>'<tr><td class="'+teamClass(r.won?0:1)+'"><b>'+(r.won?'胜利':'失利')+'</b></td><td>'+
-      r.left+' : '+r.right+'</td><td>'+r.kills+' / '+r.deaths+' / '+r.assists+'</td><td>'+r.center+'</td><td>'+signed(r.change)+'</td><td>'+r.rating+'</td></tr>').join('');
+    const history = p.recent.slice().reverse().map((r,i)=>'<tr><td class="'+teamClass(r.won?0:1)+'"><b>'+(r.won?'胜利':'失利')+'</b></td><td>'+
+      r.left+' : '+r.right+'</td><td>'+r.kills+' / '+r.deaths+' / '+r.assists+'</td><td>'+r.center+'</td><td>'+signed(r.change)+'</td><td>'+r.rating+
+      '</td></tr><tr class="breakdown"><td colspan="6">'+explainPoints(r,p.games-i-1)+'</td></tr>').join('');
     return overview()+'<div class="metrics">'+[
       ['玩家档案',League.levels[state.skill]],['天梯分',p.rating],['模拟排名','#'+format(e.rank)],['近 '+n+' 场胜率',n ? pct(e.won/n) : '—'],['本场对手均值',m.pair.center]
     ].map(([a,b])=>'<div>'+a+'<b>'+b+'</b></div>').join('')+'</div>'+
       '<h3>匹配评估 <strong>'+e.target+'</strong></h3><p>天梯基础 '+e.base+'　排名修正 '+signed(e.rankBonus)+'　胜率修正 '+signed(e.winBonus)+'　个人表现 '+signed(e.formBonus)+'</p>'+
       '<p>本地模拟天梯共 10,000 席，名次由天梯分换算。胜率加入 4 胜 4 负的初始权重。近 6 场净淘汰与伤害影响个人表现。评估值限定在 800 至 2,000，下场据此匹配五名不同实力的对手。</p>'+
       '<h3>最近比赛 <small>共 '+p.games+' 场 · '+p.wins+' 胜 '+(p.games-p.wins)+' 负</small></h3>'+
-      (history ? '<div class="scroll history"><table><thead><tr><th>结果</th><th>比分</th><th>淘汰 / 阵亡 / 助攻</th><th>对手均值</th><th>变化</th><th>天梯分</th></tr></thead><tbody>'+history+'</tbody></table></div>' :
+      (history ? '<p>胜负分与个人表现相加，前 6 场再乘 1.55，最后四舍五入。新比赛胜利至少加 1 分，失利至少扣 1 分，达到 650 或 2,150 分时按边界结算。旧战绩保留原分数。</p>'+
+        '<div class="scroll history"><table><thead><tr><th>结果</th><th>比分</th><th>淘汰 / 阵亡 / 助攻</th><th>对手均值</th><th>变化</th><th>天梯分</th></tr></thead><tbody>'+history+'</tbody></table></div>' :
         '<p class="empty">完成第一场比赛后，将在这里显示天梯变化。</p>')+(!persistent?'<p>浏览器存储不可用，本次进度仅保留在当前页面。</p>':'');
   }
   function settings() {
@@ -264,12 +315,16 @@
   }
   function apply() {
     const level = Number($('#body .chosen').dataset.level);
-    for (const k of ['labels','routes','continuous']) state[k] = byId(k).checked;
+    const changes = {};
+    for (const k of ['labels','routes','continuous']) {
+      if (state[k] !== byId(k).checked) changes[k] = state[k] = byId(k).checked;
+    }
     field.labels = state.labels;
     field.routes = state.routes;
     const different = state.skill !== level;
     state.skill = level;
-    save();
+    if (different) changes.skill = level;
+    save(changes);
     close();
     if (different) newMatch();
     else if (m.phase === 'done') paused = !state.continuous;
@@ -292,7 +347,7 @@
     else if (key === 'rooms') {
       state.openRooms = !field.openRooms;
       setRoofs(state.openRooms);
-      save();
+      save({openRooms:state.openRooms});
       notify(state.openRooms ? Port.rooms.length+' 处室内已展开' : '屋顶随队员进出自动隐藏');
     } else if (key === 'play') {
       if (m.phase === 'done' && paused) newMatch();

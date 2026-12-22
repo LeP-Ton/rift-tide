@@ -15,7 +15,12 @@ async function check(browser, file) {
     if (req.url().startsWith('file:') || req.url().startsWith('http')) requests.push(req.url());
   });
   const action = name => page.locator('[data-action="'+name+'"]').first().click();
-  const stored = () => page.evaluate(()=>JSON.parse(localStorage.getItem('rift-tide:league-v1')));
+  const stored = () => page.evaluate(async()=>{
+    const key = 'rift-tide:league-v1';
+    // 等待已排队的跨页写入完成，仍直接检查持久化结果。
+    if (navigator.locks) await navigator.locks.request(key,()=>{});
+    return JSON.parse(localStorage.getItem(key));
+  });
   await page.goto(pathToFileURL(path.resolve(__dirname,'..',file)).href);
   await page.waitForSelector('.pilot');
   assert.equal(await page.locator('.pilot').count(),10);
@@ -79,6 +84,7 @@ async function check(browser, file) {
   assert.equal(first.recent.length,1);
   await action('next');
   await action('rooms');
+  assert.equal((await stored()).openRooms,true);
   await page.reload();
   assert.equal(await roofs.getAttribute('aria-pressed'),'true');
   assert.equal((await stored()).profiles[4].rating,first.rating);
