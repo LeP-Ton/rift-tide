@@ -57,7 +57,7 @@
     const [left, right] = match.score;
     const rounds = left + right;
     const won = left > right;
-    const share = (p.damage - match.units.slice(0, 5).reduce((s, u) => s + u.damage, 0) / 5) / (100 * rounds);
+    const share = (p.damage - match.units.filter(u=>u.team===p.team).reduce((s, u) => s + u.damage, 0) / 5) / (100 * rounds);
     const form = clamp((p.kills - p.deaths) / rounds + share * 0.65, -1, 1);
     const {delta} = points(won, form, profile.games);
     const rating = clamp(profile.rating + delta, 650, 2150);

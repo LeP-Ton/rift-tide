@@ -1,0 +1,79 @@
+{
+  "n": 480,
+  "offset": 120,
+  "rounds": 3840,
+  "pilots": [
+    {
+      "name": "鸣风",
+      "skills": [
+        {
+          "name": "续航",
+          "attack": {
+            "trials": 480,
+            "casts": 186,
+            "on": 265,
+            "off": 267,
+            "gain": 10,
+            "loss": 12
+          },
+          "defense": {
+            "trials": 480,
+            "casts": 172,
+            "on": 224,
+            "off": 218,
+            "gain": 11,
+            "loss": 5
+          }
+        }
+      ]
+    },
+    {
+      "name": "幽弦",
+      "skills": [
+        {
+          "name": "隔岸",
+          "attack": {
+            "trials": 480,
+            "casts": 85,
+            "on": 265,
+            "off": 262,
+            "gain": 13,
+            "loss": 10
+          },
+          "defense": {
+            "trials": 480,
+            "casts": 87,
+            "on": 224,
+            "off": 218,
+            "gain": 14,
+            "loss": 8
+          }
+        }
+      ]
+    },
+    {
+      "name": "霜序",
+      "skills": [
+        {
+          "name": "冰哨",
+          "attack": {
+            "trials": 480,
+            "casts": 480,
+            "on": 256,
+            "off": 247,
+            "gain": 43,
+            "loss": 34
+          },
+          "defense": {
+            "trials": 480,
+            "casts": 468,
+            "on": 215,
+            "off": 199,
+            "gain": 59,
+            "loss": 43
+          }
+        }
+      ]
+    }
+  ]
+}

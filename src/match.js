@@ -1,5 +1,7 @@
 'use strict';
 
+if (typeof module !== 'undefined' && module.exports) require('./roles.js');
+
 (() => {
   const { clamp } = League;
   const { dist, path, clear, free } = Nav;
@@ -10,15 +12,13 @@
     A: [[297,316],[361,314],[273,347],[319,442],[385,359]],
     B: [[1282,315],[1245,363],[1328,419],[1161,440],[1140,312]]
   };
-  const names = ['汐影', '岩脊', '星瞳', '鸣风', '幽弦', '绯狐', '破岳', '霜序', '炽阳', '黑曜'];
+  const names = Roles.roster.map(r=>r.name);
   const teams = ['苍潮', '赤焰'];
-  const skills = [
-    ['折跃', '交锋时沿路线突进，并短暂提高闪避。'],
-    ['力场', '遭遇对手时获得一次额外护盾。'],
-    ['回声', '标记附近的对手，让队友更快锁定目标。'],
-    ['复苏', '为附近受伤最重的一名队员恢复生命。'],
-    ['云幕', '在行进路线前方生成暂时遮挡视线的云团。']
-  ];
+  const defaultSquad = [0,1,2,3,4];
+  function validSquad(ids) {
+    return Array.isArray(ids) && ids.length===5 && ids[0]===0 && new Set(ids).size===5 &&
+      ids.every(id=>Number.isInteger(id) && id>=0 && id<10);
+  }
   const gear = ['微光', '流星', '极昼'];
   const { point: fromPlan, lanes, posts, hold } = Port;
   const copy = p => ({ x:p.x, y:p.y });
@@ -70,15 +70,23 @@
   }
 
   class Match {
-    constructor(profile, skill, seed, fixed = false) {
+    constructor(profile, skill, seed, fixed = false, squad = defaultSquad) {
       this.seed = seed >>> 0;
       this.rng = random(seed);
       this.pair = League.lineup(profile, skill, this.rng, fixed);
-      this.units = this.pair.values.map((value, id) => ({
-        id, name: names[id], team: id < 5 ? 0 : 1, role: id % 5, value,
-        ability: clamp((value - 600) / 1600, 0, 1),
-        kills: 0, deaths: 0, assists: 0, damage: 0, credits: 0, hp: 0, grade: 0
-      }));
+      // 队员编号始终指向同一份肖像、美术与职业，匹配实力按阵营席位分配。
+      if (!validSquad(squad)) throw Error('阵容需要汐影与四名不同队友');
+      this.squad = squad.slice();
+      const seats = [...squad,...names.map((_,i)=>i).filter(i=>!squad.includes(i))];
+      this.units = names.map((name,id)=>{
+        const index=seats.indexOf(id), value=this.pair.values[index];
+        return {
+          id,name,team:index<5 ? 0 : 1,seat:index%5,role:id,value,energy:0,
+          ability:clamp((value-600)/1600,0,1),
+          kills:0,deaths:0,assists:0,damage:0,credits:0,hp:0,grade:0
+        };
+      });
+      this.parties = [0,1].map(team=>this.units.filter(u=>u.team===team));
       this.time = 0;
       this.score = [0, 0];
       this.losses = [0, 0];
@@ -104,6 +112,7 @@
     }
 
     plan(u, goals) {
+      u.escort=null;
       u.goals = goals;
       u.route = [];
       u.moving = false;
@@ -135,6 +144,7 @@
       // 持有中继器的队员优先选路，其他队员从靠近目标一侧的出生位依次分流。
       party.sort((a,b) => Number(b.id===this.carrier) - Number(a.id===this.carrier)
         || dist(a,this.site) - dist(b,this.site));
+      let escort;
       for (const u of party) {
         const carrying = u.id === this.carrier;
         let best, min = Infinity;
@@ -147,7 +157,8 @@
           // 靠近外街的非携带队员可分担绕行，入口已有人时恢复完整路程代价。
           const nearCoast = name==='A' ? u.slot<=1 : u.slot>=3;
           const detour = option.coast && nearCoast && !carrying && !occupied;
-          const cost = option.lengths[u.slot] / u.speed * (detour ? .65 : 1) + waiting
+          const cost = (carrying ? 0 : Roles.routeCost(u,option,escort))
+            + option.lengths[u.slot] / u.speed * (detour ? .65 : 1) + waiting
             + (previous.includes(option) ? 6 : 0) + (u.lastApproach === option ? 3 : 0)
             + this.rng() * (carrying ? 3 : 7);
           if (cost < min) {
@@ -155,6 +166,7 @@
             best = option;
           }
         }
+        if (carrying) escort=best;
         used.add(best);
         traffic.set(best.group, (traffic.get(best.group) || 0) + 1);
         exits.set(best.exit, (exits.get(best.exit) || 0) + 1);
@@ -173,13 +185,16 @@
       this.round = this.rounds.length + 1;
       this.attack = this.round === 13 ? Number(this.rng() < 0.5) : Number(this.round > 6);
       this.site = Port.sites[Number(this.rng() < 0.5)];
-      this.carrier = this.attack * 5 + Math.floor(this.rng() * 5);
+      this.carrier = this.parties[this.attack][Math.floor(this.rng()*5)].id;
       this.dropped = this.link = null;
       this.runner = null;
+      this.entryAt=0;
+      this.reviewAt=0;
       this.withdrawing = false;
       // 首次中继脉冲会广播目标区。防守队开局分守，接收信号后才开始支援。
-      this.alarmAt = 8.1 + this.rng() * 2.4;
+      this.alarmAt = 6.7 + this.rng() * 2.4;
       this.fields = [];
+      this.zones = [];
       this.action = null;
       this.age = 0;
       this.tick = 0;
@@ -191,15 +206,16 @@
       for (const u of this.units) {
         this.prepare(u);
         const attacking = u.team === this.attack;
-        const lane = (u.role + off) % 5;
+        const lane = (u.seat + off) % 5;
         const slot = flip ? 4 - lane : lane;
         Object.assign(u, {
           lane, slot, approach:null, ...Port.spawn(attacking,slot),
           angle: attacking ? -Math.PI / 2 : Math.PI / 2, speed: 94 + this.rng() * 16 + 8 * u.ability,
           target: null, hp: 100, cooldown: 0, lock: 0, ready: true, evade: 0, marked: 0,
-          rotation: false, task: attacking ? '分路推进' : '开局分守',
+          flankWatch:false, rotation: false, task: attacking ? '分路推进' : '开局分守',
           hurt: -10, hits: new Set(), wait: 0.1 + this.rng() * 0.6
         });
+        Roles.reset(u);
         if (!attacking) this.plan(u, [this.scatter(fromPlan(...defense[slot]), 39)]);
       }
       this.assignRoutes();
@@ -208,16 +224,17 @@
 
     see(u) {
       let enemy = null, best = Infinity;
-      for (let i = 5 - u.team * 5; i < 10 - u.team * 5; i++) {
-        const other = this.units[i];
+      for (const other of this.parties[1-u.team]) {
         if (other.hp <= 0) continue;
         const d = dist(u, other);
-        if (d > 340 + 86 * u.ability || !clear(u, other)) continue;
-        if (d > 45 && this.fields.some(f => obscured(u, other, f))) continue;
+        const range = 340 + 86*u.ability + (u.role===2 ? 12 : 0) - (other.role===5 && other.marked<=0 ? 6 : 0);
+        if (d > range || !clear(u, other)) continue;
+        if (d > (u.role===4 ? 115 : 45) && this.fields.some(f => obscured(u, other, f))) continue;
         // 已锁定的目标有少量优先级，避免相邻两名对手导致反复重置反应计时。
         // 只对视野内的操作员提高优先级，墙后和云幕后的目标仍不可锁定。
-        const priority = this.action?.id === other.id ? 180 : 0;
-        const cost = d + other.hp * 0.23 - (other === u.target ? 90 : 0) - (other.marked > 0 ? 32 : 0) - priority;
+        const priority = this.action?.id === other.id ? 220 :
+          u.alert?.until>this.time && u.alert.id===other.id ? 95 : 0;
+        const cost = d + other.hp * (u.role===5 ? 1.1 : .23) - (other === u.target ? 90 : 0) - (other.marked > 0 ? 32 : 0) - priority - (u.role===9 && other.slowed>this.time ? 45 : 0);
         if (cost < best) {
           best = cost;
           enemy = other;
@@ -225,37 +242,13 @@
       }
       if (enemy !== u.target) {
         u.target = enemy;
-        u.lock = (0.82 - 0.56 * u.ability + this.rng() * 0.23) * (enemy?.marked > 0 ? 0.6 : 1);
+        u.lock = (0.82 - 0.56 * u.ability + this.rng() * 0.23) * (enemy?.marked > 0 ? 0.72 : 1);
+        if (enemy && u.alert?.until>this.time && u.alert.id===enemy.id) u.lock*=.65;
+        if (u.role===7 && !u.moving) u.lock*=.61;
       }
     }
 
-    useSkill(u) {
-      if (!u.ready) return;
-      let pos = u;
-      if (u.role === 3) {
-        const hurt = this.units.filter(v => v.team === u.team && v.hp > 0 && v.hp < 68 && dist(u, v) < 225);
-        if (!hurt.length) return;
-        pos = hurt.sort((a, b) => a.hp - b.hp)[0];
-        pos.hp = Math.min(100, pos.hp + 40);
-      } else if (u.role === 2) {
-        const found = this.units.filter(v => v.team !== u.team && v.hp > 0 && dist(u, v) < 275);
-        if (!found.length) return;
-        found.forEach(v => { v.marked = 4; });
-      } else if (!u.target) return;
-      else if (u.role === 0) {
-        u.evade = 1.06;
-        u.lock *= 0.45;
-      } else if (u.role === 1) u.shield += 30;
-      else {
-        const t = u.target;
-        if (dist(u, t) < 130) return;
-        pos = { x: u.x * 0.43 + t.x * 0.57, y: u.y * 0.43 + t.y * 0.57, radius: 73, until: this.time + 4, team: u.team };
-        this.fields.push(pos);
-      }
-      u.ready = false;
-      // 同一位置可能有多名队员，复苏特效需要直接跟随受益者。
-      this.emit('ability', { unit: u.id, ...copy(pos), ...(u.role === 3 ? { to: pos.id } : {}) });
-    }
+    intersects(a,b,field) { return obscured(a,b,field); }
 
     move(u, budget) {
       u.moving = false;
@@ -273,7 +266,10 @@
         u.x = p.x;
         u.y = p.y;
         u.route.shift();
-        if (!u.route.length) u.goals.shift();
+        if (!u.route.length) {
+          u.goals.shift();
+          u.escort=null;
+        }
       }
     }
 
@@ -282,12 +278,17 @@
       u.angle = Math.atan2(t.y - u.y, t.x - u.x);
       if (u.lock > 0 || u.cooldown > 0) return;
       u.cooldown = [0.39, 0.32, 0.28][u.grade] + this.rng() * 0.06;
-      const chance = clamp(0.41 + 0.39 * u.ability - d / 1160 - (t.evade > 0 ? 0.46 : 0) + (t.marked > 0 ? 0.06 : 0), 0.14, 0.89);
+      if (u.haste>this.time) u.cooldown*=.79;
+      if (u.jam>this.time) u.cooldown*=1.24;
+      if (u.together) u.cooldown*=.88;
+      if (u.role===7 && t.slowed>this.time) u.cooldown*=.83;
+      const bonus = u.role===9 && t.slowed>this.time ? .065 : 0;
+      const chance = clamp(bonus + 0.41 + 0.39 * u.ability - d / 1160 - (t.evade > 0 ? 0.46 : 0) + (t.marked > 0 ? 0.04 : 0), 0.14, 0.89);
       const hit = this.rng() < chance;
       this.emit('beam', { unit: u.id, to: t.id, hit, x: u.x, y: u.y, tx: t.x, ty: t.y });
       if (!hit) return;
       const critical = this.rng() < 0.055 + u.ability * 0.1;
-      const power = [26, 29, 34][u.grade] * (critical ? 2 : 1);
+      const power = [26, 29, 34][u.grade] * (critical ? 2 : 1) + (u.role===6 && t.shield>0 ? 3 : 0);
       const absorbed = Math.min(power, t.shield);
       u.damage += Math.min(power, t.hp + t.shield);
       t.shield -= absorbed;
@@ -297,6 +298,7 @@
       if (t.hp > 0) return;
       t.deaths++;
       u.kills++;
+      Roles.energy(u);
       u.credits = Math.min(9000, u.credits + 200);
       for (const id of t.hits) if (id !== u.id) this.units[id].assists++;
       this.alive[t.team]--;
@@ -313,13 +315,32 @@
       const post = side === 'A' ? u.slot : 4 - u.slot;
       // 和四组出生阵形错开轮换，每三轮有一轮留远端哨。减员或接入时提前回防。
       const reserve = post === 4 && (this.seed + this.round) % 3 === 0;
-      if (reserve && !this.action && this.age < 18 && this.alive[u.team] >= 4) {
+      if (reserve && !this.action && this.age < 16 && this.alive[u.team] >= 4) {
         u.task = '留守侧翼';
         return;
       }
       u.rotation = true;
+      // 远侧增援先卡住侧门，接入、减员或到时再从另一角度回防，避免全队同挤一点。
+      if (post===4 && !this.action && this.alive[u.team]>=4 && this.age<12) {
+        u.flankWatch=true;
+        u.task='侧门接应';
+        this.plan(u,[this.scatter(side==='A' ? fromPlan(516,449) : fromPlan(1042,291),20)]);
+        return;
+      }
+      u.flankWatch=false;
       u.task = post >= 3 ? '支援目标区' : '近点架枪';
       this.plan(u, [this.scatter(fromPlan(...guard[side][post]), 24)]);
+    }
+
+    support(u) {
+      // 医疗只做短程接应，不抢占带包、回收、断开和撤离任务。
+      if (this.carrier===u.id || this.link ||
+          (this.dropped && u.goals[0]===this.dropped) || (!u.rotation && u.team!==this.attack)) return;
+      const patient=this.parties[u.team].find(v=>v!==u && v.hp>0 && v.hp<72 &&
+        dist(u,v)>215 && dist(u,v)<385 && clear(u,v,12));
+      if (!patient || (u.used&3)===3) return;
+      this.plan(u,[copy(patient),...u.goals.slice(u.escort ? 1 : 0)]);
+      u.escort=patient;
     }
 
     advance(u) {
@@ -330,34 +351,143 @@
       u.marked -= DT;
       u.evade -= DT;
       u.wait -= DT;
-      u.moving = false;
+      Roles.tickUnit(this,u);
+      if (u.escort && (!u.goals.length || !u.escort.hp || u.escort.hp>=82 || dist(u,u.escort)<180 || dist(u,u.goals[0])<9)) {
+        this.plan(u,u.goals.slice(1));
+      }
       if (u.wait > 0) return;
       if (u.target?.hp <= 0 || (this.tick + u.id) % 3 === 0) {
         this.see(u);
-        this.useSkill(u);
+        Roles.decide(this,u);
+        if (u.role===8) u.together=this.parties[u.team].some(v=>v!==u && v.hp && dist(u,v)<215 && clear(u,v));
+        if (!doing && u.role===3 && this.tick%15===0 && !u.target) this.support(u);
       }
+      u.moving=false;
       if (doing) return;
-      if (defending && this.age >= this.alarmAt && !u.rotation) this.rotate(u);
-      if (u.target && (!clear(u, u.target) || (dist(u, u.target) > 45 && this.fields.some(f => obscured(u, u.target, f))))) u.target = null;
+      if (defending && this.age>=this.alarmAt && !this.link &&
+          (!u.rotation || u.flankWatch && (this.action || this.age>=12 || this.alive[u.team]<4))) this.rotate(u);
+      if (u.target && (!clear(u, u.target) || (dist(u, u.target) > (u.role===4 ? 115 : 45) && this.fields.some(f => obscured(u, u.target, f))))) u.target = null;
       if (u.target) this.duel(u);
-      if (!u.goals.length && !u.target && this.phase === 'live' && (!defending || (this.age > 14 && u.rotation))) {
+      if (!u.goals.length && !u.target && this.phase === 'live' && (!defending || (this.age > (u.role===7 ? 20 : 17) && u.rotation && !u.flankWatch))) {
         u.task = defending ? '巡守目标区' : '接应携带者';
-        this.plan(u, [this.scatter(this.site, 110)]);
+        const radius = u.role===1 || u.role===3 ? 72 : u.role===5 || u.role===7 ? 155 : 110;
+        this.plan(u, [this.scatter(this.site, radius)]);
       }
-      const rushing = u.id === this.carrier && (dist(u, this.site) < 110 || this.clock < 8);
+      if (u.retreat && u.target && !this.withdrawing) {
+        // 退向射线的反方向，只在可通行时移动，不丢弃原任务。
+        const step=u.speed*DT*1.3/Math.max(1,dist(u,u.target));
+        const p={x:u.x+(u.x-u.target.x)*step,y:u.y+(u.y-u.target.y)*step};
+        if (clear(u,p,12)) {
+          u.x=p.x; u.y=p.y; u.moving=true;
+          if (u.route.length && !clear(u,u.route[0],12)) u.route=[];
+          return;
+        }
+      }
+      const rushing = u.id===this.carrier && (dist(u,this.site)<305 || this.clock<8);
+      const reinforce=defending && !this.link && this.action && dist(u,this.site)>325;
       const retake = this.link && defending && this.clock >= DISCONNECT &&
-        ((u === this.runner && this.clock < 7) || (this.clock < 5 && !this.action));
-      if (!u.target || rushing || retake || (u.evade > 0.6 && dist(u, u.target) > 215)) {
-        this.move(u, u.speed * DT * (u.evade > 0 ? 1.48 : 1));
+        ((u===this.runner && (this.clock<=this.entryAt || this.covered(u))) ||
+          (this.clock<5 && !this.action));
+      const deploying = this.link && u.goals.length && !this.withdrawing && u!==this.runner &&
+        !this.action && (!defending || dist(u,this.link)>260);
+
+      const saving = defending && this.withdrawing;
+      if (!u.target || saving || rushing || reinforce || retake || deploying || (u.evade > 0.6 && dist(u, u.target) > 215)) {
+        const flank = u.role===5 && !defending && u.lastApproach.coast && !this.link && !u.target;
+        const pace = (flank ? 1.15 : 1)*(u.evade>0 ? 1.48 : 1)*(u.slowed>this.time ? .62 : 1)*(u.escort ? 1.12 : 1);
+        this.move(u, u.speed*DT*pace);
       }
     }
 
+    covered(u) {
+      return this.parties[u.team].some(w=>w!==u && w.hp && dist(w,this.link)<300 &&
+        clear(w,this.link) && (!u.target || w.target===u.target || clear(w,u.target)));
+    }
+
     assignRunner() {
-      const guards = this.units.filter(u => u.hp && u.team !== this.attack);
-      this.runner = firstToReach(guards, this.link);
+      // 估算到达和读条的余量。距离接近时优先留有护盾、未被压制的队员。
+      let best=Infinity;
+      this.runner=null;
+      for (const v of this.parties[1-this.attack]) {
+        if (!v.hp) continue;
+        const eta=distanceVia(v,[this.link])/v.speed;
+        const margin=this.clock-DISCONNECT-eta;
+        const risk=(v.target?.hp ? .55 : 0)+(v.slowed>this.time ? .4 : 0)+
+          Math.max(0,155-v.hp-v.shield)/145;
+        const cost=eta+Math.min(Math.max(0,margin),risk);
+        if (cost<best) {
+          this.runner=v;
+          this.entryAt=DISCONNECT+eta+1.8;
+          best=cost;
+        }
+      }
       if (this.runner) {
-        this.runner.task = '前往断开';
-        this.plan(this.runner, [this.link]);
+        this.runner.task='前往断开';
+        this.plan(this.runner,[this.link]);
+      }
+    }
+
+    canRetake() {
+      // 估算到达交互半径的最短耗时。只在全部队员连最大移速也赶不上时提前保枪。
+      const available=this.clock-DISCONNECT;
+      return this.parties[1-this.attack].some(v=>{
+        if (!v.hp) return false;
+        const dash=v.evade>0 || (v.ready && (v.role===0 || v.role===5 || v.role===4)) ||
+          this.parties[v.team].some(w=>w.hp && w.role===4 && w.ready);
+        const reach=32+Math.max(0,available)*v.speed*(dash ? 1.48 : 1);
+        return dist(v,this.link)<=reach && distanceVia(v,[this.link])<=reach;
+      });
+    }
+
+    withdraw() {
+      this.withdrawing=true;
+      for (const u of this.parties[1-this.attack]) {
+        if (!u.hp) continue;
+        u.task='撤离保枪';
+        this.plan(u,[Port.spawn(false,u.slot)]);
+      }
+    }
+
+    coverPost(u,posts) {
+      // 靠自身来路落位，惩罚同线重叠。守方要能看见断开点，攻方可先在掩体后等读条。
+      const guard=u.team!==this.attack;
+      const base=Math.atan2(u.y-this.link.y,u.x-this.link.x);
+      const radius=guard ? (u.role===1 || u.role===3 ? 110 : 175) : (u.role===1 ? 185 : 280);
+      let best=Infinity, post;
+      for (const r of [radius,radius*.7,72]) for (const turn of [0,1,-1,2,-2,3,-3,4]) {
+        const angle=base+turn*Math.PI/4;
+        const p={x:this.link.x+r*Math.cos(angle),y:this.link.y+r*Math.sin(angle)};
+        if (!free(p.x,p.y,14)) continue;
+        const sight=clear(p,this.link);
+        if (guard && !sight) continue;
+        const overlap=posts.some(q=>dist(q,p)<100);
+        const cost=dist(u,p)*.35+Math.abs(radius-r)+(overlap ? 175 : 0)+
+          (clear(u,p,12) ? 0 : 100)+(!guard && sight && u.role!==1 ? 65 : 0);
+        if (cost<best) { best=cost; post=p; }
+      }
+      post=post || copy(this.link);
+      posts.push(post);
+      return post;
+    }
+
+    coverRelay() {
+      this.assignRunner();
+      const posts=[[],[]];
+      for (const u of this.units) {
+        u.rotation=true;
+        u.flankWatch=false;
+        if (!u.hp || u===this.runner) continue;
+        u.task=u.team===this.attack ? '掩护传输' : '交叉掩护';
+        this.plan(u,[this.coverPost(u,posts[u.team])]);
+      }
+    }
+
+    contestRelay() {
+      // 只根据已广播的断开动作出掩体，不追踪墙后的操作员。
+      for (const u of this.parties[this.attack]) {
+        if (!u.hp || (dist(u,this.link)<340 && clear(u,this.link))) continue;
+        u.task='阻止断开';
+        this.plan(u,[copy(this.link)]);
       }
     }
 
@@ -382,52 +512,49 @@
       if (!this.action) {
         if (!this.link) {
           const carrier = this.units[this.carrier];
-          if (carrier && this.clock >= CONNECT && dist(carrier, this.site) <= 43 && clear(carrier,this.site) && (!carrier.target || this.clock < 5 || dist(carrier, this.site) < 10)) {
+          if (carrier && this.clock >= CONNECT && dist(carrier, this.site) <= 43 && clear(carrier,this.site) && (!carrier.target || this.clock < 5 || dist(carrier, this.site) < 36)) {
             this.action = { id: carrier.id, spent: 0, duration: CONNECT };
           }
+        } else if (this.withdrawing) {
+          return;
         } else if (this.clock >= DISCONNECT) {
+          if (this.time>=this.reviewAt) {
+            this.reviewAt=this.time+.4;
+            if (!this.canRetake()) { this.withdraw(); return; }
+          }
           if (!this.runner?.hp) this.assignRunner();
-          const ready = v => v.team !== this.attack && v.hp > 0 && dist(v, this.link) <= 32 &&
-            clear(v, this.link) && (!v.target || this.clock < 5);
+          // 无掩护时尽量先清理威胁。预留十步操作余量，避免最后一次射击拖过读条截止。
+          const ready = v => {
+            if (v.team===this.attack || !v.hp || dist(v,this.link)>32 || !clear(v,this.link)) return false;
+            if (!v.target?.hp || this.clock<=DISCONNECT+10*DT) return true;
+            if (v!==this.runner || this.alive[v.team]<2) return false;
+            return v.evade>0 || (this.covered(v) && (v.shield>=40 || this.clock<5));
+          };
           const u = this.runner && ready(this.runner) ? this.runner : this.units.find(ready);
           if (u) {
-            if (this.runner && this.runner !== u) this.runner.task = '掩护断开';
+            if (this.runner && this.runner!==u) {
+              this.runner.task='交叉掩护';
+              this.plan(this.runner,[this.coverPost(this.runner,[])]);
+            }
             this.runner = u;
             this.action = { id: u.id, spent: 0, duration: DISCONNECT };
+            this.contestRelay();
           }
-        } else if (!this.withdrawing) {
-          // 已开始的读条仍可完成。只有无人操作且剩余时间不足时，才撤离保枪。
-          this.withdrawing = true;
-          for (const u of this.units) {
-            if (!u.hp || u.team === this.attack) continue;
-            u.task = '撤离保枪';
-            this.plan(u, [Port.spawn(false,u.slot)]);
-          }
-        }
+        } else this.withdraw();
       }
       if (!this.action) return;
       const op = this.action;
       op.spent += DT;
       if (op.spent + 1e-9 < op.duration) return;
       this.action = null;
+      Roles.energy(this.units[op.id]);
       if (this.link) return this.finish(1 - this.attack, '中继已断开');
       this.phase = 'linked';
       this.clock = 13;
       this.link = copy(this.units[op.id]);
       this.carrier = null;
       this.emit('link', { unit: op.id, site: this.site.name });
-      for (const u of this.units) {
-        u.rotation = true;
-        if (u.hp <= 0) continue;
-        if (u.team === this.attack) {
-          u.task = '掩护传输';
-          this.plan(u, [this.scatter(this.link, 235)]);
-        } else {
-          u.task = '掩护断开';
-          this.plan(u, [this.scatter(this.link, 70)]);
-        }
-      }
-      this.assignRunner();
+      this.coverRelay();
     }
 
     finish(team, reason) {
@@ -435,6 +562,7 @@
       this.losses[team] = 0;
       this.losses[1 - team]++;
       for (const u of this.units) {
+        Roles.energy(u);
         const reward = u.team === team ? 3000 : Math.min(2900, 1500 + 450 * this.losses[u.team]);
         u.credits = Math.min(9000, u.credits + reward + (this.link && this.attack === u.team ? 250 : 0));
       }
@@ -465,11 +593,12 @@
       this.age += DT;
       this.tick++;
       if (this.age >= this.alarmAt && this.age - DT < this.alarmAt) this.emit('signal', { site: this.site.name });
-      if (this.fields.length) this.fields = this.fields.filter(f => f.until > this.time);
+      if (this.fields.length) this.fields=this.fields.filter(f=>f.until>this.time && Roles.keepScreen(this,f));
+      Roles.tickZones(this);
       // 每帧随机选择先处理哪一方，避免同时交锋时数组前五名总有优先权。
       const base = this.rng() < 0.5 ? 0 : 5;
       for (let i = 0; i < 10; i++) {
-        const u = this.units[(base + i) % 10];
+        const u = this.parties[(base + i) % 10 < 5 ? 0 : 1][i % 5];
         if (u.hp > 0) this.advance(u);
       }
       if (!this.alive[1 - this.attack]) return this.finish(this.attack, '全员压制');
@@ -479,5 +608,5 @@
     }
   }
 
-  globalThis.Arena = { DT, Match, teams, names, skills, gear, random };
+  globalThis.Arena = { DT, Match, teams, names, defaultSquad, validSquad, gear, random };
 })();

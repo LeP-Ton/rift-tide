@@ -102,7 +102,7 @@
     c.restore();
   }
 
-  const torsoWidths=[36,40,37,39,40];
+  const torsoWidths=[36,40,37,39,40,36,40,37,39,40];
   function standing(c,art,p,t) {
     const u=p.unit, rig=poseOf(p,t);
     const far=rig.project(-5,-22*rig.foreshortening), near=rig.project(5,-6*rig.foreshortening);

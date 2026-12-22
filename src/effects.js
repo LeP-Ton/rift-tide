@@ -70,6 +70,9 @@
         arc(c,0,0,26,a,.57,colors[1-u.team],2);
       }
     }
+    if (u.haste>t) arc(c,0,0,22,3*t,2.4,'#ffda74',3);
+    if (u.slowed>t) arc(c,0,0,24,0,PI,'#9cdcff',3);
+    if (u.jam>t) arc(c,0,0,24,PI,PI,'#c992ff',3);
     if (u.shield>40) shell(c,31,team,t);
     if (u.evade>0) {
       c.rotate(p.angle);
@@ -84,28 +87,35 @@
   function skill(c,p,e,age,t,poses) {
     const tint=colors[p.unit.team], v=age/.94, a=1-(1-v)**3;
     c.globalAlpha=1-v;
-    const role=p.unit.role;
-    const {x,y}=role===3 ? poses[e.to] : e;
+    const {effect}=e;
+    const {x,y}=poses[e.to] && !['shock','zone','scan'].includes(effect) ? poses[e.to] : e;
+    if (e.to!==p.id && poses[e.to]?.unit.team===p.unit.team) {
+      line(c,p.x,p.y,x,y,effect==='heal'?'#88ffb9':tint,2);
+    }
     c.translate(x,y);
-    if (role===0) {
+    if (e.slot===2) {
+      arc(c,0,0,32+45*a,t,PI*2,'#ffdd87',3);
+      burst(c,0,0,32+26*a,'#ffcf6b',e.id);
+    }
+    if (effect==='dash') {
       c.rotate(p.angle);
       for (const d of [-1,1]) for (let i=0;i<3;i++) {
         const dx=55*a-20*i;
         line(c,dx,0,dx-16,d*24,tint,4);
         line(c,dx,0,dx-16,d*24,'#fff',1.3);
       }
-    } else if (role===1) {
+    } else if (effect==='shield') {
       shell(c,23+a*38,tint,t);
       disc(c,0,0,26+30*a,tint+'2a','#eafafe',1.8);
-    } else if (role===2) {
-      const r=275*(1-(1-v)**2);
+    } else if (effect==='scan') {
+      const r=e.radius*(1-(1-v)**2);
       disc(c,0,0,r,tint+'17',tint,3);
       for (let i=0;i<8;i++) {
         arc(c,0,0,r*.93,t+i*PI/4,.46,'#fbfff9',2);
         line(c,r-5,0,r+6,0,tint,3);
         c.rotate(PI/4);
       }
-    } else if (role===3) {
+    } else if (effect==='heal') {
       disc(c,0,0,25+a*26,'#66ff952b','#95ffb8',3);
       for (let i=0;i<6;i++) {
         const dx=sin(i*4+t*2)*29,dy=cos(i*4+t*2)*26-28*v;
@@ -113,6 +123,15 @@
           line(c,dx-6,dy,dx+6,dy,col,w);
           line(c,dx,dy-6,dx,dy+6,col,w);
         }
+      }
+    } else if (effect==='shock') {
+      burst(c,0,0,e.radius*a*.75,'#feba72',e.id);
+      arc(c,0,0,e.radius*a,t,2*PI,tint,3);
+    } else if (effect==='boost') {
+      for (let j=0;j<3;j++) {
+        const dy=14*j-42*a;
+        line(c,-14,dy,0,dy-11,'#ffde79',3);
+        line(c,14,dy,0,dy-11,'#ffde79',3);
       }
     } else {
       for (let i=0;i<3;i++) arc(c,0,0,20+64*a,t*3+i*tau/3,1.25,'#ecffff',3);
@@ -136,6 +155,16 @@
     }
   }
   function draw(c,art,m,poses,k,t) {
+    for (const f of m.zones) {
+      const ice=f.kind==='alarm' || f.kind==='frost';
+      const tint=ice?'#9adfff':'#bf86ff';
+      c.save();
+      c.globalAlpha=Math.min(1,Math.max(0,(f.until-t)*3));
+      disc(c,f.x,f.y,f.radius,tint+'14',tint+'9c',1.4);
+      for (let i=0;i<6;i++) arc(c,f.x,f.y,f.radius-4,i*PI/3+t*.36,.28,colors[f.team],3);
+      disc(c,f.x,f.y,7,colors[f.team],ink,2);
+      c.restore();
+    }
     for (const f of m.fields) cloud(c,art,f,t);
     if (m.link || m.dropped) {
       const p=m.link||m.dropped;

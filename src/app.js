@@ -13,7 +13,7 @@
   const difficulty = u => League.levels[League.levelOf(u.value)];
   const portrait = id => '<span class="portrait" style="--pos:'+ (id%5*25)+'% '+(id<5?0:100)+'%"></span>';
   const storeKey = 'rift-tide:league-v1';
-  const defaults = () => ({ profiles: League.levels.map(League.fresh), skill: 2, labels: true, routes: false, continuous: true });
+  const defaults = () => ({ profiles: League.levels.map(League.fresh), skill: 2, squad:Arena.defaultSquad.slice(), labels: true, routes: false, continuous: true });
   let state = defaults();
   let persistent = true;
   function readStore() {
@@ -23,6 +23,7 @@
         saved.profiles?.length === 5 && saved.profiles.every(p => Number.isFinite(p.rating) &&
           Number.isInteger(p.games) && Number.isInteger(p.wins) && Array.isArray(p.recent) &&
           p.recent.every(r => ['left','right','center','rating','change','form','kills','deaths','assists'].every(k => Number.isFinite(r[k]))))) {
+      if (!Arena.validSquad(saved.squad)) saved.squad=Arena.defaultSquad.slice();
       return saved;
     }
     throw Error('本地档案格式不兼容');
@@ -125,7 +126,7 @@
         row.innerHTML = portrait(u.id)+'<div class="info"><div class="identity"><b>'+u.name+'</b>'+
           (u.id ? '<em>'+difficulty(u)+'</em>' : '<em class="me">玩家</em>')+
           '</div><div class="vital"></div><div class="health"><i></i></div></div>';
-        row.title = u.name+' · '+difficulty(u)+' · '+Arena.skills[u.role].join('，')+' 点击跟随';
+        row.title = u.name+' · '+difficulty(u)+' · '+Roles.roster[u.role].title+' · '+Roles.roster[u.role].skills.map(s=>s[0]).join('、')+' 点击跟随';
         root.append(row);
         pilotNodes[u.id] = row;
       }
@@ -134,7 +135,7 @@
   function newMatch() {
     startingProfile = profile();
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-    m = new Arena.Match(startingProfile, state.skill, seed);
+    m = new Arena.Match(startingProfile, state.skill, seed, false, state.squad);
     field.reset();
     field.labels = state.labels;
     field.routes = state.routes;
@@ -173,7 +174,7 @@
     if (m.phase === 'done') return notify('已结算的比赛不会重复计分');
     const round = m.round;
     // 从本场开局档案和种子重演，保留经济与半场状态，重看期间不结算旧比赛。
-    m = new Arena.Match(startingProfile, state.skill, m.seed);
+    m = new Arena.Match(startingProfile, state.skill, m.seed, false, m.squad);
     while (m.round < round && m.phase !== 'done') m.step();
     lastEvent = m.serial;
     bank = 0;
@@ -220,13 +221,14 @@
     for (const u of m.units) {
       const node = pilotNodes[u.id];
       node.classList.toggle('watch',field.follow === u.id);
-      const v = [u.hp,u.shield,u.ready].join('/');
+      const charged = u.energy>=Roles.limit && !(u.used&4);
+      const v = [u.hp,u.shield,u.used,charged].join('/');
       if (node.dataset.vital === v) continue;
       node.dataset.vital = v;
       node.classList.toggle('out',!u.hp);
       node.querySelector('.vital').innerHTML = !u.hp ? icon('dead')+'出局' :
         '<span>'+u.hp+'</span><small>'+icon('defend')+u.shield+'</small>'+
-        '<svg class="'+(u.ready?'':'spent')+'"><use href="#skill'+u.role+'"/></svg>';
+        '<svg class="'+(charged?'charged':(u.used&3)===3?'spent':'')+'"><use href="#skill'+u.role+'"/></svg>';
       node.querySelector('.health i').style.width = u.hp+'%';
     }
     const feed = m.events.filter(e => e.type === 'out' && m.time - e.time < 4.5 && e.time >= m.time - m.age && m.phase !== 'buy').slice(-Math.min(3,Math.max(1,Math.floor((innerHeight*.16-20)/33))));
@@ -252,28 +254,36 @@
       card.className = teamClass(u.team);
       const assignment = m.action?.id===u.id ? (m.link ? '正在断开' : '正在接入') :
         m.carrier===u.id ? '携带中继器' : u.task;
-      card.innerHTML = '<b>'+u.name+'</b><span>'+difficulty(u)+' · '+u.value+'</span>'+icon('skill'+u.role)+
-          '<b>'+Arena.skills[u.role][0]+'</b><span>'+(!u.hp?'已出局':u.ready?'可用':'已使用')+'</span>'+Arena.gear[u.grade]+' · '+Port.place(u)+' · ¥'+u.credits+
-          (field.routes && u.hp ? '<span>'+(u.approach ? '开局 · '+u.approach+'　' : '')+assignment+'</span>' : '');
+      const role=Roles.roster[u.role];
+      const recent=u.lastSkill && m.time-u.lastSkill.time<1.6 ? u.lastSkill.label : '';
+      const slots=role.skills.map(([name],i)=>{
+        const spent=!!(u.used & (1<<i));
+        const label=i===2 ? ' '+u.energy+'/'+Roles.limit : '';
+        return '<span class="'+(recent===name?'casting':spent?'spent':'')+'">'+name+label+'</span>';
+      }).join('');
+      card.innerHTML = '<b>'+u.name+' · '+role.title+'</b><span>'+difficulty(u)+' · '+u.value+'</span>'+
+        '<div class="loadout">'+icon('skill'+u.role)+slots+'</div><span>'+Arena.gear[u.grade]+' · '+Port.place(u)+' · ¥'+u.credits+'</span>'+
+        '<span>'+(!u.hp?'已出局':(field.routes && u.approach ? '开局 · '+u.approach+'　' : '')+(u.escort?'接应'+u.escort.name:assignment))+'</span>';
     }
     byId('view').hidden = field.zoom === 1;
   }
 
   function overview() {
     return '<div class="tabs"><button data-action="stats" class="'+(mode==='stats'?'active':'')+'">本场战绩</button>'+
-      '<button data-action="ladder" class="'+(mode==='ladder'?'active':'')+'">天梯与匹配</button></div>';
+      '<button data-action="ladder" class="'+(mode==='ladder'?'active':'')+'">天梯与匹配</button>'+
+      '<button data-action="roles" class="'+(mode==='roles'?'active':'')+'">职业图鉴</button></div>';
   }
   function stats() {
-    const rows = m.units.map(u=>'<tr class="'+teamClass(u.team)+(u.hp?'':' faded')+'"><td>'+portrait(u.id)+
+    const rows = m.parties.flat().map(u=>'<tr class="'+teamClass(u.team)+(u.hp?'':' faded')+'"><td>'+portrait(u.id)+
       '<b>'+u.name+(u.id===0?' · 我':'')+'</b></td><td>'+difficulty(u)+' '+u.value+'</td><td>'+
-      u.kills+' / '+u.deaths+' / '+u.assists+'</td><td>'+u.damage+'</td><td>'+Arena.skills[u.role][0]+'</td>'+
+      u.kills+' / '+u.deaths+' / '+u.assists+'</td><td>'+u.damage+'</td><td>'+Roles.roster[u.role].title+'</td>'+
       '<td>'+Arena.gear[u.grade]+'</td><td>'+u.credits+'</td></tr>');
     const result = m.rounds.map((r,i)=>'<span class="'+teamClass(r.team)+'" title="第 '+(i+1)+' 回合 · '+Arena.teams[r.team]+
       ' · '+r.reason+' · '+r.seconds+' 秒">'+(i+1)+'</span>').join('');
     return overview()+'<div class="blockname">晴湾港 · 先得 7 分，6 回合后交换攻守，6 比 6 时随机分配攻守</div>'+
-      '<div class="scroll"><table><thead><tr><th>队员</th><th>难度 / 实力</th><th>淘汰 / 阵亡 / 助攻</th><th>伤害</th><th>技能</th><th>装备</th><th>点数</th></tr></thead>'+
+      '<div class="scroll"><table><thead><tr><th>队员</th><th>难度 / 实力</th><th>淘汰 / 阵亡 / 助攻</th><th>伤害</th><th>职业</th><th>装备</th><th>点数</th></tr></thead>'+
       '<tbody>'+rows.slice(0,5).join('')+'</tbody><tbody>'+rows.slice(5).join('')+'</tbody></table></div>'+
-      '<div class="timeline">回合胜方 '+(result||'暂无已结束回合')+'</div><p>点击战场或名单中的队员即可跟随。金色菱形标记中继器，技能图标变暗表示已使用。</p>';
+      '<div class="timeline">回合胜方 '+(result||'暂无已结束回合')+'</div><p>点击战场或名单中的队员即可跟随。金色菱形标记中继器，技能图标变暗表示技能已耗尽，金色表示终结技就绪。</p>';
   }
   function ladder() {
     const p = profile(), e = League.evaluate(p), n = p.recent.length;
@@ -290,10 +300,39 @@
         '<div class="scroll history"><table><thead><tr><th>结果</th><th>比分</th><th>淘汰 / 阵亡 / 助攻</th><th>对手均值</th><th>变化</th><th>天梯分</th></tr></thead><tbody>'+history+'</tbody></table></div>' :
         '<p class="empty">完成第一场比赛后，将在这里显示天梯变化。</p>')+(!persistent?'<p>浏览器存储不可用，本次进度仅保留在当前页面。</p>':'');
   }
+  function roleDetails(id) {
+    const role=Roles.roster[id], u=m.units[id];
+    return '<h3>'+icon('skill'+id)+role.name+' · '+role.title+'<small>'+Arena.teams[u.team]+'　能量 '+u.energy+'/'+Roles.limit+'</small></h3>'+
+      [role.passive,...role.skills].map(([name,info],i)=>'<div class="ability"><small>'+['被动','主动一','主动二','终结技'][i]+'</small><b>'+name+'</b><p>'+info+'</p></div>').join('')+
+      '<p>两个主动技每回合各可施放一次。击杀、接入、断开和回合结束各获得 1 点能量，跨回合保留。满能量后电脑择机施放终结技，每回合最多一次。</p>';
+  }
+  function guide() {
+    const current=field.follow>=0 && field.follow!=null ? field.follow : 0;
+    return overview()+'<div class="catalog">'+m.parties.flat().map(u=>
+      '<button data-guide="'+u.id+'" class="'+teamClass(u.team)+'" aria-pressed="'+(u.id===current)+'">'+portrait(u.id)+'<b>'+u.name+'</b></button>'
+    ).join('')+'</div><div id="detail">'+roleDetails(current)+'</div>';
+  }
+  function selectedSquad() {
+    return [0,...Array.from(document.querySelectorAll('[data-pick][aria-pressed=true]'),b=>Number(b.dataset.pick))];
+  }
+  function refreshSelection() {
+    const ids=selectedSquad();
+    byId('count').textContent=(ids.length-1)+' / 4';
+    for (const b of document.querySelectorAll('[data-pick]')) {
+      b.disabled=ids.length===5 && !ids.includes(+b.dataset.pick);
+    }
+    const different=+$('#body [data-level].chosen').dataset.level!==state.skill || ids.join()!==state.squad.join();
+    button('apply').disabled=!Arena.validSquad(ids);
+    button('apply').textContent=ids.length!==5?'请选择四名队友':different?'保存并重新匹配':'保存设置';
+  }
   function settings() {
     return '<h3>模拟玩家实力</h3><div class="options">'+League.levels.map((t,i)=>'<button data-level="'+i+'" class="'+
       (state.skill===i?'chosen':'')+'">'+t+'<span>'+League.strengths[i]+'</span></button>').join('')+
       '</div><p>10 名队员全部由电脑控制。设定只改变玩家席位“汐影”的场上能力。各档独立保存天梯战绩，切换档位会结束未结算的比赛并重新匹配。</p>'+
+      '<h3>汐影的队友 <small id="count"></small><button data-action="defaults">恢复默认</button></h3>'+
+      '<div class="picks">'+Roles.roster.slice(1).map(r=>'<button data-pick="'+r.id+'" aria-pressed="'+state.squad.includes(r.id)+'">'+
+        portrait(r.id)+'<span>'+r.name+'<small>'+r.title+'</small></span></button>').join('')+
+      '</div><p>先取消一名队友，再选择替补。其余五人自动组成对手。换阵将结束未结算的比赛并重新匹配，保留天梯档案。</p>'+
       [['labels','显示战场姓名与生命条'],['routes','显示队员前进路线'],['continuous','赛后自动匹配下一场']].map(([id,label])=>
         '<label>'+label+'<input id="'+id+'" type="checkbox" '+(state[id]?'checked':'')+'></label>').join('')+
       '<h3>比赛规则</h3><p>进攻方在 A 或 B 区接入中继器，传输 13 秒即获胜。防守方可断开中继或在接入前守住 75 秒。双方自动购买装备，先赢 7 回合的一方获胜。</p>'+
@@ -303,7 +342,9 @@
   function open(modeName) {
     mode = modeName;
     byId('title').textContent = mode === 'settings' ? '对局设置' : '对局数据';
-    byId('body').innerHTML = mode === 'settings' ? settings() : mode === 'stats' ? stats() : ladder();
+    byId('body').innerHTML = mode === 'settings' ? settings() : mode === 'stats' ? stats() : mode === 'roles' ? guide() : ladder();
+    if (mode==='settings') refreshSelection();
+    panel.scrollTop=0;
     panel.className = mode;
     if (!panel.open) panel.showModal();
   }
@@ -321,12 +362,15 @@
     }
     field.labels = state.labels;
     field.routes = state.routes;
+    const squad=selectedSquad();
+    const changed=squad.join()!==state.squad.join();
+    if (changed) changes.squad=state.squad=squad;
     const different = state.skill !== level;
     state.skill = level;
     if (different) changes.skill = level;
     save(changes);
     close();
-    if (different) newMatch();
+    if (different || changed) newMatch();
     else if (m.phase === 'done') paused = !state.continuous;
     notify('已保存 · '+League.levels[level]+'档案');
     update();
@@ -339,7 +383,11 @@
     toggle.classList.toggle('on',open);
   }
   async function act(key) {
-    if (key === 'settings' || key === 'stats' || key === 'ladder') open(key);
+    if (key === 'settings' || key === 'stats' || key === 'ladder' || key === 'roles') open(key);
+    else if (key==='defaults') {
+      for (const b of document.querySelectorAll('[data-pick]')) b.setAttribute('aria-pressed',Arena.defaultSquad.includes(+b.dataset.pick));
+      refreshSelection();
+    }
     else if (key === 'close') close();
     else if (key === 'apply') apply();
     else if (key === 'reset') field.reset();
@@ -389,7 +437,13 @@
       document.querySelectorAll('[data-speed]').forEach(el=>el.classList.toggle('chosen',el===b));
     } else if (b.dataset.level) {
       document.querySelectorAll('[data-level]').forEach(el=>el.classList.toggle('chosen',el===b));
-      button('apply').textContent = +b.dataset.level === state.skill ? '保存设置' : '切换档案并重新匹配';
+      refreshSelection();
+    } else if (b.dataset.pick) {
+      b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');
+      refreshSelection();
+    } else if (b.dataset.guide!==undefined) {
+      for (const el of document.querySelectorAll('[data-guide]')) el.setAttribute('aria-pressed',el===b);
+      byId('detail').innerHTML=roleDetails(+b.dataset.guide);
     }
   });
   panel.addEventListener('cancel',e=>{ e.preventDefault(); close(); });

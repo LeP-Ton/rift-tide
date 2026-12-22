@@ -300,3 +300,36 @@ input[type=checkbox] { accent-color: var(--cyan); width: 17px; height: 17px; cur
   .tools { top: 48px }
   .tools [data-action=rooms] { top: 48px }
 }
+
+/* 跟随栏与战绩页共用职业配色。 */
+.vital svg.charged, #spotlight .casting { color: #ffdb7c }
+.loadout { display: flex; align-items: center; gap: 8px }
+.loadout .spent { opacity: .54; text-decoration: line-through }
+#spotlight { max-width: 96vw; flex-wrap: wrap; justify-content: center; row-gap: 4px }
+.catalog, .picks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px }
+.picks { grid-template-columns: repeat(3, 1fr) }
+.catalog button, .picks button {
+  gap: 9px; padding: 6px; background: #04121d73; border: 1px solid #8faabe42; border-radius: 4px
+}
+.catalog button { color: var(--team) }
+.catalog button[aria-pressed=true], .picks button[aria-pressed=true] {
+  border-color: var(--team,var(--cyan)); background: #74d6e01c; color: var(--team,var(--cyan))
+}
+.picks button:disabled { opacity: .62; cursor: default }
+.picks small { display: block; font-size: 12px; margin: 0 }
+.picks .portrait, .catalog .portrait { width: 38px; height: 38px; border-radius: 3px }
+.settings h3 button { float: right; color: var(--cyan); font-size: 13px }
+#detail h3 svg { margin-right: 8px; color: var(--cyan); vertical-align: middle }
+.ability { display: grid; grid-template-columns: 66px 100px auto; align-items: center; border-top: 1px solid #cedae220 }
+.ability b { color: #e8f5ff; font-size: 14px }
+.ability:last-of-type b { color: #ffdb7c }
+@media (max-width: 630px) {
+  #body { padding: 12px }
+  .tabs { gap: 0; justify-content: space-between }
+  .tabs button { font-size: 13px; padding-inline: 2px }
+  .catalog button, .picks button { flex-direction: column; gap: 2px; padding: 4px 0; font-size: 13px }
+  .ability { grid-template-columns: 58px 1fr }
+  .ability p { grid-column: 1 / -1; margin: 0 0 6px }
+  #detail small { font-size: 12px }
+  #spotlight span { font-size: 11px }
+}

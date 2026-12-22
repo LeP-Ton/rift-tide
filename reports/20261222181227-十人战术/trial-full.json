@@ -1,0 +1,240 @@
+{
+  "n": 400,
+  "offset": 0,
+  "triggers": 1378,
+  "markedHits": 15559,
+  "slowedHits": 9959,
+  "operatorHelp": 105,
+  "rounds": 4069,
+  "blue": 240,
+  "attackWins": 2178,
+  "linked": 1351,
+  "late": 0,
+  "reasons": {
+    "全员压制": 3780,
+    "中继传输完成": 158,
+    "中继已断开": 131
+  },
+  "pilots": [
+    {
+      "name": "汐影",
+      "kills": 3262,
+      "deaths": 2926,
+      "damage": 497043,
+      "first": 447,
+      "casts": [
+        3977,
+        2654,
+        823
+      ],
+      "used": 4010,
+      "ally": 0,
+      "selfHeal": 0,
+      "heal": 0,
+      "blockedHeal": 0,
+      "links": 149,
+      "cuts": 9,
+      "coast": 187,
+      "attacks": 2430,
+      "carrier": 492
+    },
+    {
+      "name": "岩脊",
+      "kills": 3103,
+      "deaths": 2833,
+      "damage": 456745,
+      "first": 375,
+      "casts": [
+        3989,
+        2060,
+        1199
+      ],
+      "used": 4028,
+      "ally": 2060,
+      "selfHeal": 0,
+      "heal": 0,
+      "blockedHeal": 0,
+      "links": 194,
+      "cuts": 10,
+      "coast": 392,
+      "attacks": 2430,
+      "carrier": 488
+    },
+    {
+      "name": "星瞳",
+      "kills": 3416,
+      "deaths": 2868,
+      "damage": 507271,
+      "first": 521,
+      "casts": [
+        3993,
+        882,
+        1264
+      ],
+      "used": 3998,
+      "ally": 882,
+      "selfHeal": 0,
+      "heal": 0,
+      "blockedHeal": 0,
+      "links": 193,
+      "cuts": 8,
+      "coast": 406,
+      "attacks": 2430,
+      "carrier": 504
+    },
+    {
+      "name": "鸣风",
+      "kills": 2901,
+      "deaths": 2907,
+      "damage": 433524,
+      "first": 381,
+      "casts": [
+        3531,
+        1410,
+        791
+      ],
+      "used": 3574,
+      "ally": 3806,
+      "selfHeal": 1926,
+      "heal": 5732,
+      "blockedHeal": 0,
+      "links": 185,
+      "cuts": 11,
+      "coast": 20,
+      "attacks": 2430,
+      "carrier": 494
+    },
+    {
+      "name": "幽弦",
+      "kills": 2900,
+      "deaths": 3001,
+      "damage": 441659,
+      "first": 384,
+      "casts": [
+        1442,
+        1937,
+        1154
+      ],
+      "used": 2625,
+      "ally": 1937,
+      "selfHeal": 0,
+      "heal": 0,
+      "blockedHeal": 0,
+      "links": 171,
+      "cuts": 8,
+      "coast": 363,
+      "attacks": 2430,
+      "carrier": 452
+    },
+    {
+      "name": "绯狐",
+      "kills": 3140,
+      "deaths": 3025,
+      "damage": 475620,
+      "first": 369,
+      "casts": [
+        3868,
+        2968,
+        1167
+      ],
+      "used": 3923,
+      "ally": 0,
+      "selfHeal": 0,
+      "heal": 0,
+      "blockedHeal": 0,
+      "links": 91,
+      "cuts": 15,
+      "coast": 790,
+      "attacks": 1639,
+      "carrier": 307
+    },
+    {
+      "name": "破岳",
+      "kills": 2782,
+      "deaths": 3186,
+      "damage": 455652,
+      "first": 363,
+      "casts": [
+        3987,
+        3277,
+        1107
+      ],
+      "used": 3990,
+      "ally": 0,
+      "selfHeal": 0,
+      "heal": 0,
+      "blockedHeal": 0,
+      "links": 85,
+      "cuts": 15,
+      "coast": 118,
+      "attacks": 1639,
+      "carrier": 325
+    },
+    {
+      "name": "霜序",
+      "kills": 2717,
+      "deaths": 3091,
+      "damage": 462133,
+      "first": 380,
+      "casts": [
+        4040,
+        1627,
+        1091
+      ],
+      "used": 4045,
+      "ally": 0,
+      "selfHeal": 0,
+      "heal": 0,
+      "blockedHeal": 0,
+      "links": 90,
+      "cuts": 16,
+      "coast": 238,
+      "attacks": 1639,
+      "carrier": 334
+    },
+    {
+      "name": "炽阳",
+      "kills": 3016,
+      "deaths": 3131,
+      "damage": 488848,
+      "first": 417,
+      "casts": [
+        2195,
+        1665,
+        1167
+      ],
+      "used": 2756,
+      "ally": 3860,
+      "selfHeal": 0,
+      "heal": 0,
+      "blockedHeal": 0,
+      "links": 97,
+      "cuts": 18,
+      "coast": 41,
+      "attacks": 1639,
+      "carrier": 333
+    },
+    {
+      "name": "黑曜",
+      "kills": 2880,
+      "deaths": 3149,
+      "damage": 491262,
+      "first": 432,
+      "casts": [
+        3946,
+        1294,
+        1125
+      ],
+      "used": 3985,
+      "ally": 0,
+      "selfHeal": 0,
+      "heal": 0,
+      "blockedHeal": 0,
+      "links": 96,
+      "cuts": 21,
+      "coast": 229,
+      "attacks": 1639,
+      "carrier": 340
+    }
+  ]
+}

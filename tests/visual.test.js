@@ -80,7 +80,7 @@ test('使用首版五个种子分别运行带显示和无显示的新版地图�
     profile=League.settle(profile,game);
   }
   t.diagnostic(JSON.stringify({rounds,steps,samples,before,after,labelOverlap}));
-  assert.equal(abilities.size,5);
+  assert.equal(abilities.size,10);
   assert.equal(labelOverlap,0);
   assert.ok(after[0]<before[0]*.01);
   assert.equal(after[1],0);

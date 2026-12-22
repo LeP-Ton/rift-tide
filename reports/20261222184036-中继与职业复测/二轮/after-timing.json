@@ -1,0 +1,32 @@
+{
+  "n": 300,
+  "offset": 42000,
+  "rounds": 3114,
+  "linked": 1199,
+  "first": 265,
+  "cuts": 174,
+  "transmissions": 217,
+  "attackWins": 1692,
+  "counts": {
+    "常规未接敌": {
+      "start": 186,
+      "success": 152,
+      "covered": 49
+    },
+    "最后五秒接敌": {
+      "start": 53,
+      "success": 5,
+      "covered": 7
+    },
+    "最后五秒未接敌": {
+      "start": 22,
+      "success": 13,
+      "covered": 0
+    },
+    "常规接敌": {
+      "start": 4,
+      "success": 1,
+      "covered": 4
+    }
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "n": 1440,
+  "offset": 0,
+  "pilots": [
+    {
+      "name": "汐影",
+      "trials": 720,
+      "normal": 412,
+      "disabled": 404,
+      "gain": 125,
+      "loss": 117
+    },
+    {
+      "name": "岩脊",
+      "trials": 720,
+      "normal": 412,
+      "disabled": 404,
+      "gain": 38,
+      "loss": 30
+    },
+    {
+      "name": "星瞳",
+      "trials": 720,
+      "normal": 412,
+      "disabled": 403,
+      "gain": 44,
+      "loss": 35
+    },
+    {
+      "name": "鸣风",
+      "trials": 720,
+      "normal": 412,
+      "disabled": 380,
+      "gain": 54,
+      "loss": 22
+    },
+    {
+      "name": "幽弦",
+      "trials": 720,
+      "normal": 412,
+      "disabled": 422,
+      "gain": 50,
+      "loss": 60
+    },
+    {
+      "name": "绯狐",
+      "trials": 720,
+      "normal": 336,
+      "disabled": 303,
+      "gain": 132,
+      "loss": 99
+    },
+    {
+      "name": "破岳",
+      "trials": 720,
+      "normal": 336,
+      "disabled": 310,
+      "gain": 99,
+      "loss": 73
+    },
+    {
+      "name": "霜序",
+      "trials": 720,
+      "normal": 336,
+      "disabled": 326,
+      "gain": 58,
+      "loss": 48
+    },
+    {
+      "name": "炽阳",
+      "trials": 720,
+      "normal": 336,
+      "disabled": 295,
+      "gain": 83,
+      "loss": 42
+    },
+    {
+      "name": "黑曜",
+      "trials": 720,
+      "normal": 336,
+      "disabled": 310,
+      "gain": 130,
+      "loss": 104
+    }
+  ]
+}
