@@ -1,0 +1,19 @@
+src/motion.js
+  s_6aad77ebfae30b::t_6b26f61db0e50f 178,214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5c94efa7afcd68c99a43e941cb3fb6db3a664a33",
+  "prompts": {},
+  "sessions": {
+    "s_6aad77ebfae30b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a29d22-7e11-75a1-94a4-702cf1ad4346",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "liaopengtaolpt_v <liaopengtaolpt_v@didiglobal.com>"
+    }
+  }
+}
