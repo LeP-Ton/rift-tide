@@ -124,3 +124,24 @@ test('港区轮廓均为直角，岸外不可走，双方出生位互不通视�
     }
   }
 });
+
+test('花园圆池的视野、射线与移动共用池沿，方框四角可通行',()=>{
+  const {g,me,enemy}=street();
+  const [{x,y,radius:r}]=Port.circles;
+  Object.assign(me,{x:x-160,y});
+  Object.assign(enemy,{x:x+160,y});
+  assert.equal(center(g,me),160-r);
+  assert.equal(Tactics.canSee(g,me,enemy),false);
+  assert.equal(Nav.free(x+r,y,0),false);
+  for (const dx of [-1,1]) for (const dy of [-1,1]) {
+    const a={x:x+dx*52,y:y+dy*62}, b={x:x+dx*62,y:y+dy*52};
+    assert.ok(Nav.free(a.x,a.y,12) && Nav.clear(a,b,12));
+    assert.ok(!Nav.clear(a,b,18));
+  }
+  let p=me;
+  for (const q of Nav.path(me,enemy)) {
+    assert.ok(Nav.clear(p,q,12));
+    p=q;
+  }
+  assert.equal(p,enemy);
+});

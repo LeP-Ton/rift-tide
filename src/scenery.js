@@ -350,11 +350,13 @@
     for (const site of Port.sites) stencil(c,site);
   }
 
-  const palms=[[502,82,77],[262,151,86],[218,390,70],[96,671,74],[204,713,58],
-    [476,1323,93],[248,1268,72],[1440,152,80],[1655,508,71],[1776,814,62],[1395,1320,77]];
-  const boats=[[374,104,64,.42],[115,913,59,-.32],[226,1350,65,.32],
-    [1566,106,75,-.18],[1740,462,46,.95],[1827,1026,64,.35],
-    [541,1380,54,1.5],[1552,1346,61,-1.55]];
+  // 尺寸使用平面图网格。第三项分别是树冠直径和整船图框长度。
+  // 小岛与船都退到海堤之外，摇摆范围不盖住贴边行走的队员。
+  const palms=[[475,78,107],[202,146,115],[166,337,92],[76,702,116],[149,804,94],
+    [465,1348,132],[172,1236,116],[1450,127,132],[1752,474,103],[1810,846,114],[1408,1343,122]];
+  const boats=[[335,66,136,.46],[107,962,139,-.32],[287,1362,144,.34],
+    [1617,97,166,-.18],[1836,321,126,.75],[1847,1072,160,.35],
+    [86,242,121,.4],[1591,1350,155,-1.55]];
   function garden(c,art) {
     const rand=texture(882);
     for (const [x,y,size] of palms) {
@@ -366,8 +368,12 @@
       }
       disc(c,x,y,size*.23,'#52436369');
     }
-    for (const [u,v] of [[563,361],[693,341],[648,266],[563,808],[748,808],[850,680],[1023,680]]) {
-      const x=u+160,y=v+156;
+    // 南庭花架跟随建筑边线，避免钟楼移动后旧花盆悬在巷道中。
+    const pots=[[723,517],[853,497],[808,422]];
+    for (const {id,box:[x,y,w,h]} of Port.rooms) {
+      if (id==='tower' || id==='garden') pots.push([x+21,y+h+22],[x+w-21,y+h+22]);
+    }
+    for (const [x,y] of pots) {
       art.draw(c,'props',1,x-17,y-17,34);
       art.draw(c,'props',2,x-7,y-19,25);
     }
@@ -397,25 +403,49 @@
       for (let t=14;t<len-4;t+=64) disc(c,t,0,3.5,'#edb454','#393245',1.6);
       c.restore();
     }
-    for (const [x,y,w,h] of Port.barriers) {
-      const points=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
-      const warm=x<900;
-      poly(c,points.map(([x,y])=>[x+5,y+6]),'#13233a77');
-      poly(c,points,warm?'#8b503e':'#224c68','#15263a',2.5);
-      c.save();
-      c.translate(x,y);
-      box(c,3,3,w-6,h-6,warm?'#ce7852':'#4384a0');
-      for (let i=7;i<w-6;i+=6) {
-        line(c,i,4,i,h-4,'#14263770',2.6);
-        line(c,i+1.6,4,i+1.6,h-4,'#ffffff4a',1.6);
+    for (const rect of Port.barriers) cargo(c,...rect);
+  }
+
+  // 沿长边铺箱顶，短小或接近方形的障碍按货箱画，避免把标准箱压成短方块。
+  function cargo(c,x,y,w,h) {
+    const warm=x<960;
+    const length=Math.max(w,h),width=Math.min(w,h);
+    const container=length>=74 && length>=1.6*width;
+    box(c,x+4,y+5,w,h,'#13233a77');
+    c.save();
+    c.translate(x+w/2,y+h/2);
+    if (h>w) c.rotate(Math.PI/2);
+    c.translate(-length/2,-width/2);
+    const edge=warm?'#693b32':'#17344c';
+    box(c,0,0,length,width,edge);
+    border(c,0,0,length,width,'#16263b',1.4);
+    if (container) {
+      box(c,3,3,length-6,width-6,warm?'#c46b43':'#357f9c');
+      for (let i=8;i<length-6;i+=5) {
+        line(c,i,5,i,width-5,'#10253b6b',2);
+        line(c,i+1.5,5,i+1.5,width-5,'#ffffff56',1.3);
       }
-      for (const v of [2,h-2]) {
-        line(c,2,v,w-2,v,'#ffe4aa',1.2);
-        for (const a of [2,w-14]) line(c,a,v,a+12,v,'#f6c04c',3.4);
+      for (const y0 of [2,width-2]) line(c,2,y0,length-2,y0,'#e8c899',1.5);
+      for (const x0 of [4,length-5]) line(c,x0,3,x0,width-3,'#132c42',2);
+      box(c,8,7,9,5,'#f8eac2');
+      box(c,9,8,7,1.4,edge);
+      box(c,9,10,4,1,edge);
+    } else {
+      const n=length>1.65*width?2:1;
+      for (let i=0;i<n;i++) {
+        const x0=i*length/n+2,d=length/n-4;
+        box(c,x0,2,d,width-4,warm?'#ac6649':'#47748c');
+        for (let t=6;t<width-4;t+=5) line(c,x0,t,x0+d,t,edge,1);
+        for (const dir of [1,-1]) {
+          const a=dir>0?5:width-5, b=width-a;
+          line(c,x0+3,a,x0+d-3,b,edge,4);
+          line(c,x0+3,a,x0+d-3,b,warm?'#e8a26a':'#8bb9c6',2.4);
+        }
+        border(c,x0+1,3,d-2,width-6,warm?'#f5bf84':'#a1cbd5',1.8);
       }
-      for (const a of [3,w-4]) line(c,a,3,a,h-3,'#1e3046',2);
-      c.restore();
     }
+    for (const u of [1,length-5]) for (const v of [1,width-5]) box(c,u,v,4,4,'#ffcb70');
+    c.restore();
   }
 
   function decorate(c,art) {
@@ -438,20 +468,20 @@
 
   function shore(c,art,t) {
     c.save();
-    for (const [x,y,d,a] of boats) {
+    for (const [x,y,length,a] of boats) {
       const bob = sin(t*1.4+y)*2.6;
       const theta = a + sin(t*.71+x)*.042;
       c.save();
       c.translate(x+bob,y+cos(t+y)*2);
       c.rotate(theta);
       c.beginPath();
-      c.ellipse(6,9,d*.42,d*.87,0,0,tau);
+      c.ellipse(5,7,length*.28,length*.56,0,0,tau);
       c.fillStyle='#16537496';
       c.fill();
       c.strokeStyle='#c2fff3a6';
       c.lineWidth=1.7;
       c.stroke();
-      art.draw(c,'props',11,-d*.74,-d*.73,d*1.5,d*1.5);
+      art.draw(c,'props',11,-length/2,-length/2,length);
       c.restore();
     }
     for (let i=0;i<116;i++) {

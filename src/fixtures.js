@@ -315,21 +315,16 @@
 
   function pond(c,w,h,rand) {
     const x=w/2,y=h/2,r=Math.min(w,h)/2-1.8;
-    rounded(c,1,1,w-2,h-2,3.5,'#e1d1ae','#64574c',1.45);
-    rounded(c,3,3,w-6,h-6,2,null,'#f7e5c3',1.05);
-    for (let u=14;u<w-10;u+=17) {
-      for (const v of [1.7,h-8.3]) line(c,u,v,u+.9,v+6.6,'#8e7e64',.72);
+    disc(c,x,y,r+1,'#b6a387','#544c49',1.4);
+    disc(c,x,y,r-1,'#f3dfb1','#fff0ce',1.2);
+    for (let i=0;i<16;i++) {
+      const a=tau*i/16,dx=Math.cos(a),dy=Math.sin(a);
+      line(c,x+dx*(r-6),y+dy*(r-6),x+dx*r,y+dy*r,'#90775e',.95);
     }
-    for (let v=14;v<h-10;v+=17) {
-      for (const u of [1.7,w-8.3]) line(c,u,v,u+6.6,v+.9,'#8e7e64',.72);
-    }
-    for (const a of [3,w-10]) for (const b of [3,h-10]) {
-      rounded(c,a,b,7,7,1,'#f6e7ba','#987b64',.9);
-      poly(c,[[a+1,b+3.5],[a+3.5,b+1],[a+6,b+3.5],[a+3.5,b+6]],'#427787');
-    }
+    disc(c,x,y,r-5,'#295c61','#947f63',1.2);
     c.save();
     c.beginPath();
-    c.rect(8,8,w-16,h-16);
+    c.arc(x,y,r-7,0,tau);
     c.clip();
     c.fillStyle=shade(c,0,0,w,h,['#247484','#79b5a6','#1f8897','#25596d']);
     c.fillRect(0,0,w,h);
@@ -351,7 +346,7 @@
       c.lineWidth=.55+rand()*.58;
       c.stroke();
     }
-    for (const [u,v,a,bloom] of [[.25,.26,1,true],[.23,.67,5,false],[.71,.30,2,false],[.75,.73,3,true]]) {
+    for (const [u,v,a,bloom] of [[.30,.32,1,true],[.27,.61,5,false],[.66,.30,2,false],[.71,.66,3,true]]) {
       const s=r*.14,p=w*u,q=h*v;
       disc(c,p,q,s,'#80ab56','#335d53',.65);
       poly(c,[[p,q],[p+s*Math.cos(a),q+s*Math.sin(a)],[p+s*Math.cos(a+.4),q+s*Math.sin(a+.4)]],'#378c8b');
@@ -430,6 +425,21 @@
         rounded(c,x-2.5,y,5.2,19,2.3,i%2?'#cea06a':'#bd7651',ink,.9);
         line(c,x,y+19,x,h-12,'#c4d0d8',1.65);
       }
+    }
+  }
+
+  function radioRack(c,w,h) {
+    panel(c,0,0,w,h,'iron');
+    const pitch=(w-8)/3;
+    for (let i=0;i<3;i++) {
+      const x=4+i*pitch;
+      rounded(c,x,4,pitch-2,h-8,2,'#263949',ink,1.5);
+      for (let y=10;y<h-19;y+=4) {
+        line(c,x+4,y,x+pitch-6,y,'#101c2c',2.5);
+        line(c,x+4,y-1,x+pitch-6,y-1,'#688694',1);
+      }
+      for (let j=0;j<4;j++) disc(c,x+6+j*5,h-11,1.6,j===i?'#ffb349':'#64f4d6');
+      line(c,x+pitch-9,h-11,x+pitch-5,h-11,'#b6c4c7',2);
     }
   }
 
@@ -561,12 +571,12 @@
     8:(c,w,h,rand)=>planter(c,w,h,rand,'leaves'),
     9:(c,w,h,rand)=>planter(c,w,h,rand,'flowers'),
     10:(c,w,h,rand)=>planter(c,w,h,rand,'citrus'),
-    11:pond,12:tools,13:consolePanel,14:pallet,15:turbine
+    11:pond,12:tools,13:consolePanel,14:pallet,15:turbine,16:radioRack
   };
 
-  const alongCounter=new Set([produce,textiles,desk,archive,tools,consolePanel,pallet]);
+  const alongCounter=new Set([produce,textiles,desk,archive,tools,consolePanel,pallet,radioRack]);
 
-  function draw(c,[x,y,w,h,id]) {
+  function draw(c,[x,y,w,h,id,facing=0]) {
     const render=tops[id];
     if (!render) throw Error('缺少室内物品顶面 '+id);
     // 短边固定为 64 份。窄长台面可在平面内转向，横纵方向始终保持同一倍率。
@@ -580,13 +590,14 @@
     // 贴地阴影与顶面同心。靠墙的物品由室内轮廓裁切，避免影子漏到街道。
     for (const r of [2,1]) {
       c.beginPath();
-      if (render===column) c.arc(x+w/2,y+h/2,Math.min(w,h)/2+r,0,tau);
+      if (render===column || render===pond) c.arc(x+w/2,y+h/2,Math.min(w,h)/2+r,0,tau);
       else c.roundRect(x-r,y-r,w+2*r,h+2*r,r+1);
       c.fillStyle='#211e3520';
       c.fill();
     }
     c.translate(x+w/2,y+h/2);
-    if (turn) c.rotate(Math.PI/2);
+    // 南墙的操作台朝向室内，键盘靠近操作员一侧。
+    if (turn || facing) c.rotate((turn?Math.PI/2:0)+facing);
     c.scale(k,k);
     c.translate(-a/2,-b/2);
     c.beginPath();
@@ -596,5 +607,5 @@
     c.restore();
   }
 
-  globalThis.Fixtures={draw};
+  globalThis.Fixtures={draw,fan};
 })();

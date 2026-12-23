@@ -34,7 +34,7 @@
   const themes={
     hall:['#473b6585','#ffebc0','#8081a6'],freight:['#23355777','#ffdb8e','#718c9f'],
     market:['#5d37465c','#ffe492','#c28459'],depot:['#0d285a80','#a4ecff','#7596ae'],
-    charts:['#44324773','#ffda95','#ba8c59'],signal:['#10314780','#8bf1de','#527893'],
+    charts:['#44324773','#ffda95','#ba8c59'],signal:['#394f54a0','#a3ecdf','#527893'],
     fish:['#643d3660','#fff0c3','#b86646'],works:['#142e4e80','#ffdb8e','#667f9d'],
     garden:['#17695e5c','#cdffe8','#5d9c85'],tower:['#41376b7a','#ffeaaf','#535989']
   };
@@ -94,6 +94,55 @@
       c.restore();
     }
   }
+  // 通信机房的抗静电地板与齐平线槽可以通行，只有机柜和控制台占用地面。
+  function stationFloor(c,room) {
+    const [x,y,w,h]=room.box;
+    c.save();
+    c.translate(x,y);
+    const pitch=30;
+    for (let u=0;u<w;u+=pitch) for (let v=0;v<h;v+=pitch) {
+      const tone=Math.sin(u*17+v*37);
+      fill(c,u,v,pitch,pitch,tone>0?'#bed5cc20':'#677e8424');
+      frame(c,u,v,pitch,pitch,'#182e3f68',.9);
+      line(c,u+1,v+1,u+pitch-1,v+1,'#dff4ee45',.8);
+      disc(c,u+2.5,v+2.5,.8,'#1425318c');
+    }
+    // 只在机架前布置回风格栅，穿越过道的线槽盖板与地砖齐平。
+    for (const [u,v,a,b] of [[122,42,169,8],[161,50,8,139],[43,144,118,8],[43,152,8,32]]) {
+      fill(c,u,v,a,b,'#66777b');
+      frame(c,u,v,a,b,'#314959',.8);
+      for (let i=4;i<Math.max(a,b);i+=12) {
+        const x=u+(a>b?i:4),y=v+(a>b?4:i);
+        disc(c,x,y,1,'#344d57','#90a5a7',.5);
+      }
+    }
+    for (const [a,b,length,turn] of [[17,46,105,0],[47,166,44,PI/2]]) {
+      c.save();
+      c.translate(a,b);
+      c.rotate(turn);
+      fill(c,0,-4,length,8,'#304452');
+      for (let i=1;i<length;i+=3) fill(c,i,-3,1.3,6,'#8298a1');
+      for (const d of [-4,4]) line(c,0,d,length,d,'#d0aa70',1);
+      for (let i=0;i<length;i+=30) fill(c,i,-4,2,8,'#bdc5c3');
+      c.restore();
+    }
+    for (const [u,v,a,b,id] of room.items) {
+      const l=u-x,t=v-y;
+      if (id===13) {
+        const top=t<h/2?t+b+3:t-26;
+        fill(c,l+3,top,a-6,23,'#22343ec2');
+        frame(c,l+3,top,a-6,23,'#889b9a',1.2);
+        for (let i=6;i<a-6;i+=3) line(c,l+i,top+3,l+i,top+20,'#516576',.9);
+      }
+      fill(c,l+3,t+4,a+2,b+2,'#11233165');
+      for (const dx of [-1,1]) for (const dy of [-1,1]) {
+        const m=l+a/2+dx*(a/2+6),n=t+b/2+dy*(b/2+6);
+        line(c,m,n,m-dx*8,n,'#ffcf78',1.6);
+        line(c,m,n,m,n-dy*8,'#ffcf78',1.6);
+      }
+    }
+    c.restore();
+  }
   // 四处侧厅各有一个平面地标。纹样不占用通道，所有能挡住队员的陈设都由场地几何提供。
   function annex(c,room,cx,cy,light) {
     const [x,y,w,h]=room.box;
@@ -113,14 +162,7 @@
       }
       disc(c,0,0,6,'#254365',light,2);
     } else if (room.id==='signal') {
-      for (const a of [x+84,x+w-79]) {
-        disc(c,a,cy,39,'#113a5d8f','#74bedb',2);
-        line(c,a-42,cy,a+42,cy,'#c6e2f690');
-        line(c,a,cy-42,a,cy+42,'#c6e2f690');
-        for (const r of [10,21,32]) disc(c,a,cy,r,null,'#98eee7a1',1.4);
-        poly(c,[[a,cy],[a+8,cy-37],[a+35,cy-14]],'#78e6c252','#82e0cb',1.2);
-        disc(c,a+18,cy-19,3,light);
-      }
+      stationFloor(c,room);
     } else if (room.id==='fish') {
       fill(c,x+23,cy-30,w-46,60,'#20797987');
       frame(c,x+24,cy-30,w-48,60,'#ffebaa',1.8);
@@ -155,7 +197,10 @@
     const [a,b,s,d]=focus || room.zones?.[1].box || room.box;
     const cx=a+s/2, cy=b+d/2;
     const industrial=room.id==='freight'||room.floor===1;
-    pave(c,art,room.floor,x,y,x+w,y+h,room.floor===1?112:95,shade);
+    const pitch=room.id==='signal'?120:room.floor===1?112:95;
+    const left=room.id==='garden'?cx-2*pitch:x;
+    const top=room.id==='garden'?cy-2*pitch:y;
+    pave(c,art,room.floor,left,top,x+w,y+h,pitch,shade);
     // 铺地和脚步声使用同一份分区。两翼的侧廊和前厅各有独立的收边。
     for (const zone of room.zones || []) {
       const [l,t,s,d]=zone.box;
@@ -232,7 +277,7 @@
         }
       }
     }
-    if (!room.zones) {
+    if (!room.zones && room.id!=='signal') {
       frame(c,x+14,y+14,w-28,h-28,accent,3);
       frame(c,x+17,y+17,w-34,h-34,light+'8f');
     }
@@ -268,8 +313,8 @@
         const a=i*PI/8;
         for (const r of [57,61]) disc(c,cx+r*Math.sin(a),cy+r*Math.cos(a),2.5,'#48847aab','#ffecae95');
       }
-      for (let i=0;i*36+60<h;i++) line(c,x+8,y+20+i*36,x+w-8,y+60+i*36,'#29334b35',4);
-      for (let i=0;i*37+45<w;i++) line(c,x+10+i*37,y+9,x+45+i*37,y+h-9,'#23454d30',3);
+      for (let i=-4;i<=4;i++) line(c,x+9,cy+i*36,x+w-9,cy+i*36,'#29334b23',3);
+      for (let i=-2;i<=2;i++) line(c,cx+i*39,y+9,cx+i*39,y+h-9,'#23454d23',3);
     } else if (room.id==='freight') {
       // 横向输送带贯穿分拣长厅，东侧快运口另设窄的引导线。
       const [l,t,s,d]=room.zones[1].box, v=t+d/2;
@@ -300,8 +345,8 @@
     const dx=w>h ? w-2:0, dy=w>h ? 0:h-2;
     for (const i of [-1,1]) {
       const a=x+w/2+i*dx/2,b=y+h/2+i*dy/2;
-      disc(c,a,b,5.8,'#383240',light,1.2);
-      disc(c,a,b,3,light);
+      disc(c,a,b,4.2,'#383240',light,1.2);
+      disc(c,a,b,2.1,light);
     }
   }
   function interior(c,art,room,pave) {
@@ -334,10 +379,12 @@
   function parasol(c,x,y,w,h) {
     c.save();
     c.translate(x+w/2,y+h/2);
-    const r=Math.min(w,h)*.49;
+    // 底座仍与障碍框一致，伞沿少量外挑，收在角色中心的通行净空之内。
+    const r=Math.min(w,h)*.5+5;
     fill(c,-w/2,-h/2,w,h,'#875238');
     frame(c,1-w/2,1-h/2,w-2,h-2,'#e5ab66',2.6);
     disc(c,2,3,r,'#35294387');
+    disc(c,0,0,r,'#8a493c','#6a413d',1.4);
     for (let i=0;i<12;i++) {
       const col=i%2 ? '#fff1bb' : '#db523e';
       poly(c,[[0,0],[r*.966,-r*.259],[r,0],[r*.966,r*.259]],col,'#8b4439',.65);

@@ -51,6 +51,7 @@
       }
       circles.push({x,y,min,sq:x*x+y*y-p.radius*p.radius});
     }
+    for (const p of Port.circles) circle(p,0);
     for (const f of g.fields) circle(f,u.role===4?115:45);
     for (const d of g.devices) {
       if (d.hp<=0 || d.until<=g.time) continue;

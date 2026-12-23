@@ -208,9 +208,10 @@ async function round(browser) {
   const held=new Set(['KeyW']);
   await page.evaluate(()=>window.ms=performance.now());
   let contact=false,fire=false;
-  for (let i=0;i<820;i++) {
+  // 门柱拐点只比角色的碰撞半径多留 2 单位。每步更新按键，避免长按越过拐点后反复折返。
+  for (let i=0;i<2450;i++) {
     const state=await page.evaluate(()=>{
-      tick(ms+=120);
+      tick(ms+=Arena.DT*1000);
       const me=g.units[0],scale=view.fit*view.zoom;
       const enemy=g.parties[1].filter(a=>a.hp && Player.canSee(g,me,a))
         .sort((a,b)=>Nav.dist(me,a)-Nav.dist(me,b))[0];
@@ -218,8 +219,8 @@ async function round(browser) {
       const keys=[];
       if (g.carrier===0 && Player.canOperate(g,me)) keys.push('Digit4');
       else if (!g.link && me.hp) {
-        if (Math.abs(dx)>5) keys.push(dx>0?'KeyD':'KeyA');
-        if (Math.abs(dy)>5) keys.push(dy>0?'KeyS':'KeyW');
+        if (Math.abs(dx)>2) keys.push(dx>0?'KeyD':'KeyA');
+        if (Math.abs(dy)>2) keys.push(dy>0?'KeyS':'KeyW');
       }
       const a=enemy?Math.atan2(enemy.y-me.y,enemy.x-me.x):Math.atan2(dy,dx);
       const r=enemy?Math.min(260,Nav.dist(me,enemy)*scale):185;
@@ -233,7 +234,7 @@ async function round(browser) {
       assert.deepEqual(errors,[]);
       return;
     }
-    if (i===75) await page.screenshot({path:out+'/实战推进.png'});
+    if (i===225) await page.screenshot({path:out+'/实战推进.png'});
     if (!contact && state.fire) {
       contact=true;
       await page.screenshot({path:out+'/实战接敌.png'});

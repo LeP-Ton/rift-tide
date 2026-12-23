@@ -120,6 +120,8 @@
     c.restore();
   }
 
+  // 最大肩宽 40 × 0.8 对应射击判定的直径 32。站立、步态、倒地、枪口共用这把尺。
+  const bodyScale=.8;
   const torsoWidths=[36,40,37,39,40,36,40,37,39,40];
   function standing(c,art,p,t) {
     const u=p.unit, rig=poseOf(p,t);
@@ -209,7 +211,24 @@
     c.globalAlpha=Math.max(0,1-age/3.4);
     equipment(c,{x:11+slide*20,y:slide*17-9,turn:-.4+slide*.87,length:lengths[u.grade]},u);
   }
-  function draw(c,art,p,t,k,focus,showDroppedGear=true) {
+  // 身体缩到十几个像素时，用队色弧线和朝向箭头提示位置，标记只占屏幕空间。
+  function direction(c,p,focus,pixels) {
+    const r=Math.max(5.4,28*pixels);
+    c.save();
+    c.rotate(p.angle);
+    c.scale(1/pixels,1/pixels);
+    const tint=colors[p.unit.team];
+    for (const [color,width] of [[ink,3.2],[focus?'#fff':tint,1.6]]) {
+      c.beginPath();
+      c.arc(0,0,r,.5,tau-.5);
+      c.strokeStyle=color;
+      c.lineWidth=width;
+      c.stroke();
+    }
+    poly(c,[[r+4,0],[r-1,-3.1],[r-1,3.1]],tint,ink,1);
+    c.restore();
+  }
+  function draw(c,art,p,t,k,focus,showDroppedGear=true,pixelsPerUnit=1) {
     c.save();
     c.translate(p.x,p.y);
     c.scale(k,k);
@@ -220,7 +239,8 @@
       c.restore();
       return;
     }
-    if (focus || !p.id) {
+    if (k*pixelsPerUnit<.38) direction(c,p,focus || !p.id,k*pixelsPerUnit);
+    else if (focus || !p.id) {
       const r=28+sin(t*4)*1.1;
       for (let i=0;i<4;i++) {
         c.beginPath();
@@ -255,6 +275,9 @@
         equipmentPoints.push({x:(p.x+(tip.x-p.x)*f)/k,y:(p.y+(tip.y-p.y)*f)/k});
       }
     }
+    // 缩远时姓名仍按屏幕字号绘制，身体留白则换算成姓名坐标。
+    const ratio=bodyScale/k;
+    const radius=Math.max(9,23*ratio);
     const used=[];
     for (const p of live) {
       const wide=carrier===p.id;
@@ -264,18 +287,18 @@
       const x=p.x/k, y=p.y/k;
       let best=Infinity, rect;
       // 固定跟随时为伸出的靴尖预留空间，避免每一步都推动姓名条。
-      const near=p.unit.manual ? 46 : 38;
-      for (const dy of [-near,near,-62,62,-86,86,-110,110]) for (const dx of [0,-32,32,-56,56,-80,80]) {
+      const near=Math.ceil(13+Math.max(10,(p.unit.manual?36:28)*ratio));
+      for (const dy of [-near,near,-near-24,near+24,-near-48,near+48,-near-72,near+72]) for (const dx of [0,-32,32,-56,56,-80,80]) {
         const a=x+dx,b=y+dy;
         let score=Math.abs(dy)+Math.abs(dx)*.8+(dy>0?6:0);
         if (best<=score) continue;
         if (obstruction) score+=obstruction(a,b,w);
-        if (live.some(q=>Math.abs(a-q.x/k)<w*.5+23 && Math.abs(b-q.y/k)<34)) score+=800;
+        if (live.some(q=>Math.abs(a-q.x/k)<w*.5+radius && Math.abs(b-q.y/k)<11+radius)) score+=800;
         if (used.some(q=>Math.abs(a-q.x)<(w+q.w)/2+3 && Math.abs(b-q.y)<24)) score+=1000;
         if (equipmentPoints.some(q=>Math.abs(a-q.x)<w*.5+7 && Math.abs(b-q.y)<17)) score+=220;
         if (best<=score) continue;
         best=score;
-        rect={p,w,x:a,y:b,wide,compact,dx,dy};
+        rect={p,w,x:a,y:b,wide,compact,dx,dy,near,radius};
       }
       used.push(rect);
     }
@@ -284,9 +307,9 @@
   function names(c,rects,k,follow) {
     c.save();
     c.scale(k,k);
-    for (const {p,x,y,dx,dy} of rects) {
-      if (!dx && Math.abs(dy)<=46) continue;
-      const d=26/Math.hypot(dx,dy);
+    for (const {p,x,y,dx,dy,near,radius} of rects) {
+      if (!dx && Math.abs(dy)<=near) continue;
+      const d=radius/Math.hypot(dx,dy);
       for (const [color,width] of [[ink,2.8],[colors[p.unit.team],1.25]]) {
         line(c,x-dx*(1-d),y-dy*(1-d),x,y,color,width);
       }
@@ -310,5 +333,5 @@
     }
     c.restore();
   }
-  globalThis.Actors = {draw,layout,names,emission,bodyLife,torsoWidths};
+  globalThis.Actors = {draw,layout,names,emission,bodyLife,bodyScale,torsoWidths};
 })();

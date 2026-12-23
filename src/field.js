@@ -21,20 +21,9 @@
       this.resize();
     }
     static framing(width,height,edge) {
-      // 名单收窄释放的宽度只给地图。人物仍按上一版名单的占宽计算。
-      let referenceEdge=edge;
-      if (width>870 && height>545) {
-        const px=n=>Math.floor(n*64)/64;
-        referenceEdge=width<=1150 || height<=700 ? 12+px(clamp(.15*width,132,179))
-          : px(clamp(.019*width,12,40))+px(clamp(.144*width,160,246));
-      }
-      // 缩放场景时保持两侧可通行的海滨小径可见，纵向为比分和播放栏留出余量。
-      const fitTo=(w,h,inset)=>Math.max(.09,Math.min((width-2*inset)/w,height/h)/Port.scale);
-      return {
-        fit:fitTo(Port.width/Port.scale+14,Port.height/Port.scale*1.25,edge),
-        // 人物沿用扩建前的全景基准，包括窄屏和超宽屏的缩放上下限。
-        actorFit:fitTo(1070,918,referenceEdge)
-      };
+      // 地图和人物使用同一个镜头。两侧留出名单宽度，上下给比分和播放栏让位。
+      const span=(width-2*edge)/(Port.width+14*Port.scale);
+      return {fit:Math.max(.09,Math.min(span,height/(Port.height*1.25)))};
     }
     resize() {
       const { width, height } = this.canvas.getBoundingClientRect();
@@ -78,13 +67,13 @@
       this.bound();
     }
     get size() {
-      if (this.playing) return 1.28;
-      const base=clamp(.64,this.actorFit,this.actorFit*1.84)/this.fit/Math.pow(this.zoom,.22);
-      // 新全景纵深更大，限制桌面全景的肩宽，保持狭窄通道中的两名队员可分辨。
-      return this.w>870 ? Math.min(base,1.82*this.zoom) : base;
+      return Actors.bodyScale;
     }
     get labelSize() {
-      return Math.max(this.size, Math.min(4.1*this.actorFit,.895/this.zoom)/this.fit);
+      // 姓名和血条属于界面，单独保留可读字号，不用放大模型补偿远景。
+      const pixels=this.fit*this.zoom;
+      const minimum=this.w<=600 ? .72 : .86;
+      return Math.max(this.size,minimum/pixels);
     }
     track(m) {
       this.motion.update(m,this.size);
@@ -94,8 +83,10 @@
       const label=this.rects.find(r=>Math.abs(r.x-p.x/this.labelSize)<=r.w/2 && Math.abs(r.y-p.y/this.labelSize)<=11);
       if (label) return label.p.id;
       const list=this.poses.slice().sort((a,b)=>Nav.dist(a,p)-Nav.dist(b,p));
-      const near=list.find(a=>a.unit.hp>0 && Nav.dist(a,p)<25*k) || list[0];
-      return near && Nav.dist(near,p)<25*k ? near.id : null;
+      // 缩小全景时仍可点中标记，重叠时按屏幕距离优先。
+      const radius=Math.max(25*k,9/(this.fit*this.zoom));
+      const near=list.find(a=>a.unit.hp>0 && Nav.dist(a,p)<radius) || list[0];
+      return near && Nav.dist(near,p)<radius ? near.id : null;
     }
     drawMap(scale,x,y) {
       const {c,canvas}=this;
@@ -153,7 +144,6 @@
         return;
       }
       // 玩家镜头在屏幕正中，准星和世界坐标共用同一缩放比例。
-      this.playing=m.human;
       if (m.human) {
         this.zoom=League.clamp(Math.min(w/1250,h/924),.46,1.35)*this.playerZoom*(m.player.aim?1.17:1)/fit;
       }
@@ -189,7 +179,7 @@
       Effects.draw(c,art,m,poses,k,t,eye);
       for (const alive of [false,true]) {
         for (const p of visible) {
-          if (Boolean(p.unit.hp)===alive) Actors.draw(c,art,p,t,k,this.follow===p.id);
+          if (Boolean(p.unit.hp)===alive) Actors.draw(c,art,p,t,k,this.follow===p.id,true,fit*this.zoom);
         }
       }
       // 首帧时计分板已填充。仅在尺寸和回合阶段变化时重新读取遮挡范围。

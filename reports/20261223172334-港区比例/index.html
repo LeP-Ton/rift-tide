@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晴湾港 · 人物与场景比例对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#081822;color:#effafa;font:15px/1.5 system-ui,sans-serif}
+main{margin:auto;max-width:1414px;padding:20px 24px}
+header,nav,footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1{font-size:clamp(19px,2.5vw,27px);margin:0}
+button{cursor:pointer;min-height:38px;border:1px solid #517280;color:#c9dce7;background:#112b38;padding:6px 16px;border-radius:4px;font:inherit}
+button[aria-pressed=true]{background:#48e8d2;border-color:#48e8d2;color:#081822;font-weight:bold}
+p,footer{color:#b4d0d8}
+figure{margin:14px 0;position:relative;aspect-ratio:1366/768;--split:50%;overflow:hidden;background:#102834}
+img,input{position:absolute;width:100%;height:100%;inset:0}
+#past{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+input{margin:0;cursor:ew-resize;opacity:0;touch-action:pan-y}
+figure:focus-within{outline:2px solid #5bf6de}
+i{position:absolute;top:0;bottom:0;width:2px;background:white;left:var(--split);box-shadow:0 0 5px #0e263b}
+i::before{content:'◀  ▶';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:14px/36px system-ui;background:#0b1b29;border:2px solid white;width:36px;border-radius:100%;text-align:center;white-space:pre}
+b{color:#55f4d8}
+@media(max-width:650px){main{padding:12px}body{font-size:13px}}
+</style>
+<main>
+<header><h1>晴湾港 · 人物与场景比例</h1><nav><button aria-pressed="true">西岸近景</button><button aria-pressed="false">港区全景</button></nav></header>
+<p id="note"></p>
+<figure>
+<img id="now" src="改后西岸.png" alt="调整后的游戏画面">
+<img id="past" src="改前西岸.png" alt="调整前的游戏画面">
+<i></i><input type="range" min="0" max="100" value="50" aria-label="调整前画面的占比">
+</figure>
+<footer><span>左侧为调整前，右侧为<b>调整后</b>。拖动分隔线或使用方向键。</span><button id="reset">恢复居中</button></footer>
+</main>
+<script>
+const slider=document.querySelector('input'), buttons=document.querySelectorAll('nav button');
+function split(){document.querySelector('figure').style.setProperty('--split',slider.value+'%')}
+function show(index){
+  const area=index?'全景':'西岸';
+  document.querySelector('#past').src='改前'+area+'.png';
+  document.querySelector('#now').src='改后'+area+'.png';
+  document.querySelector('#note').textContent=index?
+    '全景下最大肩宽从 15.8 像素调整为 6.9 像素。队色和朝向标记保持可辨。':
+    '相同站位与 2.65 倍跟随镜头。最大肩宽从 54.7 像素调整为 18.4 像素，可对照集装箱、遮阳伞和商铺入口。';
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));
+slider.oninput=split;
+document.querySelector('#reset').onclick=()=>{slider.value=50;split()};
+show(0);
+</script>
+</html>

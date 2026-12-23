@@ -228,25 +228,68 @@
     }
   }
   function station(c,art,w,h) {
-    metal(c,art,w,h,'navy','#173e58a3');
-    const x=w*.66, y=h/2;
-    for (const u of [33,82]) ribbon(c,u,y,h-25,39,true,true);
-    for (const v of [18,h-18]) {
-      beam(c,118,v,w-15,v,'#50b9c3',3);
-      for (let u=122;u<w-14;u+=22) pin(c,u,v,'#bedce6');
+    metal(c,art,w,h,'zinc','#536b73bc');
+    // 女儿墙、压顶和内侧积灰。设备落在独立基座上，电缆从检修口引至天线。
+    frame(c,10,10,w-20,h-20,'#14243777',10);
+    frame(c,4,4,w-8,h-8,'#263749',8);
+    frame(c,3,3,w-6,h-6,'#b7c6c5',5);
+    for (let i=30;i<w-10;i+=38) for (const y of [3,h-3]) line(c,i,y-3,i,y+3,'#485d66',1.5);
+    for (let i=30;i<h-10;i+=38) for (const x of [3,w-3]) line(c,x-3,i,x+3,i,'#485d66',1.5);
+    const x=w-82,y=78;
+    for (const u of [120,125]) {
+      for (const [a,b,d,e] of [[69,h-47,u,h-47],[u,h-47,u,y],[u,y,x,y]]) {
+        line(c,a+2,b+3,d+2,e+3,'#15213399',5);
+        line(c,a,b,d,e,'#27343c',4.5);
+        line(c,a,b,d,e,u===120?'#e69251':'#c6d3cf',2.5);
+      }
     }
-    disc(c,x+4,y+5,71,'#08163677');
-    disc(c,x,y,71,'#bdd1dc','#11203a',3);
-    disc(c,x,y,66,'#365369','#ecfaff',2);
+    for (let i=y+12;i<h-47;i+=24) beam(c,117,i,128,i,'#74828a',2);
+    hardware(c,art,'hatch',59,h-47);
+    // 双风机共用散热机座，下方是回风百叶。
+    fill(c,26,26,78,96,'#15233489');
+    fill(c,21,21,78,96,'#bbc8c6');
+    frame(c,21,21,78,96,ink,2);
+    for (const v of [44,91]) {
+      frame(c,24,v-21,44,42,'#647782',1.6);
+      Fixtures.fan(c,46,v,19);
+      for (const a of [26,66]) for (const b of [-19,19]) disc(c,a,v+b,1.2,ink);
+      fill(c,71,v-18,22,36,'#35475b');
+      for (let k=-15;k<=15;k+=4) line(c,72,v+k,92,v+k,'#8b9ba6',1.6);
+    }
+    hardware(c,art,'vent',x,h-43);
+    // 抛物面天线的凹面从受光侧向内变暗，三根支架的投影与基座同向。
+    c.save();
+    c.translate(x,y);
+    c.rotate(-PI/6);
+    fill(c,-34,-36,68,72,'#354558');
+    frame(c,-34,-36,68,72,'#879899',2);
+    for (const u of [-29,29]) for (const v of [-31,31]) pin(c,u,v,'#adb9b6');
+    const dish=c.createRadialGradient(-24,-20,1,-13,-12,57);
+    dish.addColorStop(0,'#526980');
+    dish.addColorStop(.64,'#bcced2');
+    dish.addColorStop(1,'#fffbee');
+    // 天线向东北倾斜，俯视口沿呈椭圆，馈源偏向接收方向。
+    for (const [u,v,color] of [[4,14,'#14203577'],[-4,0,'#415c71'],[0,0,dish]]) {
+      c.beginPath();
+      c.ellipse(u,v,37,52,0,0,2*PI);
+      c.fillStyle=color;
+      c.fill();
+      c.strokeStyle=color===dish?'#edf4ed':'#223344';
+      c.lineWidth=1.6;
+      c.stroke();
+    }
     for (let i=0;i<12;i++) {
-      const a=i*PI/6,b=a+PI/6;
-      poly(c,[[x,y],[x+63*Math.cos(a),y+63*Math.sin(a)],[x+63*Math.cos(b),y+63*Math.sin(b)]],
-        ['#eef6f3','#bdcfd9','#879fb3','#6583a1'][Math.floor(i/3)],'#667b94',1.2);
+      const a=i*PI/6,dx=37*Math.cos(a),dy=52*Math.sin(a);
+      line(c,-9,0,dx,dy,'#47596d54',.8);
+      if (i%4===2) {
+        line(c,28,9,dx,dy,'#26334355',3);
+        beam(c,26,0,dx,dy,'#748792',2);
+      }
     }
-    disc(c,x,y,46,null,'#4157718c',1.5);
-    for (let i=0;i<3;i++) beam(c,x,y,x+61*Math.sin(i*PI*2/3),y+61*Math.cos(i*PI*2/3),'#4e6a81',4.5);
-    disc(c,x,y,15,ink,'#9fc4d5',2);
-    disc(c,x,y,9,'#57e4ed','#167489',2);
+    disc(c,28,9,7,'#19273e69');
+    disc(c,26,0,7,'#4a6473',ink,1.5);
+    disc(c,26,0,4,'#eb934a','#ffd4a3');
+    c.restore();
   }
   function fishery(c,art,w,h) {
     hip(c,art,w,h);

@@ -158,6 +158,7 @@
       c.fillStyle='#142630';
       // 小地图表示角色中心能抵达的空间，按碰撞半径收边。
       for (const [x,y,w,h] of Port.structures) c.fillRect(x-12,y-12,w+24,h+24);
+      for (const p of Port.circles) Paint.disc(c,p.x,p.y,p.radius+12,'#142630');
       const target=goal(g);
       for (const site of Port.sites) {
         const hot=site===target || g.link && site===g.site;

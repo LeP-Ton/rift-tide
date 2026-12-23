@@ -19,11 +19,11 @@ test('全景、跟随和窄屏都能按显示位置选择队员及姓名',()=>{
   const motion=new Motion();
   while (m.time<10.67) {
     m.step();
-    motion.update(m,.64/Field.framing(1440,900,151.765625).fit);
+    motion.update(m,Actors.bodyScale);
   }
   for (const [w,h,edge,zoom] of [[1440,900,151.765625,1],[1440,900,151.765625,2.65],[390,844,0,1]]) {
-    const {fit,actorFit}=Field.framing(w,h,edge);
-    Object.assign(field,{w,h,fit,actorFit,zoom,cx:Port.width/2,cy:Port.height/2});
+    const {fit}=Field.framing(w,h,edge);
+    Object.assign(field,{w,h,fit,zoom,cx:Port.width/2,cy:Port.height/2});
     motion.update(m,field.size);
     field.poses=motion.sample(1);
     field.rects=Actors.layout(field.poses,field.labelSize,m.carrier,null,true,field.size,m.time);
@@ -72,7 +72,7 @@ test('使用首版五个种子分别运行带显示和无显示的新版地图�
         if (a<r) before[i]++;
         if (b<r) after[i]++;
       }
-      const labels=Actors.layout(live,.895/fit,game.carrier,null,true,k,game.time);
+      const labels=Actors.layout(live,camera.labelSize,game.carrier,null,true,k,game.time);
       if (labels.some((p,i)=>labels.some((q,j)=>i<j && Math.abs(p.x-q.x)<(p.w+q.w)/2 && Math.abs(p.y-q.y)<20))) labelOverlap++;
     }
     rounds+=game.rounds.length;
@@ -152,21 +152,27 @@ test('逐帧检查十种姿势，膝踝投影不超过骨长，交接时双脚�
   }
 });
 
-test('桌面全景限制肩宽，跟随、窄屏与最大放大沿用原角色像素尺寸',()=>{
+test('全景、跟随、手动和精瞄共用世界尺寸，窄屏仍保留可读姓名',()=>{
   const field=Object.create(Field.prototype);
-  const screens=[[390,844,0,0],[1024,768,142.59375,165.59375],[1280,720,144.75,208.625],
-    [1366,768,145.46875,222.640625],[1440,900,151.765625,234.71875],
-    [1920,1080,202.359375,282.46875],[2560,1440,235.5,286]];
-  for (const [w,h,edge,oldEdge] of screens) {
-    const before=Math.max(.09,Math.min((w-2*oldEdge)/2140,h/1836));
-    Object.assign(field,{w},Field.framing(w,h,edge));
+  const screens=[[390,844,0],[844,390,0],[1024,768,142.59],[1280,720,144.75],
+    [1366,768,145.47],[1440,900,151.77],[1920,1080,202.36],[2560,1440,235.5]];
+  const shoulder=Math.max(...Actors.torsoWidths);
+  for (const [w,h,edge] of screens) {
+    Object.assign(field,{w,h},Field.framing(w,h,edge));
     assert.ok(Port.height*field.fit<h);
     assert.ok(Port.width*field.fit<=w-2*edge);
-    for (const zoom of [1,2.65,4.5]) {
+    for (const zoom of [1,2.65,4.5,.83/field.fit,.83*1.17/field.fit]) {
       field.zoom=zoom;
-      const old=before*League.clamp(.64/before,1,1.84)/Math.pow(zoom,.22);
-      const expected=w>870 && zoom===1 ? Math.min(old,1.82*field.fit) : old;
-      assert.ok(Math.abs(field.size*field.fit-expected)<1e-10);
+      const pixels=field.fit*zoom;
+      const body=shoulder*field.size*pixels;
+      assert.ok(Math.abs(body/pixels-32)<1e-9);
+      assert.ok(field.labelSize*pixels>=.71);
+      for (const room of Port.rooms) for (const {box:[,,a,b]} of room.entries) {
+        assert.ok(Math.max(a,b)*Port.scale*pixels>=2*body);
+      }
+      for (const [,,a,b,id] of Port.props) {
+        if (id==='parasol') assert.ok(Math.min(a,b)*Port.scale*pixels>2*body);
+      }
     }
   }
 });
@@ -174,7 +180,7 @@ test('桌面全景限制肩宽，跟随、窄屏与最大放大沿用原角色�
 function gaitSample() {
   const u={id:0,manual:true,x:500,y:300,angle:-Math.PI/2,hp:100,cooldown:0};
   const m={human:true,time:0,round:1,units:[u]}, motion=new Motion();
-  const scale=1.28;
+  const scale=Actors.bodyScale;
   motion.update(m,scale);
   function step(dx,dy,n=1) {
     for (let i=0;i<n;i++) {

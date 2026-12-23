@@ -74,7 +74,7 @@
         const a=live[i], b=live[j];
         // 相向举起装备时，双臂占用的空间比普通跑动更大。
         const face=Math.max(a.unit.target===b.unit?a.raise:0,b.unit.target===a.unit?b.raise:0);
-        const span=normal+face*(68-normal);
+        const span=normal+face*(Math.min(68,68*k)-normal);
         const dx=b.x-a.x, dy=b.y-a.y;
         if (Math.abs(dx)>=span || Math.abs(dy)>=span) continue;
         const d=hypot(dx,dy);
@@ -135,7 +135,8 @@
     const hips=p.hips+atan2(sin(turn),cos(turn))*(1-Math.exp(-dt*15));
     const sideways=Math.abs(walkY*cos(hips)-walkX*sin(hips));
     const pace=moving?Math.min(1,dist/dt/106):0;
-    const step=(6+pace*5)*(1-.22*sideways+.14*Math.min(0,ahead));
+    // 保留支撑脚的世界步幅，避免人物缩小后在相同移动速度下碎步。
+    const step=(9+pace*8)*(1-.4*sideways+.14*Math.min(0,ahead));
     const stride=p.stride+(step-p.stride)*smooth;
     // 支撑半周期脚相对身体后移两倍步幅，抵消人物向前的位移。
     const phase=p.phase+(moving?Math.PI*dist/(2*stride*k):0);
@@ -155,7 +156,7 @@
       const lift=sin(Math.PI*swing)*p.run;
       const reach=p.stride*(cycle<.5 ? 1-4*cycle : 2*swing*swing*(3-2*swing)-1);
       // 侧步时拉开站距，避免收脚时双靴相穿。膝盖先于摆动脚向外抬起。
-      const width=7.3+7.1*Math.abs(lateral);
+      const width=7.3+9.2*Math.abs(lateral);
       const x=side*width+lateral*reach;
       const y=14+side*1.8-forward*reach+lift*(1.8+forward);
       const kneeX=side*(4+lift*2)+x*.54+lateral*lift*2;

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>晴湾港 · 建筑改造对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#081822;color:#effafa;font:15px/1.5 system-ui,sans-serif}
+main{margin:auto;max-width:1414px;padding:20px 24px}
+header,nav,footer{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between}
+h1{font-size:clamp(19px,2.5vw,27px);margin:0}
+button{cursor:pointer;min-height:38px;border:1px solid #517280;color:#c9dce7;background:#112b38;padding:6px 16px;border-radius:4px;font:inherit}
+button[aria-pressed=true]{background:#48e8d2;border-color:#48e8d2;color:#081822;font-weight:bold}
+p,footer{color:#b4d0d8}
+figure{margin:14px auto;position:relative;aspect-ratio:var(--ratio);width:min(100%,var(--width),calc(65vh * var(--ratio)));--split:50%;overflow:hidden;background:#102834}
+img,input{position:absolute;width:100%;height:100%;inset:0}
+#past{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+input{margin:0;cursor:ew-resize;opacity:0;touch-action:pan-y}
+figure:focus-within{outline:2px solid #5bf6de}
+i{position:absolute;top:0;bottom:0;width:2px;background:white;left:var(--split);box-shadow:0 0 5px #0e263b}
+i::before{content:'◀  ▶';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:14px/36px system-ui;background:#0b1b29;border:2px solid white;width:36px;border-radius:100%;text-align:center;white-space:pre}
+b{color:#55f4d8}
+@media(max-width:650px){main{padding:12px}body{font-size:13px}}
+</style>
+<main>
+<header><h1>晴湾港 · 建筑改造</h1><nav><button>玻璃花园</button><button>钟楼与仓库</button><button>信号站室内</button><button>信号站屋顶</button><button>全图</button></nav></header>
+<p id="note"></p>
+<figure>
+<img id="now" src="改后花园.png" alt="调整后的游戏画面">
+<img id="past" src="改前花园.png" alt="调整前的游戏画面">
+<i></i><input type="range" min="0" max="100" value="50" aria-label="调整前画面的占比">
+</figure>
+<footer><span>左侧为调整前，右侧为<b>调整后</b>。拖动分隔线或使用方向键。</span><nav id="actions"><button data-value="100">看改前</button><button data-value="50">恢复居中</button><button data-value="0">看改后</button></nav></footer>
+</main>
+<script>
+const slider=document.querySelector('input'), buttons=document.querySelectorAll('header button');
+function split(){document.querySelector('figure').style.setProperty('--split',slider.value+'%')}
+function show(index){
+  const [area,w,h,note]=[
+    ['花园',706,968,'圆池移到房间正中。对照入口、环形铺地和两侧花台的轴线。'],
+    ['巷道',1312,948,'钟楼和仓库之间留出 38 格宽的露天巷道，东西门仍然相对。'],
+    ['信号站',904,670,'雷达显示移到控制台。地板下设线槽，机架前有回风格栅。'],
+    ['信号站屋顶',904,670,'金属屋面上布置双风机、检修口和朝东北的天线。'],
+    ['全景',1600,1000,'10 座建筑共 44 扇外门和 10 处内门。人行门收窄，主要装卸口仍可并行通行。']
+  ][index];
+  const figure=document.querySelector('figure');
+  figure.style.setProperty('--ratio',w/h);
+  figure.style.setProperty('--width',w+'px');
+  document.querySelector('#past').src='改前'+area+'.png';
+  document.querySelector('#now').src='改后'+area+'.png';
+  document.querySelector('#note').textContent=note;
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));
+slider.oninput=split;
+document.querySelectorAll('#actions button').forEach(b=>b.onclick=()=>{slider.value=b.dataset.value;split()});
+show(0);
+</script>
+</html>

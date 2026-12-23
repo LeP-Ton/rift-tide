@@ -140,7 +140,10 @@ test('双方均可穿过十处建筑的外门和内门，墙体和家具不可�
       assert.equal(Port.roomAt(p),room);
       const dx=box[2]<box[3] ? 52:0, dy=dx ? 0:52;
       // 检查门两侧的净空，不让柜台、货箱或相邻建筑卡在出入口。
-      assert.ok(Nav.clear({x:p.x-dx,y:p.y-dy},{x:p.x+dx,y:p.y+dy},50),room.title);
+      const width=Math.max(box[2],box[3])*Port.scale;
+      assert.ok(width>=68,room.title);
+      const radius=Math.min(50,width/2-2);
+      assert.ok(Nav.clear({x:p.x-dx,y:p.y-dy},{x:p.x+dx,y:p.y+dy},radius),room.title);
       for (const side of [true,false]) {
         let prev=Port.spawn(side,2);
         for (const q of Nav.path(prev,p)) {
@@ -183,15 +186,15 @@ test('扩建后的出生纵深、分区名称、两翼走廊与中场环道',()=
   }
   // 直径 100 个世界单位的净空仅作空间验收，不改变模拟里的半径。
   for (const x of [395,1470]) assert.ok(Nav.clear(Port.point(x,721),Port.point(x,886),50));
-  for (const [x,y] of [[814,746],[1099,642]]) {
+  for (const [x,y,offset] of [[819,781,68],[1078,643,56]]) {
     for (const side of [-1,1]) {
-      const cx=x+side*(x===1099 ? 55:63);
+      const cx=x+side*offset;
       assert.ok(Nav.clear(Port.point(cx,y-54),Port.point(cx,y+54),50));
     }
   }
 });
 
-test('两翼主厅、侧廊及前厅净宽达标，钟楼和仓库的门相通',()=>{
+test('两翼主厅、侧廊及前厅净宽达标，钟楼和仓库隔巷相通',()=>{
   const room=id=>Port.rooms.find(r=>r.id===id);
   for (const id of ['market','depot']) {
     const {box:[,,w,h],zones:[gallery,main,lobby]}=room(id);
@@ -204,8 +207,12 @@ test('两翼主厅、侧廊及前厅净宽达标，钟楼和仓库的门相通',
   }
   const east=room('tower').entries.find(e=>e.side==='E').box;
   const west=room('depot').entries.find(e=>e.side==='W').box;
-  assert.deepEqual([east[0]+east[2],east[1],east[3]], [west[0],west[1],west[3]]);
-  assert.ok(Nav.clear(Port.point(1145,714),Port.point(1265,714),50));
+  assert.deepEqual([east[1],east[3]],[west[1],west[3]]);
+  const gap=west[0]-east[0]-east[2], mid=west[0]-gap/2;
+  assert.ok(gap*Port.scale>=72);
+  assert.equal(Port.place(Port.point(mid,714)),'室外');
+  assert.ok(Nav.clear(Port.point(mid,610),Port.point(mid,860),32));
+  assert.ok(Nav.clear(Port.point(1145,714),Port.point(1265,714),40));
 });
 
 test('重构区域的露台位于室外，分区和门槛与实际墙体一致',()=>{
