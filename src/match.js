@@ -1,6 +1,10 @@
 'use strict';
 
-if (typeof module !== 'undefined' && module.exports) require('./roles.js');
+if (typeof module !== 'undefined' && module.exports) {
+  require('./tactics.js');
+  require('./roles.js');
+  require('./player.js');
+}
 
 (() => {
   const { clamp } = League;
@@ -9,8 +13,8 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
   const CONNECT = 2.6, DISCONNECT = 3.6;
   // 从目标同侧到远侧依次分配近点、交叉掩护和增援位。坐标沿用平面图网格。
   const guard = {
-    A: [[297,316],[361,314],[273,347],[319,442],[385,359]],
-    B: [[1282,315],[1245,363],[1328,419],[1161,440],[1140,312]]
+    A: [[457,472],[521,470],[433,503],[479,598],[545,515]],
+    B: [[1442,471],[1405,519],[1488,575],[1321,596],[1300,468]]
   };
   const names = Roles.roster.map(r=>r.name);
   const teams = ['苍潮', '赤焰'];
@@ -70,7 +74,8 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
   }
 
   class Match {
-    constructor(profile, skill, seed, fixed = false, squad = defaultSquad) {
+    constructor(profile, skill, seed, fixed = false, squad = defaultSquad, human = false) {
+      this.human=human;
       this.seed = seed >>> 0;
       this.rng = random(seed);
       this.pair = League.lineup(profile, skill, this.rng, fixed);
@@ -98,6 +103,9 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
     }
 
     emit(type, data = {}) {
+      if (type==='beam' || type==='shot' && data.slot!==2 || type==='deviceHit' && !this.units[data.unit].manual) {
+        Tactics.noise(this,this.units[data.unit],true);
+      }
       this.events.push({ type, time: this.time, id: ++this.serial, ...data });
       if (this.events.length > 80) this.events.shift();
     }
@@ -186,15 +194,17 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
       this.attack = this.round === 13 ? Number(this.rng() < 0.5) : Number(this.round > 6);
       this.site = Port.sites[Number(this.rng() < 0.5)];
       this.carrier = this.parties[this.attack][Math.floor(this.rng()*5)].id;
+      if (this.human && this.round===1) this.carrier=0;
       this.dropped = this.link = null;
       this.runner = null;
       this.entryAt=0;
       this.reviewAt=0;
       this.withdrawing = false;
       // 首次中继脉冲会广播目标区。防守队开局分守，接收信号后才开始支援。
-      this.alarmAt = 6.7 + this.rng() * 2.4;
+      this.alarmAt = 9.15 + this.rng() * 2.4;
       this.fields = [];
       this.zones = [];
+      Tactics.reset(this);
       this.action = null;
       this.age = 0;
       this.tick = 0;
@@ -212,12 +222,14 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
           lane, slot, approach:null, ...Port.spawn(attacking,slot),
           angle: attacking ? -Math.PI / 2 : Math.PI / 2, speed: 94 + this.rng() * 16 + 8 * u.ability,
           target: null, hp: 100, cooldown: 0, lock: 0, ready: true, evade: 0, marked: 0,
-          flankWatch:false, rotation: false, task: attacking ? '分路推进' : '开局分守',
+          manual:false,quiet:false,heard:null,nextStep:0,flankWatch:false, rotation: false, task: attacking ? '分路推进' : '开局分守',
           hurt: -10, hits: new Set(), wait: 0.1 + this.rng() * 0.6
         });
         Roles.reset(u);
         if (!attacking) this.plan(u, [this.scatter(fromPlan(...defense[slot]), 39)]);
       }
+      this.player=null;
+      if (this.human) Player.reset(this);
       this.assignRoutes();
       this.emit('round', { round: this.round });
     }
@@ -227,9 +239,8 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
       for (const other of this.parties[1-u.team]) {
         if (other.hp <= 0) continue;
         const d = dist(u, other);
-        const range = 340 + 86*u.ability + (u.role===2 ? 12 : 0) - (other.role===5 && other.marked<=0 ? 6 : 0);
-        if (d > range || !clear(u, other)) continue;
-        if (d > (u.role===4 ? 115 : 45) && this.fields.some(f => obscured(u, other, f))) continue;
+        if (!Tactics.canSee(this,u,other)) continue;
+        Tactics.report(this,u,other);
         // 已锁定的目标有少量优先级，避免相邻两名对手导致反复重置反应计时。
         // 只对视野内的操作员提高优先级，墙后和云幕后的目标仍不可锁定。
         const priority = this.action?.id === other.id ? 220 :
@@ -244,7 +255,16 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
         u.target = enemy;
         u.lock = (0.82 - 0.56 * u.ability + this.rng() * 0.23) * (enemy?.marked > 0 ? 0.72 : 1);
         if (enemy && u.alert?.until>this.time && u.alert.id===enemy.id) u.lock*=.65;
+        if (enemy && u.order?.until>this.time && dist(enemy,u.order)<100 && u.order.id!==-1) {
+          u.lock*=.91;
+          this.emit('follow',{unit:u.id,to:enemy.id,kind:u.order.kind});
+        }
         if (u.role===7 && !u.moving) u.lock*=.61;
+        // 远眺和隐步改为影响远端交火的准备时间，不再改变看得见谁。
+        if (enemy && dist(u,enemy)>400) {
+          if (u.role===2) u.lock*=.85;
+          if (enemy.role===5 && enemy.marked<=0) u.lock*=1.12;
+        }
       }
     }
 
@@ -255,7 +275,6 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
       while (budget > 0 && u.goals.length) {
         if (!u.route.length) u.route = path(u, u.goals[0]);
         const p = u.route[0], d = dist(u, p);
-        if (!u.target && d > 0) u.angle = Math.atan2(p.y - u.y, p.x - u.x);
         u.moving = true;
         if (budget < d) {
           u.x += (p.x - u.x) * budget / d;
@@ -275,8 +294,9 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
 
     duel(u) {
       const t = u.target, d = dist(u, t);
-      u.angle = Math.atan2(t.y - u.y, t.x - u.x);
-      if (u.lock > 0 || u.cooldown > 0) return;
+      const aim=Math.atan2(t.y-u.y,t.x-u.x);
+      Tactics.turn(u,aim);
+      if (u.lock>0 || u.cooldown>0 || Math.cos(aim-u.angle)<.997) return;
       u.cooldown = [0.39, 0.32, 0.28][u.grade] + this.rng() * 0.06;
       if (u.haste>this.time) u.cooldown*=.79;
       if (u.jam>this.time) u.cooldown*=1.24;
@@ -289,6 +309,23 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
       if (!hit) return;
       const critical = this.rng() < 0.055 + u.ability * 0.1;
       const power = [26, 29, 34][u.grade] * (critical ? 2 : 1) + (u.role===6 && t.shield>0 ? 3 : 0);
+      this.damage(u,t,power,critical);
+    }
+
+    damage(u,t,power,critical=false) {
+      if (!t.hp || t.team===u.team) return;
+      if (t.guard>this.time) {
+        t.guard=0;
+        this.emit('guard',{unit:t.id,to:u.id});
+        return;
+      }
+      if (t.exposed>this.time) power+=2;
+      if (t.bond>this.time && power>=t.hp+t.shield && t.rescuer?.hp &&
+          dist(t,t.rescuer)<280 && Tactics.visible(this,t.rescuer,t)) {
+        t.bond=0;
+        power=t.hp+t.shield-1;
+        this.emit('rescue',{unit:t.rescuer.id,to:t.id});
+      }
       const absorbed = Math.min(power, t.shield);
       u.damage += Math.min(power, t.hp + t.shield);
       t.shield -= absorbed;
@@ -296,6 +333,8 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
       t.hurt = this.time;
       t.hits.add(u.id);
       if (t.hp > 0) return;
+      this.intel[u.team].delete(t.id);
+      if (u.challenge===t.id && u.deadline>this.time && u.hp) u.guard=this.time+1;
       t.deaths++;
       u.kills++;
       Roles.energy(u);
@@ -324,7 +363,7 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
       if (post===4 && !this.action && this.alive[u.team]>=4 && this.age<12) {
         u.flankWatch=true;
         u.task='侧门接应';
-        this.plan(u,[this.scatter(side==='A' ? fromPlan(516,449) : fromPlan(1042,291),20)]);
+        this.plan(u,[this.scatter(side==='A' ? fromPlan(676,605) : fromPlan(1202,447),20)]);
         return;
       }
       u.flankWatch=false;
@@ -352,10 +391,13 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
       u.evade -= DT;
       u.wait -= DT;
       Roles.tickUnit(this,u);
+      if (u.manual) return Player.advance(this,u);
       if (u.escort && (!u.goals.length || !u.escort.hp || u.escort.hp>=82 || dist(u,u.escort)<180 || dist(u,u.goals[0])<9)) {
         this.plan(u,u.goals.slice(1));
       }
       if (u.wait > 0) return;
+      if (u.target && !Tactics.canSee(this,u,u.target)) u.target=null;
+      Tactics.look(this,u);
       if (u.target?.hp <= 0 || (this.tick + u.id) % 3 === 0) {
         this.see(u);
         Roles.decide(this,u);
@@ -366,23 +408,16 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
       if (doing) return;
       if (defending && this.age>=this.alarmAt && !this.link &&
           (!u.rotation || u.flankWatch && (this.action || this.age>=12 || this.alive[u.team]<4))) this.rotate(u);
-      if (u.target && (!clear(u, u.target) || (dist(u, u.target) > (u.role===4 ? 115 : 45) && this.fields.some(f => obscured(u, u.target, f))))) u.target = null;
+      if (u.target && !Tactics.canSee(this,u,u.target)) u.target = null;
+      if (!u.target && this.devices.length && (this.tick+u.id)%3===0) Tactics.engageDevice(this,u);
       if (u.target) this.duel(u);
       if (!u.goals.length && !u.target && this.phase === 'live' && (!defending || (this.age > (u.role===7 ? 20 : 17) && u.rotation && !u.flankWatch))) {
         u.task = defending ? '巡守目标区' : '接应携带者';
         const radius = u.role===1 || u.role===3 ? 72 : u.role===5 || u.role===7 ? 155 : 110;
         this.plan(u, [this.scatter(this.site, radius)]);
       }
-      if (u.retreat && u.target && !this.withdrawing) {
-        // 退向射线的反方向，只在可通行时移动，不丢弃原任务。
-        const step=u.speed*DT*1.3/Math.max(1,dist(u,u.target));
-        const p={x:u.x+(u.x-u.target.x)*step,y:u.y+(u.y-u.target.y)*step};
-        if (clear(u,p,12)) {
-          u.x=p.x; u.y=p.y; u.moving=true;
-          if (u.route.length && !clear(u,u.route[0],12)) u.route=[];
-          return;
-        }
-      }
+      if ((this.waves.length || this.zones.length) && Tactics.dodge(this,u)) return;
+      u.dodging=false;
       const rushing = u.id===this.carrier && (dist(u,this.site)<305 || this.clock<8);
       const reinforce=defending && !this.link && this.action && dist(u,this.site)>325;
       const retake = this.link && defending && this.clock >= DISCONNECT &&
@@ -392,16 +427,21 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
         !this.action && (!defending || dist(u,this.link)>260);
 
       const saving = defending && this.withdrawing;
-      if (!u.target || saving || rushing || reinforce || retake || deploying || (u.evade > 0.6 && dist(u, u.target) > 215)) {
+      // 远距离交火时保持推进，尤其避免携带者在远端视线交叉处停下耗尽回合。
+      const advancing=u.target && u.goals.length && dist(u,u.target)>(u.id===this.carrier?340:545);
+      if (!u.target || advancing || saving || Tactics.advanceOrder(this,u) || rushing || reinforce || retake || deploying || (u.evade > 0.6 && dist(u, u.target) > 215)) {
         const flank = u.role===5 && !defending && u.lastApproach.coast && !this.link && !u.target;
-        const pace = (flank ? 1.15 : 1)*(u.evade>0 ? 1.48 : 1)*(u.slowed>this.time ? .62 : 1)*(u.escort ? 1.12 : 1);
+        // 收到前方的探测或破点报告后，进攻梯队短时提速跟进。
+        const push=!defending && !this.link && u.order?.until>this.time &&
+          ['突破','破点','侦察','协进'].includes(u.order.kind);
+        const pace = (push ? 1.12 : 1)*(flank ? 1.15 : 1)*(u.evade>0 ? 1.48 : 1)*(u.slowed>this.time ? .62 : 1)*(u.escort ? 1.12 : 1);
         this.move(u, u.speed*DT*pace);
       }
     }
 
     covered(u) {
       return this.parties[u.team].some(w=>w!==u && w.hp && dist(w,this.link)<300 &&
-        clear(w,this.link) && (!u.target || w.target===u.target || clear(w,u.target)));
+        Tactics.visible(this,w,this.link) && (!u.target || Tactics.visible(this,w,u.target)));
     }
 
     assignRunner() {
@@ -409,7 +449,7 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
       let best=Infinity;
       this.runner=null;
       for (const v of this.parties[1-this.attack]) {
-        if (!v.hp) continue;
+        if (!v.hp || v.manual) continue;
         const eta=distanceVia(v,[this.link])/v.speed;
         const margin=this.clock-DISCONNECT-eta;
         const risk=(v.target?.hp ? .55 : 0)+(v.slowed>this.time ? .4 : 0)+
@@ -434,7 +474,8 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
         if (!v.hp) return false;
         const dash=v.evade>0 || (v.ready && (v.role===0 || v.role===5 || v.role===4)) ||
           this.parties[v.team].some(w=>w.hp && w.role===4 && w.ready);
-        const reach=32+Math.max(0,available)*v.speed*(dash ? 1.48 : 1);
+        const skip=v.ready && v.role===0 && !(v.used&1) ? 85 : 0;
+        const reach=32+skip+Math.max(0,available)*v.speed*(dash ? 1.48 : 1);
         return dist(v,this.link)<=reach && distanceVia(v,[this.link])<=reach;
       });
     }
@@ -492,8 +533,9 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
     }
 
     objective() {
+      if (this.human) Player.objective(this,this.units[0]);
       if (this.dropped) {
-        const attackers = this.units.filter(u => u.hp > 0 && u.team === this.attack);
+        const attackers = this.units.filter(u => !u.manual && u.hp > 0 && u.team === this.attack);
         let next = attackers.find(u => u.goals[0] === this.dropped);
         if (!next) {
           next = firstToReach(attackers, this.dropped);
@@ -512,7 +554,7 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
       if (!this.action) {
         if (!this.link) {
           const carrier = this.units[this.carrier];
-          if (carrier && this.clock >= CONNECT && dist(carrier, this.site) <= 43 && clear(carrier,this.site) && (!carrier.target || this.clock < 5 || dist(carrier, this.site) < 36)) {
+          if (carrier && !carrier.manual && this.clock >= CONNECT && dist(carrier, this.site) <= 43 && clear(carrier,this.site) && (!carrier.target || this.clock < 5 || dist(carrier, this.site) < 36)) {
             this.action = { id: carrier.id, spent: 0, duration: CONNECT };
           }
         } else if (this.withdrawing) {
@@ -525,7 +567,7 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
           if (!this.runner?.hp) this.assignRunner();
           // 无掩护时尽量先清理威胁。预留十步操作余量，避免最后一次射击拖过读条截止。
           const ready = v => {
-            if (v.team===this.attack || !v.hp || dist(v,this.link)>32 || !clear(v,this.link)) return false;
+            if (v.manual || v.team===this.attack || !v.hp || dist(v,this.link)>32 || !clear(v,this.link)) return false;
             if (!v.target?.hp || this.clock<=DISCONNECT+10*DT) return true;
             if (v!==this.runner || this.alive[v.team]<2) return false;
             return v.evade>0 || (this.covered(v) && (v.shield>=40 || this.clock<5));
@@ -594,12 +636,18 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
       this.tick++;
       if (this.age >= this.alarmAt && this.age - DT < this.alarmAt) this.emit('signal', { site: this.site.name });
       if (this.fields.length) this.fields=this.fields.filter(f=>f.until>this.time && Roles.keepScreen(this,f));
+      Tactics.tick(this);
       Roles.tickZones(this);
       // 每帧随机选择先处理哪一方，避免同时交锋时数组前五名总有优先权。
       const base = this.rng() < 0.5 ? 0 : 5;
       for (let i = 0; i < 10; i++) {
         const u = this.parties[(base + i) % 10 < 5 ? 0 : 1][i % 5];
-        if (u.hp > 0) this.advance(u);
+        if (u.hp<=0) continue;
+        this.advance(u);
+        if (u.moving && !u.quiet && u.nextStep<=this.time) {
+          Tactics.noise(this,u,false);
+          u.nextStep=this.time+.34;
+        }
       }
       if (!this.alive[1 - this.attack]) return this.finish(this.attack, '全员压制');
       if (!this.link && !this.alive[this.attack]) return this.finish(1 - this.attack, '全员压制');
@@ -608,5 +656,5 @@ if (typeof module !== 'undefined' && module.exports) require('./roles.js');
     }
   }
 
-  globalThis.Arena = { DT, Match, teams, names, defaultSquad, validSquad, gear, random };
+  globalThis.Arena = { DT, CONNECT, DISCONNECT, Match, teams, names, defaultSquad, validSquad, gear, random };
 })();

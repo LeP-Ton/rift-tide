@@ -37,7 +37,8 @@ test('全景、跟随和窄屏都能按显示位置选择队员及姓名',()=>{
 
 test('使用首版五个种子分别运行带显示和无显示的新版地图，显示避让不穿墙、不改结算',t=>{
   const history=require('../reports/20261212204606-观战/浏览器.json').samples.at(-1).archive.recent;
-  const {fit}=Field.framing(1440,900,151.765625), k=.64/fit;
+  const camera=Object.assign(Object.create(Field.prototype),Field.framing(1440,900,151.765625),{w:1440,zoom:1});
+  const {fit,size:k}=camera;
   let profile=League.fresh(), steps=0, rounds=0, samples=0, labelOverlap=0;
   const before=[0,0], after=[0,0], abilities=new Set();
   for (const record of history) {
@@ -151,20 +152,90 @@ test('逐帧检查十种姿势，膝踝投影不超过骨长，交接时双脚�
   }
 });
 
-test('垂直全景、跟随与最大放大时的角色像素尺寸沿用扩建前的基准',()=>{
+test('桌面全景限制肩宽，跟随、窄屏与最大放大沿用原角色像素尺寸',()=>{
   const field=Object.create(Field.prototype);
   const screens=[[390,844,0,0],[1024,768,142.59375,165.59375],[1280,720,144.75,208.625],
     [1366,768,145.46875,222.640625],[1440,900,151.765625,234.71875],
     [1920,1080,202.359375,282.46875],[2560,1440,235.5,286]];
   for (const [w,h,edge,oldEdge] of screens) {
     const before=Math.max(.09,Math.min((w-2*oldEdge)/2140,h/1836));
-    Object.assign(field,Field.framing(w,h,edge));
+    Object.assign(field,{w},Field.framing(w,h,edge));
     assert.ok(Port.height*field.fit<h);
     assert.ok(Port.width*field.fit<=w-2*edge);
     for (const zoom of [1,2.65,4.5]) {
       field.zoom=zoom;
       const old=before*League.clamp(.64/before,1,1.84)/Math.pow(zoom,.22);
-      assert.ok(Math.abs(field.size*field.fit-old)<1e-10);
+      const expected=w>870 && zoom===1 ? Math.min(old,1.82*field.fit) : old;
+      assert.ok(Math.abs(field.size*field.fit-expected)<1e-10);
     }
   }
+});
+
+function gaitSample() {
+  const u={id:0,manual:true,x:500,y:300,angle:-Math.PI/2,hp:100,cooldown:0};
+  const m={human:true,time:0,round:1,units:[u]}, motion=new Motion();
+  const scale=1.28;
+  motion.update(m,scale);
+  function step(dx,dy,n=1) {
+    for (let i=0;i<n;i++) {
+      u.x+=dx;
+      u.y+=dy;
+      m.time+=Arena.DT;
+      motion.update(m,scale);
+    }
+    return motion.poses[0];
+  }
+  return {step,u,motion,scale};
+}
+
+test('固定朝上瞄准时，八向步伐沿真实位移交替落脚，支撑脚保持在原地',()=>{
+  for (let i=0;i<8;i++) {
+    const {step,scale}=gaitSample();
+    const dx=4.32*Math.cos(i*Math.PI/4),dy=4.32*Math.sin(i*Math.PI/4);
+    step(dx,dy,35);
+    const previous=[],contacts=[0,0];
+    for (let j=0;j<40;j++) {
+      const p=step(dx,dy);
+      assert.equal(p.angle,-Math.PI/2);
+      const legs=[Motion.leg(p,-1),Motion.leg(p,1)];
+      assert.ok(legs[1].x-legs[0].x>9);
+      assert.ok(legs.some(leg=>leg.lift<1e-6));
+      legs.forEach(({x,y,lift},side)=>{
+        const a=p.hips+Math.PI/2;
+        const sole={x:p.x+scale*(x*Math.cos(a)-y*Math.sin(a)),y:p.y+scale*(x*Math.sin(a)+y*Math.cos(a))};
+        if (lift<1e-6 && previous[side]) {
+          assert.ok(Nav.dist(sole,previous[side])<.01);
+          contacts[side]++;
+        }
+        previous[side]=lift<1e-6?sole:null;
+      });
+    }
+    assert.ok(contacts.every(n=>n>=10));
+  }
+});
+
+test('横移有侧跨，斜行转胯，静步与后退步幅更短，急停和突进不空蹬',()=>{
+  const stride=(x,y)=>gaitSample().step(x,y,25);
+  const front=stride(0,-4.32),back=stride(0,4.32),walk=stride(0,-2.3);
+  assert.ok(back.stride<front.stride && walk.stride<front.stride);
+  assert.ok(walk.phase<front.phase);
+  assert.ok(stride(3,-3).hips>front.hips && stride(-3,-3).hips<front.hips);
+  const {step}=gaitSample(),right=step(4.32,0,25);
+  assert.ok(Motion.leg(right,1).toe>Motion.leg(front,1).toe);
+  const stopped=step(0,0,12);
+  assert.ok(stopped.run<.001);
+  assert.equal(stopped.phase,right.phase);
+  assert.equal(step(85,0).phase,stopped.phase);
+});
+
+test('急转准星时上身即时转向，腰胯平滑跟进，插值不写回对局坐标',()=>{
+  const {step,u,motion}=gaitSample();
+  const before=step(4,0,12);
+  u.angle=0;
+  const after=step(4,0),pos={x:u.x,y:u.y};
+  const mid=motion.sample(.5)[0];
+  assert.equal(mid.angle,0);
+  assert.ok(before.hips<mid.hips && mid.hips<after.hips && after.hips<0);
+  assert.ok(mid.x===pos.x-2 && mid.y===pos.y);
+  assert.deepEqual({x:u.x,y:u.y},pos);
 });

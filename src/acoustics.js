@@ -46,7 +46,7 @@
       if (speed>2 || (game.phase!=='live' && game.phase!=='linked')) return;
       const audio=this.audio;
       for (const u of game.units) {
-        if (!u.hp || !u.moving || game.time<(this.last[u.id]??0)) continue;
+        if (!u.hp || u.quiet || !u.moving || game.time<(this.last[u.id]??0)) continue;
         this.last[u.id]=game.time+(u.evade>0 ? .235:.335)+u.id*.004;
         const room=Port.roomAt(u);
         const [low,high,life]=surfaces[material(u,room)];

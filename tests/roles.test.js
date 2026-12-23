@@ -11,7 +11,7 @@ function setup(squad) {
   g.age=2;
   g.clock=73;
   // 同一段无墙走廊便于隔离目标选择与视线判定。
-  for (const u of g.units) Object.assign(u,{x:500+u.team*300,y:300,wait:0});
+  for (const u of g.units) Object.assign(u,{x:820+u.team*300,y:612,angle:u.team?Math.PI:0,wait:0});
   return g;
 }
 
@@ -45,8 +45,8 @@ test('医疗优先照顾操作员，墙后伤员无法接受治疗，技能有�
   assert.deepEqual([a.hp,b.hp,medic.hp],[31,93,14]);
   Roles.decide(g,medic);
   assert.equal(medic.used,1);
-  Object.assign(a,{x:1230,y:330});
-  Object.assign(medic,{x:1330,y:330});
+  Object.assign(a,{x:1550,y:330});
+  Object.assign(medic,{x:1650,y:330});
   assert.ok(!Nav.clear(a,medic));
   g.time+=1.5;
   Roles.decide(g,medic);
@@ -89,7 +89,7 @@ test('侦察标记能引导校射，冰哨只触发一次，封锁与支援能�
   Roles.decide(g,scout);
   assert.ok(a.haste>g.time);
   Roles.decide(g,sentry);
-  t.x=630;
+  t.x=950;
   Roles.tickZones(g);
   Roles.tickZones(g);
   assert.equal(g.events.filter(e=>e.type==='trigger').length,1);
@@ -136,7 +136,10 @@ test('断开员面对敌人时根据掩护和时间选择交火或抢断',()=>{
     g.alive[1]=alive;
     g.runner=g.units[7];
     Object.assign(g.runner,g.link,{shield,evade,target:g.units[1]});
-    if (cover) Object.assign(g.units[6],g.link,{target:g.units[1]});
+    if (cover) {
+      Object.assign(g.units[1],g.link);
+      Object.assign(g.units[6],g.link,{target:g.units[1]});
+    }
     g.objective();
     assert.equal(g.action?.id===g.runner.id,attempt);
   }
@@ -146,6 +149,10 @@ test('爆破削盾并打断瞄准，主动技本回合不可重复施放',()=>{
   const g=setup(),[a,b,,,,,expert]=g.units;
   expert.target=a;
   Roles.decide(g,expert);
+  assert.equal(a.lock,0);
+  assert.equal(g.waves[0].kind,'shock');
+  g.time+=.36;
+  Tactics.tick(g);
   assert.ok(a.lock>0 && b.lock>0);
   const initial=a.shield;
   g.time+=2;
@@ -158,7 +165,7 @@ test('爆破削盾并打断瞄准，主动技本回合不可重复施放',()=>{
   assert.equal(g.events.filter(e=>e.type==='ability').length,2);
 });
 
-test('绯狐潜袭只支援同目标队友，幽弦不会打断友方优势交火',()=>{
+test('绯狐虚步只支援同目标队友，幽弦不会打断友方优势交火',()=>{
   const g=setup(),[a,b,,,smoke,fox,expert,sentry]=g.units;
   a.hp=60;
   a.target=expert;
@@ -230,12 +237,12 @@ test('冰哨沿通道前投，报警只协助能看见目标的队友，不能�
   g.see(ally);
   assert.equal(ally.target,victim);
   assert.ok(ally.lock<.45);
-  g.fields=[{x:650,y:300,radius:55}];
+  g.fields=[{x:970,y:612,radius:55}];
   g.see(ally);
   assert.equal(ally.target,null);
   g.fields=[];
-  Object.assign(ally,{x:1230,y:330});
-  Object.assign(victim,{x:1330,y:330});
+  Object.assign(ally,{x:1550,y:330});
+  Object.assign(victim,{x:1650,y:330});
   g.see(ally);
   assert.equal(ally.target,null);
 });
@@ -247,12 +254,12 @@ test('续航失联期间不穿墙、不补发，医疗出局后停止恢复',()=
   Roles.decide(g,medic);
   Roles.tickUnit(g,a);
   assert.equal(a.hp,34);
-  Object.assign(a,{x:1230,y:330});
-  Object.assign(medic,{x:1330,y:330});
+  Object.assign(a,{x:1550,y:330});
+  Object.assign(medic,{x:1650,y:330});
   g.time+=.5;
   Roles.tickUnit(g,a);
   assert.equal(a.hp,34);
-  Object.assign(a,{x:1327,y:330});
+  Object.assign(a,{x:1647,y:330});
   g.time+=.5;
   Roles.tickUnit(g,a);
   assert.equal(a.hp,38);
@@ -267,12 +274,13 @@ test('烟幕预判队友下一段路线，队友即将进入射界时保留技�
   a.hp=40;
   a.target=t;
   smoke.used=2;
-  Object.assign(b,{x:350,y:300,moving:true,speed:110,route:[{x:500,y:300}]});
+  // 从射线侧面走入烟幕范围。仅仅拉远距离，已不能让友方射线失效。
+  Object.assign(b,{x:700,y:410,moving:true,speed:110,route:[{x:700,y:612}]});
   assert.ok(Nav.dist(b,t)>420);
   Roles.decide(g,smoke);
   assert.equal(g.fields.length,0);
   assert.equal(smoke.used&1,0);
-  b.route=[{x:300,y:300}];
+  b.route=[{x:670,y:410}];
   g.time+=2;
   a.evade=0;
   Roles.decide(g,smoke);
@@ -331,9 +339,9 @@ test('烟幕只依据旧接敌位置复查，保护读条，其他队友进场�
   smoke.used=2;
   Roles.decide(g,smoke);
   const f=g.fields[0];
-  assert.equal(f.contact.x,800);
-  t.x=1450;
-  assert.equal(f.contact.x,800);
+  assert.equal(f.contact.x,1120);
+  t.x=1770;
+  assert.equal(f.contact.x,1120);
   assert.ok(Roles.keepScreen(g,f));
   g.time+=.5;
   g.action={id:a.id};

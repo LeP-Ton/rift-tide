@@ -44,7 +44,7 @@
     <symbol id="layers" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zm0 4 10 5 10-5M2 16l10 5 10-5"/></symbol>
   </svg>
   <main id="stage">
-    <canvas id="field" aria-label="晴湾港俯视战场，可滚轮缩放、拖动平移、点击队员跟随"></canvas>
+    <canvas id="field" aria-label="晴湾港俯视战场，WASD 移动，鼠标瞄准射击"></canvas>
     <div class="shade"></div>
     <header>
       <div class="wordmark">
@@ -63,6 +63,16 @@
         <button data-action="screen" title="全屏 (F)" aria-label="全屏"><svg><use href="#full"/></svg></button>
       </div>
     </header>
+    <div id="mission">
+      <canvas id="radar" width="768" height="567" aria-label="战术地图"></canvas>
+      <div id="objective"></div>
+    </div>
+    <div id="reticle" hidden><i></i></div>
+    <div id="prompt" hidden></div>
+    <div id="touch">
+      <button data-key="Digit1">主枪</button><button data-key="Digit2">副枪</button><button data-key="Digit3">刀</button>
+      <button data-key="KeyR">换弹</button><button data-key="KeyG">丢弃</button><button data-key="Digit4">4 中继</button>
+    </div>
     <div id="feed" aria-live="polite"></div>
     <aside id="left" class="roster aqua"></aside>
     <aside id="right" class="roster red"></aside>
@@ -74,6 +84,13 @@
       <button class="rank" data-action="ladder" title="查看天梯与匹配依据">
         <svg><use href="#rank"/></svg><div><b id="tier"></b><span id="rankText"></span></div>
       </button>
+      <section id="combat">
+        <div class="health-read"><span>✚ <b id="hp"></b></span><span><svg><use href="#defend"/></svg><b id="armor"></b></span></div>
+        <button data-key="KeyQ" data-skill="1" title="Q · 向移动或瞄准的反方向撤步"><kbd>Q</kbd>回身</button>
+        <button data-key="KeyE" data-skill="0" title="E · 向移动或瞄准方向突进"><kbd>E</kbd>破浪</button>
+        <button data-key="KeyX" data-skill="2" title="X · 突进并短时提升射速"><kbd>X</kbd>潮汐突袭 <small id="charge"></small></button>
+        <div class="weapon-read"><span id="weapon"></span><span><b id="mag"></b><small id="reserve"></small></span></div>
+      </section>
       <div class="control">
         <div class="transport">
           <button data-action="restart" aria-label="重看本回合" title="重看本回合 (R)"><svg><use href="#replay"/></svg></button>
@@ -97,7 +114,9 @@
   <script src="src/port.js"></script>
   <script src="src/navigation.js"></script>
   <script src="src/league.js"></script>
+  <script src="src/tactics.js"></script>
   <script src="src/roles.js"></script>
+  <script src="src/player.js"></script>
   <script src="src/match.js"></script>
   <script src="src/paint.js"></script>
   <script src="src/roofs.js"></script>
@@ -108,8 +127,10 @@
   <script src="src/motion.js"></script>
   <script src="src/actors.js"></script>
   <script src="src/effects.js"></script>
+  <script src="src/vision.js"></script>
   <script src="src/field.js"></script>
   <script src="src/acoustics.js"></script>
+  <script src="src/controls.js"></script>
   <script src="src/app.js"></script>
 </body>
 </html>

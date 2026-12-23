@@ -12,6 +12,11 @@ function observe(stats) {
   };
   let alarm, smoke, started, early;
   function event(g,type,e) {
+    if (['shift','deploy','deviceHit','impact','order','follow','bait','recall','toggle','guard','rescue','detect','dodge'].includes(type)) {
+      const counts=stats.tactics??={};
+      const key=[type,e.kind,type==='deviceHit' && e.broken?'broken':''].filter(Boolean).join('/');
+      counts[key]=(counts[key]||0)+1;
+    }
     if (type==='round') { alarm=smoke=null; started=early=false; }
     if (type==='clearSmoke') { p.recalled=(p.recalled||0)+1; smoke=null; }
     if (type==='win' && early && e.reason==='中继传输完成') p.earlySaved++;

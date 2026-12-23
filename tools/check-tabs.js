@@ -19,7 +19,7 @@ async function check(browser, file) {
     await page.addInitScript(seed=>{
       Object.defineProperty(crypto,'getRandomValues',{value(a){a[0]=seed++;return a;}});
     },seed);
-    await page.goto(pathToFileURL(resolve(__dirname,'..',file)).href);
+    await page.goto(pathToFileURL(resolve(__dirname,'..',file)).href+'?dev=1');
     await page.waitForSelector('.pilot');
     return page;
   }

@@ -1,0 +1,713 @@
+{
+  "n": 120,
+  "offset": 0,
+  "rounds": 8160,
+  "pilots": [
+    {
+      "name": "汐影",
+      "skills": [
+        {
+          "name": "破浪",
+          "attack": {
+            "trials": 120,
+            "casts": 117,
+            "on": 65,
+            "off": 64,
+            "gain": 17,
+            "loss": 16
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 110,
+            "on": 56,
+            "off": 47,
+            "gain": 23,
+            "loss": 14
+          }
+        },
+        {
+          "name": "回身",
+          "attack": {
+            "trials": 120,
+            "casts": 82,
+            "on": 65,
+            "off": 63,
+            "gain": 9,
+            "loss": 7
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 97,
+            "on": 56,
+            "off": 54,
+            "gain": 15,
+            "loss": 13
+          }
+        },
+        {
+          "name": "潮汐突袭",
+          "attack": {
+            "trials": 120,
+            "casts": 75,
+            "on": 72,
+            "off": 65,
+            "gain": 15,
+            "loss": 8
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 75,
+            "on": 60,
+            "off": 56,
+            "gain": 14,
+            "loss": 10
+          }
+        }
+      ]
+    },
+    {
+      "name": "岩脊",
+      "skills": [
+        {
+          "name": "迎击",
+          "attack": {
+            "trials": 120,
+            "casts": 118,
+            "on": 65,
+            "off": 66,
+            "gain": 12,
+            "loss": 13
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 116,
+            "on": 56,
+            "off": 54,
+            "gain": 9,
+            "loss": 7
+          }
+        },
+        {
+          "name": "破绽",
+          "attack": {
+            "trials": 120,
+            "casts": 118,
+            "on": 65,
+            "off": 64,
+            "gain": 6,
+            "loss": 5
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 116,
+            "on": 56,
+            "off": 52,
+            "gain": 6,
+            "loss": 2
+          }
+        },
+        {
+          "name": "孤峰",
+          "attack": {
+            "trials": 120,
+            "casts": 118,
+            "on": 73,
+            "off": 65,
+            "gain": 19,
+            "loss": 11
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 116,
+            "on": 59,
+            "off": 56,
+            "gain": 19,
+            "loss": 16
+          }
+        }
+      ]
+    },
+    {
+      "name": "星瞳",
+      "skills": [
+        {
+          "name": "探针",
+          "attack": {
+            "trials": 120,
+            "casts": 120,
+            "on": 65,
+            "off": 70,
+            "gain": 2,
+            "loss": 7
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 120,
+            "on": 56,
+            "off": 55,
+            "gain": 3,
+            "loss": 2
+          }
+        },
+        {
+          "name": "校射",
+          "attack": {
+            "trials": 120,
+            "casts": 11,
+            "on": 65,
+            "off": 66,
+            "gain": 1,
+            "loss": 2
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 7,
+            "on": 56,
+            "off": 54,
+            "gain": 2,
+            "loss": 0
+          }
+        },
+        {
+          "name": "穿潮回声",
+          "attack": {
+            "trials": 120,
+            "casts": 120,
+            "on": 73,
+            "off": 65,
+            "gain": 23,
+            "loss": 15
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 120,
+            "on": 56,
+            "off": 56,
+            "gain": 25,
+            "loss": 25
+          }
+        }
+      ]
+    },
+    {
+      "name": "鸣风",
+      "skills": [
+        {
+          "name": "缝合",
+          "attack": {
+            "trials": 120,
+            "casts": 108,
+            "on": 65,
+            "off": 62,
+            "gain": 7,
+            "loss": 4
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 104,
+            "on": 56,
+            "off": 52,
+            "gain": 9,
+            "loss": 5
+          }
+        },
+        {
+          "name": "续航",
+          "attack": {
+            "trials": 120,
+            "casts": 52,
+            "on": 65,
+            "off": 64,
+            "gain": 5,
+            "loss": 4
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 47,
+            "on": 56,
+            "off": 54,
+            "gain": 6,
+            "loss": 4
+          }
+        },
+        {
+          "name": "系命",
+          "attack": {
+            "trials": 120,
+            "casts": 58,
+            "on": 65,
+            "off": 65,
+            "gain": 7,
+            "loss": 7
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 58,
+            "on": 54,
+            "off": 56,
+            "gain": 5,
+            "loss": 7
+          }
+        }
+      ]
+    },
+    {
+      "name": "幽弦",
+      "skills": [
+        {
+          "name": "隔岸",
+          "attack": {
+            "trials": 120,
+            "casts": 70,
+            "on": 65,
+            "off": 64,
+            "gain": 8,
+            "loss": 7
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 67,
+            "on": 56,
+            "off": 51,
+            "gain": 14,
+            "loss": 9
+          }
+        },
+        {
+          "name": "掩渡",
+          "attack": {
+            "trials": 120,
+            "casts": 74,
+            "on": 65,
+            "off": 65,
+            "gain": 10,
+            "loss": 10
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 71,
+            "on": 56,
+            "off": 45,
+            "gain": 17,
+            "loss": 6
+          }
+        },
+        {
+          "name": "折光",
+          "attack": {
+            "trials": 120,
+            "casts": 119,
+            "on": 65,
+            "off": 65,
+            "gain": 17,
+            "loss": 17
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 120,
+            "on": 61,
+            "off": 56,
+            "gain": 28,
+            "loss": 23
+          }
+        }
+      ]
+    },
+    {
+      "name": "绯狐",
+      "skills": [
+        {
+          "name": "虚步",
+          "attack": {
+            "trials": 120,
+            "casts": 119,
+            "on": 64,
+            "off": 58,
+            "gain": 18,
+            "loss": 12
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 118,
+            "on": 55,
+            "off": 56,
+            "gain": 15,
+            "loss": 16
+          }
+        },
+        {
+          "name": "归迹",
+          "attack": {
+            "trials": 120,
+            "casts": 55,
+            "on": 64,
+            "off": 62,
+            "gain": 10,
+            "loss": 8
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 72,
+            "on": 55,
+            "off": 51,
+            "gain": 10,
+            "loss": 6
+          }
+        },
+        {
+          "name": "狐影",
+          "attack": {
+            "trials": 120,
+            "casts": 119,
+            "on": 56,
+            "off": 64,
+            "gain": 13,
+            "loss": 21
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 118,
+            "on": 54,
+            "off": 55,
+            "gain": 23,
+            "loss": 24
+          }
+        }
+      ]
+    },
+    {
+      "name": "破岳",
+      "skills": [
+        {
+          "name": "震荡",
+          "attack": {
+            "trials": 120,
+            "casts": 120,
+            "on": 64,
+            "off": 58,
+            "gain": 27,
+            "loss": 21
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 114,
+            "on": 55,
+            "off": 46,
+            "gain": 24,
+            "loss": 15
+          }
+        },
+        {
+          "name": "裂片",
+          "attack": {
+            "trials": 120,
+            "casts": 119,
+            "on": 64,
+            "off": 60,
+            "gain": 9,
+            "loss": 5
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 113,
+            "on": 55,
+            "off": 51,
+            "gain": 7,
+            "loss": 3
+          }
+        },
+        {
+          "name": "裂地",
+          "attack": {
+            "trials": 120,
+            "casts": 120,
+            "on": 72,
+            "off": 64,
+            "gain": 29,
+            "loss": 21
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 114,
+            "on": 43,
+            "off": 55,
+            "gain": 15,
+            "loss": 27
+          }
+        }
+      ]
+    },
+    {
+      "name": "霜序",
+      "skills": [
+        {
+          "name": "冰哨",
+          "attack": {
+            "trials": 120,
+            "casts": 120,
+            "on": 64,
+            "off": 58,
+            "gain": 14,
+            "loss": 8
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 113,
+            "on": 55,
+            "off": 44,
+            "gain": 15,
+            "loss": 4
+          }
+        },
+        {
+          "name": "寒锁",
+          "attack": {
+            "trials": 120,
+            "casts": 72,
+            "on": 64,
+            "off": 62,
+            "gain": 12,
+            "loss": 10
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 82,
+            "on": 55,
+            "off": 47,
+            "gain": 14,
+            "loss": 6
+          }
+        },
+        {
+          "name": "霜环",
+          "attack": {
+            "trials": 120,
+            "casts": 120,
+            "on": 64,
+            "off": 64,
+            "gain": 5,
+            "loss": 5
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 116,
+            "on": 52,
+            "off": 55,
+            "gain": 6,
+            "loss": 9
+          }
+        }
+      ]
+    },
+    {
+      "name": "炽阳",
+      "skills": [
+        {
+          "name": "鼓舞",
+          "attack": {
+            "trials": 120,
+            "casts": 77,
+            "on": 64,
+            "off": 59,
+            "gain": 16,
+            "loss": 11
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 50,
+            "on": 55,
+            "off": 55,
+            "gain": 4,
+            "loss": 4
+          }
+        },
+        {
+          "name": "接力",
+          "attack": {
+            "trials": 120,
+            "casts": 55,
+            "on": 64,
+            "off": 61,
+            "gain": 10,
+            "loss": 7
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 42,
+            "on": 55,
+            "off": 57,
+            "gain": 4,
+            "loss": 6
+          }
+        },
+        {
+          "name": "烈阳",
+          "attack": {
+            "trials": 120,
+            "casts": 120,
+            "on": 68,
+            "off": 64,
+            "gain": 27,
+            "loss": 23
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 115,
+            "on": 63,
+            "off": 55,
+            "gain": 25,
+            "loss": 17
+          }
+        }
+      ]
+    },
+    {
+      "name": "黑曜",
+      "skills": [
+        {
+          "name": "蚀幕",
+          "attack": {
+            "trials": 120,
+            "casts": 115,
+            "on": 64,
+            "off": 67,
+            "gain": 25,
+            "loss": 28
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 106,
+            "on": 55,
+            "off": 54,
+            "gain": 16,
+            "loss": 15
+          }
+        },
+        {
+          "name": "断流",
+          "attack": {
+            "trials": 120,
+            "casts": 78,
+            "on": 64,
+            "off": 65,
+            "gain": 11,
+            "loss": 12
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 68,
+            "on": 55,
+            "off": 48,
+            "gain": 10,
+            "loss": 3
+          }
+        },
+        {
+          "name": "黑潮",
+          "attack": {
+            "trials": 120,
+            "casts": 120,
+            "on": 77,
+            "off": 64,
+            "gain": 30,
+            "loss": 17
+          },
+          "defense": {
+            "trials": 120,
+            "casts": 117,
+            "on": 71,
+            "off": 55,
+            "gain": 27,
+            "loss": 11
+          }
+        }
+      ]
+    }
+  ],
+  "pairs": [
+    {
+      "ids": [
+        2,
+        0,
+        0,
+        0
+      ],
+      "attack": {
+        "trials": 120,
+        "casts": 117,
+        "on": 65,
+        "off": 68,
+        "gain": 18,
+        "loss": 21,
+        "interaction": -1,
+        "squares": 7
+      },
+      "defense": {
+        "trials": 120,
+        "casts": 110,
+        "on": 56,
+        "off": 46,
+        "gain": 24,
+        "loss": 14,
+        "interaction": 0,
+        "squares": 8
+      }
+    },
+    {
+      "ids": [
+        1,
+        1,
+        3,
+        1
+      ],
+      "attack": {
+        "trials": 120,
+        "casts": 51,
+        "on": 65,
+        "off": 66,
+        "gain": 8,
+        "loss": 9,
+        "interaction": 3,
+        "squares": 5
+      },
+      "defense": {
+        "trials": 120,
+        "casts": 46,
+        "on": 56,
+        "off": 52,
+        "gain": 9,
+        "loss": 5,
+        "interaction": 2,
+        "squares": 4
+      }
+    },
+    {
+      "ids": [
+        7,
+        0,
+        9,
+        1
+      ],
+      "attack": {
+        "trials": 120,
+        "casts": 78,
+        "on": 64,
+        "off": 59,
+        "gain": 19,
+        "loss": 14,
+        "interaction": 0,
+        "squares": 18
+      },
+      "defense": {
+        "trials": 120,
+        "casts": 64,
+        "on": 55,
+        "off": 48,
+        "gain": 17,
+        "loss": 10,
+        "interaction": 11,
+        "squares": 11
+      }
+    }
+  ]
+}

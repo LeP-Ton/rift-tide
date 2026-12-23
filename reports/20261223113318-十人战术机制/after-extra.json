@@ -1,0 +1,79 @@
+{
+  "combinations": 126,
+  "offset": 6,
+  "repeats": 6,
+  "games": 756,
+  "rounds": 7812,
+  "pilots": [
+    {
+      "name": "汐影",
+      "wins": 383,
+      "kills": 5786,
+      "deaths": 5895,
+      "roundWins": 3948
+    },
+    {
+      "name": "岩脊",
+      "wins": 395,
+      "kills": 6081,
+      "deaths": 5550,
+      "roundWins": 4007
+    },
+    {
+      "name": "星瞳",
+      "wins": 351,
+      "kills": 5495,
+      "deaths": 5814,
+      "roundWins": 3779
+    },
+    {
+      "name": "鸣风",
+      "wins": 391,
+      "kills": 5356,
+      "deaths": 5714,
+      "roundWins": 3998
+    },
+    {
+      "name": "幽弦",
+      "wins": 387,
+      "kills": 5441,
+      "deaths": 5708,
+      "roundWins": 3918
+    },
+    {
+      "name": "绯狐",
+      "wins": 349,
+      "kills": 5782,
+      "deaths": 5566,
+      "roundWins": 3798
+    },
+    {
+      "name": "破岳",
+      "wins": 373,
+      "kills": 5740,
+      "deaths": 5708,
+      "roundWins": 3863
+    },
+    {
+      "name": "霜序",
+      "wins": 369,
+      "kills": 5822,
+      "deaths": 5740,
+      "roundWins": 3855
+    },
+    {
+      "name": "炽阳",
+      "wins": 373,
+      "kills": 5609,
+      "deaths": 5803,
+      "roundWins": 3886
+    },
+    {
+      "name": "黑曜",
+      "wins": 409,
+      "kills": 5973,
+      "deaths": 5587,
+      "roundWins": 4008
+    }
+  ]
+}

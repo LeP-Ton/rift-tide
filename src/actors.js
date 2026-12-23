@@ -5,17 +5,32 @@
   const { colors,dark,ink,tau,disc,line,poly,relay } = Paint;
 
   function feet(c,p) {
-    const step = sin(p.phase)*p.run;
+    c.save();
+    c.rotate(p.hips-p.angle);
     for (const side of [-1,1]) {
-      const x = side*6, y = 15+side*(step*10+2.5);
-      const knee = (9+y)*.5 - Math.max(0,-step*side)*4;
-      line(c,side*5,2,x,knee,ink,10);
-      line(c,x,knee,x,y,ink,8.8);
-      line(c,side*5,4,x,knee,'#526078',6.6);
-      line(c,x,knee,x,y,'#334055',5);
-      poly(c,[[x-4,y+2],[x-3,y-5],[x+3,y-7],[x+4,y+3],[x+2,y+5],[x-2,y+5]],'#263048',ink,1.4);
-      line(c,x-2,y+1,x+2,y+1,'#96a6b5',1.4);
+      const {x,y,kneeX,kneeY,lift,toe}=Motion.leg(p,side);
+      c.save();
+      c.translate(x+1+lift*2,y+2+lift*2);
+      c.rotate(toe);
+      c.fillStyle='rgba(12,18,34,'+(.43-.22*lift)+')';
+      c.beginPath();
+      c.ellipse(0,0,4.8,7,0,0,tau);
+      c.fill();
+      c.restore();
+      line(c,side*5,3,kneeX,kneeY,ink,10);
+      line(c,kneeX,kneeY,x,y,ink,8.8);
+      line(c,side*5,3,kneeX,kneeY,'#526078',6.6);
+      line(c,kneeX,kneeY,x,y,'#334055',5.6);
+      c.save();
+      c.translate(x,y);
+      c.rotate(toe);
+      c.scale(1,1-.23*lift);
+      poly(c,[[-4,2],[-3.5,-5],[-2,-7],[2,-7],[3.5,-5],[4,3],[2,5],[-2,5]],'#263048',ink,1.4);
+      line(c,-2,-4,2,-4,'#53627a',2);
+      line(c,-2,1,2,1,'#96a6b5',1.4);
+      c.restore();
     }
+    c.restore();
   }
   function sleeves(c,side,elbow,hand,team) {
     const [ex,ey]=elbow, [x,y]=hand;
@@ -38,9 +53,12 @@
   function cloth(c,p,t) {
     const {unit:u}=p;
     if (u.role===0) {
-      const sway=sin(p.phase+t*4)*3;
-      poly(c,[[-3,6],[-7+sway,17],[-1+sway,25],[-9+sway,22],[-11+sway,26],[-15,16],[-9,7]],
-        colors[u.team],ink,1.6);
+      const drift=p.walkY*cos(p.angle)-p.walkX*sin(p.angle);
+      const sway=sin(p.phase+t*4)*2-5*drift;
+      // 起步后飘带扬起，露出后摆的左脚。
+      const rise=p.run*6;
+      poly(c,[[-3,6],[-7+sway,17-rise*.4],[-1+sway,25-rise],[-9+sway,22-rise],
+        [-11+sway,26-rise],[-15,16-rise*.4],[-9,7]],colors[u.team],ink,1.6);
     } else if (u.role===4) {
       for (const side of [-1,1]) {
         poly(c,[[side*13,2],[side*(19+p.run*3),20+2*sin(t*4)],[side*9,16],[side*3,6]],
@@ -58,7 +76,7 @@
     const jolt=hurt>0 && hurt<.15 ? sin(hurt*PI/.15)*3.5:0;
     const turn=(1-rise)*(-.89+gait*.09)-.095*rise+.205*p.close;
     const x=12-4*rise+7*p.close, y=-9-3*rise+9*p.close+gait*(1-rise)*1.9+kick+jolt;
-    const length=lengths[p.unit.grade];
+    const length=p.unit.manual && p.weapon ? 29 : lengths[p.unit.grade];
     const project=(dx,dy)=>[x+dx*cos(turn)-dy*sin(turn),y+dx*sin(turn)+dy*cos(turn)];
     return {turn,x,y,length,project,jolt,foreshortening:1-.35*p.close};
   }
@@ -110,9 +128,22 @@
     cloth(c,p,t);
     sleeves(c,-1,[-19+p.raise,-11-7*p.raise],far,u.team);
     sleeves(c,1,[21,-2-3*p.raise],near,u.team);
-    equipment(c,rig,u);
+    if (u.manual && p.weapon) {
+      c.save();
+      c.translate(rig.x,rig.y);
+      c.rotate(rig.turn);
+      if (p.weapon===2) poly(c,[[-4,-11],[-2,-29],[5,-36],[4,-11]],'#dbfffa',ink,1.6);
+      else {
+        poly(c,[[-5,3],[-5,-28],[4,-28],[5,3]],'#44566b',ink,2);
+        line(c,-3,-24,-3,-12,colors[u.team],2);
+      }
+      c.restore();
+    } else equipment(c,rig,u);
     c.save();
-    c.translate(cos(p.phase)*p.run*.9,rig.jolt+sin(t*3+p.id)*.55-Math.abs(sin(p.phase))*p.run*1.6);
+    const lateral=p.walkY*cos(p.angle)-p.walkX*sin(p.angle);
+    const forward=p.walkX*cos(p.angle)+p.walkY*sin(p.angle);
+    c.translate(lateral*1.8+sin(p.phase)*p.run*.9,
+      rig.jolt+sin(t*3+p.id)*.55-forward*1.4-Math.abs(cos(p.phase))*p.run*.9);
     c.rotate(sin(p.phase)*p.run*.07+p.raise*.18);
     const width=torsoWidths[u.role];
     art.draw(c,'crew',p.id,-width/2,-16,width,width*.94);
@@ -232,7 +263,9 @@
       const w=compact ? 16 : wide ? 55 : 40;
       const x=p.x/k, y=p.y/k;
       let best=Infinity, rect;
-      for (const dy of [-38,38,-62,62,-86,86,-110,110]) for (const dx of [0,-32,32,-56,56,-80,80]) {
+      // 固定跟随时为伸出的靴尖预留空间，避免每一步都推动姓名条。
+      const near=p.unit.manual ? 46 : 38;
+      for (const dy of [-near,near,-62,62,-86,86,-110,110]) for (const dx of [0,-32,32,-56,56,-80,80]) {
         const a=x+dx,b=y+dy;
         let score=Math.abs(dy)+Math.abs(dx)*.8+(dy>0?6:0);
         if (best<=score) continue;
@@ -252,7 +285,7 @@
     c.save();
     c.scale(k,k);
     for (const {p,x,y,dx,dy} of rects) {
-      if (!dx && Math.abs(dy)<40) continue;
+      if (!dx && Math.abs(dy)<=46) continue;
       const d=26/Math.hypot(dx,dy);
       for (const [color,width] of [[ink,2.8],[colors[p.unit.team],1.25]]) {
         line(c,x-dx*(1-d),y-dy*(1-d),x,y,color,width);

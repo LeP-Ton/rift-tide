@@ -120,9 +120,48 @@
     return result;
   }
 
+  // 用实际位移驱动腿部，沿墙滑动时只迈向能走通的一侧。突进不折算成跑步步数。
+  function gait(u,p,dt,dist,k) {
+    if (!p) return {hips:u.angle,walkX:0,walkY:0,run:0,stride:10,phase:u.id};
+    const moving=u.hp && dist>.01 && dist<=dt*230;
+    const smooth=1-Math.exp(-dt*22);
+    const dx=moving?(u.x-p.baseX)/dist:0, dy=moving?(u.y-p.baseY)/dist:0;
+    const walkX=p.walkX+(dx-p.walkX)*smooth, walkY=p.walkY+(dy-p.walkY)*smooth;
+    const run=hypot(walkX,walkY);
+    // 斜步时腰胯微转，横移保留面向敌方的姿态。转枪时腿部在几帧内跟上。
+    const across=walkY*cos(u.angle)-walkX*sin(u.angle);
+    const ahead=walkX*cos(u.angle)+walkY*sin(u.angle);
+    const turn=u.angle+.48*across*ahead-p.hips;
+    const hips=p.hips+atan2(sin(turn),cos(turn))*(1-Math.exp(-dt*15));
+    const sideways=Math.abs(walkY*cos(hips)-walkX*sin(hips));
+    const pace=moving?Math.min(1,dist/dt/106):0;
+    const step=(6+pace*5)*(1-.22*sideways+.14*Math.min(0,ahead));
+    const stride=p.stride+(step-p.stride)*smooth;
+    // 支撑半周期脚相对身体后移两倍步幅，抵消人物向前的位移。
+    const phase=p.phase+(moving?Math.PI*dist/(2*stride*k):0);
+    return {hips,walkX,walkY,run,stride,phase};
+  }
+
   class Motion {
     constructor() {
       this.poses=[];
+    }
+    static leg(p,side) {
+      // 在胯部坐标系中，右为正横轴，前为负纵轴。左右脚相差半个周期。
+      const lateral=p.walkY*cos(p.hips)-p.walkX*sin(p.hips);
+      const forward=p.walkX*cos(p.hips)+p.walkY*sin(p.hips);
+      const cycle=(p.phase/(2*Math.PI)+(side===1?.5:0))%1;
+      const swing=Math.max(0,2*cycle-1);
+      const lift=sin(Math.PI*swing)*p.run;
+      const reach=p.stride*(cycle<.5 ? 1-4*cycle : 2*swing*swing*(3-2*swing)-1);
+      // 侧步时拉开站距，避免收脚时双靴相穿。膝盖先于摆动脚向外抬起。
+      const width=7.3+7.1*Math.abs(lateral);
+      const x=side*width+lateral*reach;
+      const y=14+side*1.8-forward*reach+lift*(1.8+forward);
+      const kneeX=side*(4+lift*2)+x*.54+lateral*lift*2;
+      const kneeY=(y+5)*.52-3-lift*4;
+      const toe=side*(.12+lift*.12)+lateral*(.4+.24*side*lateral);
+      return {x,y,kneeX,kneeY,lift,toe};
     }
     update(m,k) {
       const reset=this.match!==m || this.round!==m.round || this.time>m.time;
@@ -132,21 +171,19 @@
       this.poses=m.units.map(u=>{
         const p=!reset && previous[u.id];
         const dist=p ? hypot(u.x-p.baseX,u.y-p.baseY) : 0;
-        const phase=p ? p.phase+dist*.21 : u.id;
         const delta=p ? u.angle-p.angle : 0;
         const turn=dt===0 ? 0 : 1-Math.exp(-dt*(u.target?34:19));
-        const aiming=Boolean(u.target?.hp && u.hp && m.action?.id!==u.id);
+        const aiming=Boolean((u.manual || u.target?.hp) && u.hp && m.action?.id!==u.id);
         const pose={
-          unit:u,id:u.id,x:u.x,y:u.y,baseX:u.x,baseY:u.y,phase,
-          angle:p ? p.angle+atan2(sin(delta),cos(delta))*turn : u.angle,
-          run:p ? p.run + ((dist>.01?1:0)-p.run)*(1-Math.exp(-dt*21)) : 0,
+          unit:u,id:u.id,x:u.x,y:u.y,baseX:u.x,baseY:u.y,...gait(u,p,dt,dist,k),
+          angle:p && !u.manual ? p.angle+atan2(sin(delta),cos(delta))*turn : u.angle,
           raise:p ? p.raise+(Number(aiming)-p.raise)*(1-Math.exp(-dt*(aiming?13:7))) : Number(aiming),
           pulse:p && u.cooldown<=p.cooldown ? p.pulse : (u.cooldown>0?m.time:-1),
           cooldown:u.cooldown,
           fallen:u.hp ? null : p?.fallen ?? m.time
         };
         if (p && !u.hp) { pose.x=p.x; pose.y=p.y; }
-        else if (p && dist<30) {
+        else if (!m.human && p && dist<30) {
           const keep=Math.exp(-dt*8);
           move(pose,(p.x-p.baseX)*keep,(p.y-p.baseY)*keep,Math.min(35,33.6*k));
         }
@@ -156,7 +193,8 @@
         }
         return pose;
       });
-      separate(this.poses.filter(p=>p.unit.hp),k);
+      // 手动瞄准必须对准实际碰撞位置，观战才允许视觉避让。
+      if (!m.human) separate(this.poses.filter(p=>p.unit.hp),k);
       for (const p of this.poses) {
         const q=this.poses[p.unit.target?.id];
         // 特写相遇时收近手臂，避免两个人物被对方的长装备盖住。
@@ -173,7 +211,8 @@
       if (fraction>=1) return this.poses;
       return this.poses.map((p,i)=>{
         const old=this.previous[i], current={...p};
-        for (const key of ['x','y','angle','phase','run','raise','close']) {
+        for (const key of ['x','y','angle','hips','walkX','walkY','stride','phase','run','raise','close']) {
+          if (key==='angle' && p.unit.manual) continue;
           current[key]=old[key]+(p[key]-old[key])*fraction;
         }
         return current;

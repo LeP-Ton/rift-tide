@@ -21,7 +21,7 @@ async function check(browser, file) {
     if (navigator.locks) await navigator.locks.request(key,()=>{});
     return JSON.parse(localStorage.getItem(key));
   });
-  await page.goto(pathToFileURL(path.resolve(__dirname,'..',file)).href);
+  await page.goto(pathToFileURL(path.resolve(__dirname,'..',file)).href+'?dev=1');
   await page.waitForSelector('.pilot');
   assert.equal(await page.locator('.pilot').count(),10);
   if (file.startsWith('dist/')) assert.equal(requests.length,1);
@@ -110,7 +110,12 @@ async function check(browser, file) {
   await action('roles');
   assert.match(await page.textContent('#detail'),/霜序/);
   assert.equal(await page.locator('[data-guide]').count(),10);
-  await page.click('[data-guide="9"]');
+  for (let i=0;i<10;i++) {
+    await page.click('[data-guide="'+i+'"]');
+    assert.ok((await page.textContent('#detail .bio')).length>18);
+    assert.match(await page.textContent('#detail .counter'),/应对/);
+    assert.equal(await page.locator('.ability').count(),4);
+  }
   assert.match(await page.textContent('#detail'),/黑潮/);
   assert.equal(await page.locator('.ability').count(),4);
   const folder=path.resolve(__dirname,'../tmp/观战验证');

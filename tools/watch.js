@@ -18,7 +18,7 @@ async function watch() {
     const capture = name => page.screenshot({path:path.join(dir,name+'.png')});
     page.on('pageerror',e=>report.errors.push(e.message));
     page.on('console',e=>{ if (e.type()==='error') report.errors.push(e.text()); });
-    await page.goto(pathToFileURL(path.join(__dirname,'..','index.html')).href);
+    await page.goto(pathToFileURL(path.join(__dirname,'..','index.html')).href+'?dev=1');
     await page.waitForSelector('.pilot');
     report.start = stamp();
     const start = performance.now();

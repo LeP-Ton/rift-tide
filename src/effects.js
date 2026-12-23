@@ -73,6 +73,9 @@
     if (u.haste>t) arc(c,0,0,22,3*t,2.4,'#ffda74',3);
     if (u.slowed>t) arc(c,0,0,24,0,PI,'#9cdcff',3);
     if (u.jam>t) arc(c,0,0,24,PI,PI,'#c992ff',3);
+    if (u.guard>t) disc(c,0,0,32,'#ffdf762a','#ffe281',3);
+    if (u.bond>t) arc(c,0,0,28,-PI/2,tau*(u.bond-t)/2.4,'#92ffbd',3);
+    if (u.blind>t) disc(c,0,0,21,'#43135988','#c59afa',2);
     if (u.shield>40) shell(c,31,team,t);
     if (u.evade>0) {
       c.rotate(p.angle);
@@ -154,31 +157,109 @@
       burst(c,bx,by,13+age*88,'#ffdf77',e.id);
     }
   }
-  function draw(c,art,m,poses,k,t) {
+  function device(c,d,t) {
+    const tint=colors[d.team];
+    c.save();
+    c.translate(d.x,d.y);
+    if (d.kind==='curtain') {
+      const x=d.ny*d.radius, y=-d.nx*d.radius;
+      if (d.on) {
+        line(c,-x,-y,x,y,'#1e303caa',24);
+        line(c,-x,-y,x,y,'#86f0bc88',16);
+      } else c.setLineDash([6,9]);
+      line(c,-x,-y,x,y,tint,2.5);
+      c.setLineDash([]);
+      arc(c,0,0,16,-PI/2,tau*d.fuel/2,'#aaffcc',4);
+    } else if (d.kind==='cover') {
+      disc(c,0,0,d.radius,'#568290bb','#bcfff6',3);
+      shell(c,d.radius,tint,t);
+    } else if (d.kind==='probe') {
+      // 绘制时间最多落后模拟一步，刚扫描时还没有到达下一圈的起点。
+      const progress=League.clamp(1-(d.next-t)/.92,0,1);
+      arc(c,0,0,12+progress*d.radius,t*3,1.4,tint+'a8',2);
+    } else if (d.kind==='lure') {
+      c.setLineDash([8,5]);
+      disc(c,0,0,18,tint+'42',tint,3);
+      c.setLineDash([]);
+    } else if (d.kind==='anchor') {
+      arc(c,0,0,17,t*4,4,'#ffe0a0',2);
+    }
+    poly(c,[[0,-12],[12,0],[0,12],[-12,0]],ink,tint,2);
+    disc(c,0,0,4,d.kind==='anchor'?'#ffe0a0':tint);
+    for (let i=0;i<d.hp;i++) line(c,i*7-8,17,i*7-3,17,'#fff',2);
+    c.restore();
+  }
+  function warning(c,w,t) {
+    c.save();
+    c.translate(w.x,w.y);
+    c.rotate(Math.atan2(w.dy,w.dx));
+    const tint=colors[w.team], r=w.width, d=w.length;
+    const k=Math.max(0,Math.min(1,(t-w.start)/(w.at-w.start)));
+    c.setLineDash([8,6]);
+    poly(c,[[0,-r],[d,-r],[d,r],[0,r]],tint+'21',tint,2);
+    c.setLineDash([]);
+    line(c,d*k,-r,d*k,r,'#fff1b5',4);
+    for (let x=45;x<d;x+=62) {
+      line(c,x-10,-8,x,0,tint,2);
+      line(c,x-10,8,x,0,tint,2);
+    }
+    c.restore();
+  }
+  function draw(c,art,m,poses,k,t,eye) {
+    for (const w of m.waves) warning(c,w,t);
     for (const f of m.zones) {
+      if (m.human && f.team!==0 && (f.kind==='alarm' || f.kind==='frost') && !Player.known(m,f,true,eye)) continue;
       const ice=f.kind==='alarm' || f.kind==='frost';
-      const tint=ice?'#9adfff':'#bf86ff';
+      const tint=ice?'#9adfff':f.kind==='fire'?'#ff9649':'#bf86ff';
       c.save();
       c.globalAlpha=Math.min(1,Math.max(0,(f.until-t)*3));
-      disc(c,f.x,f.y,f.radius,tint+'14',tint+'9c',1.4);
+      if (t<f.start) c.setLineDash([8,6]);
+      disc(c,f.x,f.y,f.radius,tint+(t<f.start?'10':'24'),tint+'be',1.8);
+      c.setLineDash([]);
       for (let i=0;i<6;i++) arc(c,f.x,f.y,f.radius-4,i*PI/3+t*.36,.28,colors[f.team],3);
       disc(c,f.x,f.y,7,colors[f.team],ink,2);
       c.restore();
     }
     for (const f of m.fields) cloud(c,art,f,t);
-    if (m.link || m.dropped) {
+    for (const d of m.devices) if (d.hp && d.until>t && Player.known(m,d,true,eye)) device(c,d,t);
+    if (m.link || m.dropped && Player.known(m,{...m.dropped,team:m.attack},false,eye)) {
       const p=m.link||m.dropped;
       disc(c,p.x,p.y,24+sin(t*5)*4,'#ffdf5a5c','#fff8aa',2);
       for (let i=0;i<3;i++) arc(c,p.x,p.y,32,i*tau/3+t*3,.95,'#ffbb47',3);
       relay(c,p.x,p.y,1.8);
     }
-    for (const p of poses) state(c,p,k,t);
+    for (const p of poses) if (!p.hidden) state(c,p,k,t);
     for (let i=m.events.length-1;i>=0;i--) {
       const e=m.events[i], age=Math.max(0,t-e.time);
       if (age>=.94 || e.type==='round') break;
       const p=poses[e.unit];
+      if (p?.hidden || poses[e.to]?.hidden) continue;
       c.save();
-      if (e.type==='beam' && age<.2) beam(c,p,poses[e.to],e,age,k);
+      if (e.type==='shot' && age<.15) {
+        c.globalAlpha=1-age/.15;
+        if (e.slot===2) {
+          const a=Math.atan2(e.ty-e.y,e.tx-e.x);
+          arc(c,e.x,e.y,52,a-.72,1.44,'#d4fff4',5);
+        } else {
+          line(c,e.x,e.y,e.tx,e.ty,'#163047',4);
+          line(c,e.x,e.y,e.tx,e.ty,'#ffedac',2);
+        }
+        if (e.hit) burst(c,e.tx,e.ty,14,'#ffd386',e.id);
+      }
+      else if (e.type==='beam' && age<.2) beam(c,p,poses[e.to],e,age,k);
+      else if (e.type==='deviceHit' && age<.22) {
+        c.globalAlpha=1-age/.22;
+        line(c,p.x,p.y,e.x,e.y,colors[p.unit.team],2);
+        if (e.broken) burst(c,e.x,e.y,16,'#ffce83',e.id);
+      } else if (e.type==='shift' && age<.32) {
+        c.globalAlpha=1-age/.32;
+        c.setLineDash([8,6]);
+        line(c,e.x,e.y,e.tx,e.ty,colors[p.unit.team],5);
+        disc(c,e.x,e.y,16,null,'#fff',2);
+      } else if (e.type==='impact' && age<.28) {
+        c.globalAlpha=1-age/.28;
+        burst(c,e.x,e.y,22,colors[p.unit.team],e.id);
+      }
       else if (e.type==='ability') skill(c,p,e,age,t,poses);
       else if (e.type==='out' && age<.48) {
         const q=poses[e.to];

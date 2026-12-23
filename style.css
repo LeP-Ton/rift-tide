@@ -333,3 +333,82 @@ input[type=checkbox] { accent-color: var(--cyan); width: 17px; height: 17px; cur
   #detail small { font-size: 12px }
   #spotlight span { font-size: 11px }
 }
+#detail .bio { color: #e5f4ff; margin: 8px 0 4px }
+#detail .counter { margin: 0 0 12px }
+#detail .counter b { color: var(--cyan); margin-right: 6px }
+
+/* 手动模式把镜头留给战场，底部只放即时战斗状态。 */
+#mission, #combat, #touch, #prompt, #reticle { display: none }
+.manual #field { cursor: crosshair }
+.manual:has(#reticle:not([hidden])) #field { cursor: none }
+.manual #view, .manual #spotlight, .manual .speeds, .manual [data-action=restart], .manual [data-action=next] { display: none }
+.manual .control { left: auto; right: var(--edge); transform: translateY(50%); padding: 0; border-radius: 5px }
+.manual .actions { margin-right: 54px }
+.manual .transport button { width: 40px; height: 40px }
+.manual #mission { display: grid; position: absolute; left: var(--edge); top: 11%; width: clamp(158px,15vw,230px); pointer-events: none; background: #091722e3; border: 1px solid #affff832; border-top: 2px solid var(--cyan); border-radius: 3px; box-shadow: 0 5px 15px #050a0e42 }
+#radar { width: 100%; display: block }
+#objective { text-align: center; padding: 6px 1px; background: #0a161d; color: #ffe2a2; font-size: clamp(11px,.88vw,13px); white-space: nowrap; font-weight: bold }
+.manual .roster { --row: clamp(35px,5.6vh,54px); width: clamp(120px,10.8vw,175px); pointer-events: none; top: auto; bottom: 15%; transform: none }
+.manual #right { width: 108px }
+.manual #right .vital, .manual #right .identity em, .manual .pilot .identity em:not(.me) { display: none }
+.manual #right .info { justify-content: center }
+.manual .pilot { margin-bottom: 3px; gap: 6px }
+.manual .identity b { font-size: 13px }
+.manual .vital { font-size: 12px }
+.manual .info { gap: 2px; margin-right: 5px }
+.manual .health { height: 2px }
+.manual .caption { font-size: 12px; padding-bottom: 6px }
+.manual #combat { display: flex; align-items: center; position: absolute; bottom: 50%; left: 50%; transform: translate(-50%,50%); padding: 9px 22px; gap: 16px; background: #081521ed; border-block: 1px solid #8bb8c650; clip-path: polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%); white-space: nowrap }
+#combat button { color: var(--cyan); font-size: 13px; font-weight: bold; gap: 6px; padding: 6px 0; border-bottom: 2px solid currentColor; border-radius: 0; touch-action: none }
+#combat button.locked { color: #b7c2cf }
+#combat button.spent { color: #83929e; border-bottom-color: transparent; text-decoration: line-through }
+#combat button.charged { color: var(--gold) }
+#combat kbd { font: bold 13px var(--num); color: inherit; padding: 2px 4px; margin: 0; border: 1px solid currentColor; border-radius: 3px }
+#combat small { font: 600 13px var(--num); color: #c1ccd3 }
+.health-read,.weapon-read,.health-read span { display: flex; align-items: center; gap: 5px }
+.health-read { padding-right: 16px; gap: 12px; border-right: 1px solid #fff3; color: var(--cyan) }
+.health-read svg { width: 16px }
+.health-read b,#mag { font: 700 22px var(--num); color: #fff }
+.weapon-read { padding-left: 16px; border-left: 1px solid #fff3; gap: 10px; font-size: 12px; color: var(--gold) }
+.manual #prompt { display: block; position: absolute; bottom: calc(var(--foot) + 4px); left: 50%; transform: translateX(-50%); color: #fff; background: #081520e8; border-left: 3px solid var(--gold); padding: 7px 14px; border-radius: 2px; font-size: 13px; pointer-events: none; white-space: nowrap }
+.manual #notice { bottom: 25% }
+.manual #reticle { display: block; position: absolute; transform: translate(-50%,-50%); width: 26px; height: 26px; pointer-events: none; filter: drop-shadow(0 1px 1px #000); color: #88fff1 }
+#reticle::before,#reticle::after { content: ''; position: absolute; inset: 12px 0; background: linear-gradient(to right,currentColor 32%, transparent 32% 68%,currentColor 68%) }
+#reticle::after { transform: rotate(90deg) }
+#reticle i { position: absolute; inset: 12px; background: white }
+#reticle.scope i { inset: -5px; border: 1px solid #fff9; border-radius: 50%; background: transparent }
+#reticle.impact { color: #ff6059; transform: translate(-50%,-50%) rotate(45deg) scale(1.2) }
+.developer:not(.manual) .wordmark span::after { content: ' · T 接管'; color: var(--gold) }
+@media (max-width: 1080px), (max-height: 650px) {
+  .manual .rank div,.manual .actions kbd { display:none }
+  .manual #combat { gap: 9px; padding: 7px 16px }
+  .manual .roster { width: 88px; --row: 33px }
+  .manual .roster .info { display: none }
+  .manual .pilot { width: 34px }
+  .manual .portrait { width: 100% }
+  .manual #right .pilot { margin-left: auto }
+  .manual #mission { width: 140px }
+  .manual .caption span { display: none }
+}
+@media (max-width: 850px), (max-height: 520px) {
+  .manual .rank,.manual .roster,.manual .actions { display: none }
+  .manual .control { right: 5px }
+  .manual #combat { left: calc(50% - 20px); gap: 7px; padding: 7px 12px }
+  .manual #combat button { font-size: 11px; gap: 3px }
+  .manual #mission { width: 135px; top: 72px; left: 6px }
+  .manual .health-read,.manual .weapon-read { padding: 0; border: 0; gap: 4px }
+  .manual #combat b { font-size: 16px }
+  .manual #prompt { font-size: 11px }
+  .manual #objective { font-size: 10px }
+}
+@media (max-width: 530px) {
+  .manual #combat { display: grid; grid-template-columns: repeat(3,auto); justify-content: center; row-gap: 2px; column-gap: 12px; bottom: 3px; transform: translateX(-50%) }
+  .health-read { grid-column: 1; grid-row: 1 }
+  .weapon-read { grid-column: 2/-1; grid-row: 1; justify-content: end }
+  .manual #prompt { bottom: 95px; max-width: 95%; white-space: normal; text-align: center; width: max-content }
+  .manual #mission { top: 105px; width: 128px }
+}
+@media (pointer: coarse) {
+  .manual:not(.fallen) #touch { position: absolute; bottom: 23%; right: 6px; display: grid; grid-template-columns: repeat(2,auto); gap: 6px }
+  #touch button { min-width: 42px; padding: 0 6px; height: 38px; color: white; background: #091722be; border: 1px solid #ffffff47; border-radius: 5px; touch-action: none; font-size: 12px }
+}

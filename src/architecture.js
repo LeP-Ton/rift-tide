@@ -409,14 +409,22 @@
         return canvas;
       });
     }
-    draw(c,game,poses,t,open,follow) {
+    draw(c,game,poses,t,open,follow,cone) {
       const reset=this.match!==game || this.round!==game.round || t<this.time;
       const step=reset?1:Math.min(1,(t-this.time)/.3);
       this.match=game;
       this.round=game.round;
       this.time=t;
       const occupied=new Set();
+      // 从门外看进去时，只揭开视线所及的屋面，不因敌人进屋揭开整栋建筑。
+      const mask=cone?.length ? new Path2D() : null;
+      if (mask) {
+        for (const p of cone) mask.lineTo(p.x/Port.scale,p.y/Port.scale);
+        mask.closePath();
+        mask.rect(-1,-1,Port.width/Port.scale+2,Port.height/Port.scale+2);
+      }
       for (const p of poses) {
+        if (game.human && p.unit.team===1) continue;
         if (p.unit.hp || t-p.fallen<Actors.bodyLife || follow===p.id) {
           occupied.add(Port.roomAt(p.unit));
           occupied.add(Port.roomAt(p));
@@ -429,6 +437,7 @@
         this.alpha[index]=a;
         if (!open && a>0) {
           c.save();
+          if (mask) c.clip(mask,'evenodd');
           c.globalAlpha=a;
           c.drawImage(this.images[index],x+8,y+8,w-16,h-16);
           c.restore();

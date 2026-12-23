@@ -31,7 +31,7 @@
       // 缩放场景时保持两侧可通行的海滨小径可见，纵向为比分和播放栏留出余量。
       const fitTo=(w,h,inset)=>Math.max(.09,Math.min((width-2*inset)/w,height/h)/Port.scale);
       return {
-        fit:fitTo(Port.width/Port.scale+14,Port.height/Port.scale+118,edge),
+        fit:fitTo(Port.width/Port.scale+14,Port.height/Port.scale*1.25,edge),
         // 人物沿用扩建前的全景基准，包括窄屏和超宽屏的缩放上下限。
         actorFit:fitTo(1070,918,referenceEdge)
       };
@@ -51,6 +51,8 @@
     }
     reset() {
       this.follow = null;
+      this.playerZoom = 1;
+      this.visionKey = null;
       this.zoom = 1;
       this.cx = Port.width/2;
       this.cy = Port.height/2;
@@ -76,7 +78,10 @@
       this.bound();
     }
     get size() {
-      return clamp(.64,this.actorFit,this.actorFit*1.84)/this.fit/Math.pow(this.zoom,.22);
+      if (this.playing) return 1.28;
+      const base=clamp(.64,this.actorFit,this.actorFit*1.84)/this.fit/Math.pow(this.zoom,.22);
+      // 新全景纵深更大，限制桌面全景的肩宽，保持狭窄通道中的两名队员可分辨。
+      return this.w>870 ? Math.min(base,1.82*this.zoom) : base;
     }
     get labelSize() {
       return Math.max(this.size, Math.min(4.1*this.actorFit,.895/this.zoom)/this.fit);
@@ -111,6 +116,7 @@
       c.save();
       c.setLineDash([8,6]);
       for (const p of this.poses) {
+        if (p.hidden) continue;
         const u=p.unit;
         if (!u.hp || !u.route.length) continue;
         c.strokeStyle=colors[u.team];
@@ -121,6 +127,15 @@
         c.stroke();
       }
       c.restore();
+    }
+    sight(m) {
+      const eye=m.units[this.follow];
+      const key=[m.seed,m.round,m.time,this.follow,eye?.x,eye?.y,eye?.angle,m.player?.aim].join('/');
+      if (this.visionKey!==key) {
+        this.visionKey=key;
+        this.cone=Vision.polygon(m,eye);
+      }
+      return this.cone;
     }
     render(m,fraction=1) {
       const {c,w,h,dpr,fit,art}=this;
@@ -137,6 +152,11 @@
         c.fillText(msg,w/2,h/2);
         return;
       }
+      // 玩家镜头在屏幕正中，准星和世界坐标共用同一缩放比例。
+      this.playing=m.human;
+      if (m.human) {
+        this.zoom=League.clamp(Math.min(w/1250,h/924),.46,1.35)*this.playerZoom*(m.player.aim?1.17:1)/fit;
+      }
       this.track(m);
       const k=this.size;
       const t=Math.max(0,m.time-(1-fraction)*Arena.DT);
@@ -144,19 +164,31 @@
       if (frameKey===this.lastFrame) return;
       this.lastFrame=frameKey;
       this.poses=this.motion.sample(fraction);
-      const poses=this.poses;
+      const poses=this.poses, eye=m.units[this.follow];
+      if (m.human) {
+        for (const p of poses) {
+          p.hidden=!Player.known(m,p.unit,false,eye);
+          p.weapon=p.unit.manual ? m.player.slot : 0;
+        }
+      } else for (const p of poses) p.hidden=false;
+      const visible=poses.filter(p=>!p.hidden);
       if (this.follow!==null) {
         this.cx=poses[this.follow].x;
         this.cy=poses[this.follow].y;
-        this.bound();
+        if (!m.human) this.bound();
       }
       const scale=fit*this.zoom*dpr;
       this.drawMap(scale,w*dpr/2-this.cx*scale,h*dpr/2-this.cy*scale);
-      this.scene.animate(c,m,poses,t,this.openRooms,this.follow);
-      if (this.routes) this.drawRoutes(c);
-      Effects.draw(c,art,m,poses,k,t);
+      const cone=m.human ? this.sight(m) : null;
+      this.scene.animate(c,m,visible,t,this.openRooms,this.follow,cone);
+      if (m.human) {
+        Vision.shade(c,cone,eye);
+        Controls.route(c,m,this.routes);
+      }
+      else if (this.routes) this.drawRoutes(c);
+      Effects.draw(c,art,m,poses,k,t,eye);
       for (const alive of [false,true]) {
-        for (const p of poses) {
+        for (const p of visible) {
           if (Boolean(p.unit.hp)===alive) Actors.draw(c,art,p,t,k,this.follow===p.id);
         }
       }
@@ -175,9 +207,10 @@
         const nearDoor=entrances.some(p=>Math.abs(left-p.x)<width*label/2+12 && Math.abs(top-p.y)<11*label+12);
         return nearDoor ? 36 : 0;
       };
-      this.rects=Actors.layout(poses,label,m.carrier,this.follow,this.labels,k,t,obstruction);
+      this.rects=Actors.layout(visible,label,m.carrier,this.follow,this.labels,k,t,obstruction);
       Actors.names(c,this.rects,this.labelSize,this.follow);
-      Effects.progress(c,m.action,poses,k);
+      if (m.human) Vision.sound(c,m,eye);
+      if (!poses[m.action?.id]?.hidden) Effects.progress(c,m.action,poses,k);
     }
   }
   globalThis.Field=Field;

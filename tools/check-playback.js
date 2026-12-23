@@ -15,7 +15,7 @@ async function check(page) {
     const raf=requestAnimationFrame;
     window.requestAnimationFrame=fn=>fn.name==='frame'?(window.tick=fn,1):raf(fn);
   });
-  await page.goto(pathToFileURL(resolve(__dirname,'../dist/裂潮行动.html')).href);
+  await page.goto(pathToFileURL(resolve(__dirname,'../dist/裂潮行动.html')).href+'?dev=1');
   await page.evaluate(()=>{
     const render=Field.prototype.render;
     Field.prototype.render=function(m,t){
